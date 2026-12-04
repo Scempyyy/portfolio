@@ -229,6 +229,14 @@
               <i class="fa-solid fa-bolt"></i> WAKE MY SERVER
             </button>
           </div>
+          <div id="power-wrap" class="row hidden">
+            <button class="btn btn-amber" id="reboot-btn" type="button">
+              <i class="fa-solid fa-rotate-right"></i> REBOOT
+            </button>
+            <button class="btn btn-danger" id="poweroff-btn" type="button">
+              <i class="fa-solid fa-power-off"></i> POWER OFF / SHUTDOWN
+            </button>
+          </div>
         </div>
 
         <div class="panel-card" id="ssh-card">
@@ -297,6 +305,9 @@
     const tsBadge = document.getElementById('ts-badge');
     const wakeWrap = document.getElementById('wake-wrap');
     const wakeBtn = document.getElementById('wake-btn');
+    const powerWrap = document.getElementById('power-wrap');
+    const rebootBtn = document.getElementById('reboot-btn');
+    const poweroffBtn = document.getElementById('poweroff-btn');
     const sshCmd = document.getElementById('ssh-cmd');
     const sshState = document.getElementById('ssh-state');
     const webSshBtn = document.getElementById('web-ssh-btn');
@@ -365,6 +376,7 @@
         srvBadge.textContent = online ? 'ONLINE' : 'OFFLINE';
         srvBadge.className = 'badge ' + (online ? 'on' : 'off');
         wakeWrap.classList.toggle('hidden', online);
+        powerWrap.classList.toggle('hidden', !online);
         if (online && wakeCooldownTimer) {
           clearInterval(wakeCooldownTimer);
           wakeCooldownTimer = null;
@@ -521,6 +533,35 @@
         showAlert(panelAlert, 'Failed to send wake signal.', 'err');
       }
     });
+
+    async function triggerPower(action, btn, label) {
+      if (!sessionToken) return;
+      if (!confirm(`Confirm server ${action}?`)) return;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${action.toUpperCase()}...`;
+      try {
+        const res = await fetch(`${API_BASE}/api/${action}`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${sessionToken}` },
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(panelAlert, data.error || `Failed to ${action}.`, 'err');
+        } else {
+          if (action === 'poweroff') closeWebSsh();
+          showAlert(panelAlert, data.message || `Server ${action} sent.`, 'ok');
+          setTimeout(loadStatus, 3000);
+        }
+      } catch (e) {
+        showAlert(panelAlert, `Failed to send ${action} command.`, 'err');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = label;
+      }
+    }
+
+    rebootBtn.addEventListener('click', () => triggerPower('reboot', rebootBtn, '<i class="fa-solid fa-rotate-right"></i> REBOOT'));
+    poweroffBtn.addEventListener('click', () => triggerPower('poweroff', poweroffBtn, '<i class="fa-solid fa-power-off"></i> POWER OFF / SHUTDOWN'));
 
     copySshBtn.addEventListener('click', async () => {
       await navigator.clipboard.writeText(sshCmd.textContent);
