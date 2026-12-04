@@ -920,22 +920,26 @@ document.querySelectorAll('[data-desc]').forEach(el => {
   let isMuted = false;
   let currentTrack = null;
 
-  function pickTrack(preferDirect = false) {
-    if (!tracks.length) return null;
-    if (preferDirect && radioState.track_id) {
-      const exact = tracks.find(t => t.id === radioState.track_id);
-      if (exact) return exact;
-    }
+  function getPool() {
     let pool = tracks.filter(t => {
       const okVibe = radioState.vibe === 'all' || (t.vibes || []).includes(radioState.vibe);
       const okSinger = radioState.singer === 'all' || t.artist.toLowerCase().includes(radioState.singer.toLowerCase());
       return okVibe && okSinger;
     });
-    if (!pool.length) pool = tracks;
-    if (pool.length > 1 && currentTrack) {
-      pool = pool.filter(t => t.id !== currentTrack.id);
+    return pool.length ? pool : tracks;
+  }
+
+  function pickTrack(preferDirect = false, step = 1) {
+    if (!tracks.length) return null;
+    if (preferDirect && radioState.track_id) {
+      const exact = tracks.find(t => t.id === radioState.track_id);
+      if (exact) return exact;
     }
-    return pool[Math.floor(Math.random() * pool.length)];
+    const pool = getPool();
+    if (!currentTrack) return pool[0];
+    const idx = pool.findIndex(t => t.id === currentTrack.id);
+    if (idx === -1) return pool[0];
+    return pool[(idx + step + pool.length) % pool.length];
   }
 
   function updateLabels(t) {
@@ -976,7 +980,7 @@ document.querySelectorAll('[data-desc]').forEach(el => {
   }
 
   function playPrevTrack() {
-    const prev = history.pop() || pickTrack(false);
+    const prev = history.length ? history.pop() : pickTrack(false, -1);
     isPlaying = true;
     if (!ytReady) {
       currentTrack = prev;

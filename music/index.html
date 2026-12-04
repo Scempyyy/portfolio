@@ -257,7 +257,7 @@
 
     <div class="now-center">
       <div class="ctrl-row">
-        <button class="icon-btn active" id="shuffle-btn" title="Shuffle"><i class="fa-solid fa-shuffle"></i></button>
+        <button class="icon-btn" id="shuffle-btn" title="Shuffle"><i class="fa-solid fa-shuffle"></i></button>
         <button class="icon-btn" id="prev-btn" title="Previous"><i class="fa-solid fa-backward-step"></i></button>
         <button class="play-main" id="play-btn" title="Play / Pause"><i class="fa-solid fa-play" id="play-icon"></i></button>
         <button class="icon-btn" id="next-btn" title="Next"><i class="fa-solid fa-forward-step"></i></button>
@@ -321,7 +321,7 @@
     let liked = JSON.parse(localStorage.getItem('scempyy_liked') || '[]');
     let currentView = 'all';
     let currentTrack = null;
-    let shuffle = true;
+    let shuffle = false;
     let repeatMode = 0; // 0=off, 1=all, 2=one
     let crossfadeSec = 4;
     let playbackRate = 1;
@@ -541,8 +541,14 @@
     }
 
     function playPrev() {
-      const prev = history.pop() || pickNextTrack();
-      if (prev) playTrack(prev, 0, false);
+      if (history.length > 0) {
+        playTrack(history.pop(), 0, false);
+        return;
+      }
+      const list = visibleTracks.length ? visibleTracks : baseTracks;
+      if (!list.length) return;
+      const idx = currentTrack ? list.findIndex((x) => x.yt === currentTrack.yt) : 0;
+      playTrack(list[(idx - 1 + list.length) % list.length], 0, false);
     }
 
     window.onYouTubeIframeAPIReady = function () {
