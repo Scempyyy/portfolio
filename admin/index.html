@@ -98,6 +98,13 @@
       outline: none;
     }
     .field input:focus { border-color: var(--cyan); }
+    .field input:-webkit-autofill,
+    .field input:-webkit-autofill:hover,
+    .field input:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 1000px #05080f inset;
+      -webkit-text-fill-color: var(--text);
+      caret-color: var(--text);
+    }
     .btn {
       width: 100%;
       border: none;
@@ -197,7 +204,7 @@
       <form id="login-form" autocomplete="off">
         <div class="field">
           <label for="username">Operator ID</label>
-          <input id="username" name="username" type="text" required autocomplete="off" />
+          <input id="username" name="username" type="password" required autocomplete="new-password" />
         </div>
         <div class="field">
           <label for="password">Passkey</label>
