@@ -790,7 +790,7 @@
           if (vEl) vEl.textContent = local.playing ? 'STUDIO LIVE' : 'PAUSED';
           return;
         }
-        const r = await fetch('https://admin.roborabbit.tech/api/music/room?room=scempyy-live');
+        const r = await fetch('https://scempyy-cloud-backend.onrender.com/api/music/room?room=scempyy-live');
         if (r.ok) {
           const d = await r.json();
           if (d && d.track && (Date.now() / 1000 - (d.updated_at || 0)) < 180) {
@@ -806,7 +806,7 @@
 
     async function loadGuestbook() {
       try {
-        const r = await fetch('https://admin.roborabbit.tech/api/guestbook');
+        const r = await fetch('https://scempyy-cloud-backend.onrender.com/api/guestbook');
         if (!r.ok) return;
         const d = await r.json();
         Object.entries(d.reactions || {}).forEach(([k, v]) => {
@@ -819,7 +819,7 @@
     document.querySelectorAll('.gb-rx').forEach((b) => {
       b.addEventListener('click', async () => {
         try {
-          const r = await fetch('https://admin.roborabbit.tech/api/guestbook', {
+          const r = await fetch('https://scempyy-cloud-backend.onrender.com/api/guestbook', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ emoji: b.dataset.e }),
           });
@@ -832,7 +832,7 @@
       if (!name) return;
       const msg = prompt('Leave a short note for Scempyy:');
       if (!msg) return;
-      await fetch('https://admin.roborabbit.tech/api/guestbook', {
+      await fetch('https://scempyy-cloud-backend.onrender.com/api/guestbook', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, message: msg }),
       }).catch(() => {});
