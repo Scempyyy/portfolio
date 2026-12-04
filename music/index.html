@@ -435,7 +435,7 @@
         <button class="nav-item" data-view="romantic">✨ Acoustic</button>
         <button class="nav-item" data-view="viral">⚡ Viral Reels</button>
       </div>
-      <div class="side-group">
+      <div class="side-group" id="scempyy-playlists-group" style="display:none;">
         <div class="side-title" style="color:#f472b6;">🔐 Your Playlists</div>
         <button class="nav-item pl-btn" data-pl="dhhontop"><i class="fa-solid fa-lock"></i> 🔥 dhhontop <i class="fa-solid fa-play nav-play"></i></button>
         <button class="nav-item pl-btn" data-pl="heyy"><i class="fa-solid fa-lock"></i> ✨ heyy <i class="fa-solid fa-play nav-play"></i></button>
@@ -498,7 +498,11 @@
       <div class="content">
         <div class="section-hdr">
           <h2 id="view-title">All Good Vibes</h2>
-          <span id="view-count">Loading...</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button class="pill-btn ghost" id="pl-shuffle-btn" type="button" style="padding:5px 10px;font-size:0.7rem;" title="Shuffle Current Playlist"><i class="fa-solid fa-shuffle"></i> SHUFFLE</button>
+            <button class="pill-btn ghost" id="pl-repeat-btn" type="button" style="padding:5px 10px;font-size:0.7rem;" title="Repeat Current Playlist"><i class="fa-solid fa-repeat"></i> REPEAT</button>
+            <span id="view-count">Loading...</span>
+          </div>
         </div>
         <div id="artist-results" style="display:none;margin-bottom:14px;gap:10px;flex-wrap:wrap;"></div>
         <div class="track-grid" id="track-grid"></div>
@@ -1421,6 +1425,7 @@
             <div style="font-size:0.64rem;color:var(--cyan);opacity:0.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">${srcIcon} ${srcLabel} • ${origCh}</div>
           </div>
           <div class="t-actions">
+            <button class="icon-btn pladd-btn" title="Add to Playlist"><i class="fa-solid fa-folder-plus"></i></button>
             <button class="icon-btn dl-btn" title="Download Song"><i class="fa-solid fa-download"></i></button>
             ${queueBtns}
             <button class="icon-btn l-btn ${isLiked(t.yt) ? 'liked' : ''}" title="Like"><i class="fa-solid fa-heart"></i></button>
@@ -1463,6 +1468,10 @@
             }
           });
         }
+        card.querySelector('.pladd-btn').addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (typeof window.__addTrackToPlaylistPrompt === 'function') window.__addTrackToPlaylistPrompt(t);
+        });
         card.querySelector('.dl-btn').addEventListener('click', (ev) => downloadTrack(t, ev));
         if (currentView === 'queue') {
           card.querySelector('.qup-btn').addEventListener('click', (ev) => {
@@ -2109,7 +2118,10 @@
       try {
         const res = await fetch(`${API_BASE}/api/music/playlist`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(userToken ? { Authorization: `Bearer ${userToken}` } : {}),
+          },
           body: JSON.stringify({ name: pendingPl, password: plPw.value }),
         });
         const data = await res.json();
@@ -2537,9 +2549,34 @@
     document.getElementById('wrapped-close-btn').addEventListener('click', () => wrappedModal.classList.remove('open'));
     wrappedModal.addEventListener('click', (e) => { if (e.target === wrappedModal) wrappedModal.classList.remove('open'); });
 
-    // #3 Custom Cloud Playlists
-    let customPlaylists = {};
+    // #3 Custom Cloud Playlists (per-user + drag-to-playlist + shuffle/repeat playlist)
+    let customPlaylists = JSON.parse(localStorage.getItem('scempyy_local_pls') || '{}');
     const customPlList = document.getElementById('custom-pl-list');
+
+    async function addTrackToCustomPlaylist(plName, track) {
+      if (!plName || !track) return;
+      const arr = customPlaylists[plName] = customPlaylists[plName] || [];
+      if (!arr.some((x) => x.yt === track.yt)) arr.push(track);
+      localStorage.setItem('scempyy_local_pls', JSON.stringify(customPlaylists));
+      renderCustomPlaylists();
+      showToast(`Added "${track.title}" to ${plName}`);
+      if (typeof userToken !== 'undefined' && userToken) {
+        fetch(`${API_BASE}/api/music/custom_playlists`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${userToken}` },
+          body: JSON.stringify({ action: 'add_track', name: plName, track }),
+        }).catch(() => {});
+      }
+    }
+
+    window.__addTrackToPlaylistPrompt = function (t) {
+      const names = Object.keys(customPlaylists);
+      const hint = names.length ? `Existing: ${names.join(', ')}\n` : '';
+      const choice = prompt(`${hint}Enter playlist name to add "${t.title}":`, names[0] || 'My Mix');
+      if (!choice || !choice.trim()) return;
+      addTrackToCustomPlaylist(choice.trim(), t);
+    };
+
     function renderCustomPlaylists() {
       if (!customPlList) return;
       customPlList.innerHTML = '';
@@ -2554,30 +2591,70 @@
           visibleTracks = customPlaylists[name];
           renderGrid();
         });
+        b.addEventListener('dragover', (ev) => { ev.preventDefault(); b.classList.add('drop-hover'); });
+        b.addEventListener('dragleave', () => b.classList.remove('drop-hover'));
+        b.addEventListener('drop', (ev) => {
+          ev.preventDefault();
+          b.classList.remove('drop-hover');
+          document.getElementById('queue-dropzone')?.classList.remove('visible', 'over');
+          if (draggedTrack) {
+            addTrackToCustomPlaylist(name, draggedTrack);
+            draggedTrack = null;
+          }
+        });
         customPlList.appendChild(b);
       });
     }
+
     async function loadCustomPlaylists() {
+      if (typeof userToken === 'undefined' || !userToken) {
+        renderCustomPlaylists();
+        return;
+      }
       try {
-        const r = await fetch(`${API_BASE}/api/music/custom_playlists`);
+        const r = await fetch(`${API_BASE}/api/music/custom_playlists`, {
+          headers: { Authorization: `Bearer ${userToken}` },
+        });
         const d = await r.json();
         customPlaylists = d.playlists || {};
         renderCustomPlaylists();
       } catch (_) {}
     }
+
     document.getElementById('new-pl-btn').addEventListener('click', async () => {
-      const name = prompt('New Cloud Playlist name:');
+      const name = prompt('New Playlist name:');
       if (!name || !name.trim()) return;
-      const r = await fetch(`${API_BASE}/api/music/custom_playlists`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'create', name: name.trim() }),
-      });
-      const d = await r.json();
-      customPlaylists = d.playlists || customPlaylists;
+      const n = name.trim();
+      customPlaylists[n] = customPlaylists[n] || [];
+      localStorage.setItem('scempyy_local_pls', JSON.stringify(customPlaylists));
       renderCustomPlaylists();
-      showToast(`Created playlist "${name.trim()}"`);
+      if (typeof userToken !== 'undefined' && userToken) {
+        const r = await fetch(`${API_BASE}/api/music/custom_playlists`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${userToken}` },
+          body: JSON.stringify({ action: 'create', name: n }),
+        });
+        const d = await r.json();
+        if (d.playlists) { customPlaylists = d.playlists; renderCustomPlaylists(); }
+      }
+      showToast(`Created playlist "${n}"`);
     });
-    loadCustomPlaylists();
+
+    document.getElementById('pl-shuffle-btn')?.addEventListener('click', () => {
+      if (!visibleTracks.length) return;
+      shuffle = true;
+      shuffleBtn.classList.add('active');
+      playTrack(visibleTracks[Math.floor(Math.random() * visibleTracks.length)], 0, crossfadeSec > 0);
+      showToast('Shuffling playlist');
+    });
+    document.getElementById('pl-repeat-btn')?.addEventListener('click', () => {
+      repeatMode = repeatMode === 1 ? 0 : 1;
+      repeatBtn.classList.toggle('active', repeatMode > 0);
+      document.getElementById('pl-repeat-btn').classList.toggle('active', repeatMode === 1);
+      showToast(repeatMode === 1 ? 'Repeat Playlist: ON' : 'Repeat Playlist: OFF');
+      if (repeatMode === 1 && visibleTracks.length && !isPlaying) playTrack(visibleTracks[0]);
+    });
+    renderCustomPlaylists();
 
     // #4/#7 Party Room & Multi-Device Remote
     const deviceId = localStorage.getItem('scempyy_dev_id') || ('dev_' + Math.random().toString(36).slice(2, 9));
@@ -2789,6 +2866,12 @@
     }
 
     function updateAcctUI() {
+      const scGroup = document.getElementById('scempyy-playlists-group');
+      const isOwner = Boolean(userToken && userName === 'scempyy');
+      if (scGroup) scGroup.style.display = isOwner ? 'block' : 'none';
+      if (!isOwner) {
+        Object.keys(unlockedPlaylists).forEach((k) => delete unlockedPlaylists[k]);
+      }
       if (userToken && userName) {
         acctOpenBtn.innerHTML = `<i class="fa-solid fa-user"></i> ${userName.toUpperCase()}`;
         acctOpenBtn.classList.add('active');
