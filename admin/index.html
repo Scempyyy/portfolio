@@ -320,6 +320,9 @@
   </main>
 
   <script>
+    if (location.protocol === 'http:' && location.hostname.endsWith('scempyy.me')) {
+      location.replace('https://' + location.host + location.pathname + location.search);
+    }
     const API_BASE = 'https://admin.roborabbit.tech';
     const TOKEN_KEY = 'scempyy_admin_tok';
     let sessionToken = sessionStorage.getItem(TOKEN_KEY) || null;
