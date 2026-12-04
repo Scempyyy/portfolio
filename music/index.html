@@ -94,6 +94,17 @@
     }
     .nav-item:hover { background: var(--hover); color: var(--text); }
     .nav-item.active { background: rgba(0, 245, 212, 0.14); color: var(--cyan); }
+    .nav-play {
+      margin-left: auto;
+      font-size: 0.72rem;
+      opacity: 0.55;
+      transition: opacity 0.15s, color 0.15s, transform 0.15s;
+    }
+    .nav-item:hover .nav-play, .nav-item.active .nav-play {
+      opacity: 1;
+      color: var(--cyan);
+      transform: scale(1.12);
+    }
     .main {
       flex: 1;
       display: flex;
@@ -283,10 +294,10 @@
       </div>
       <div class="side-group">
         <div class="side-title">DJ Radio Stations</div>
-        <button class="nav-item radio-st-btn" data-station="punjabi-dj"><i class="fa-solid fa-radio"></i> Punjabi Radio</button>
-        <button class="nav-item radio-st-btn" data-station="dhh"><i class="fa-solid fa-microphone"></i> DHH Radio</button>
-        <button class="nav-item radio-st-btn" data-station="lofi"><i class="fa-solid fa-moon"></i> Lo-Fi Radio</button>
-        <button class="nav-item radio-st-btn" data-station="romantic-love"><i class="fa-solid fa-heart-pulse"></i> Romantic &amp; Love Radio</button>
+        <button class="nav-item radio-st-btn" data-station="punjabi-dj"><i class="fa-solid fa-radio"></i> Punjabi Radio <i class="fa-solid fa-play nav-play"></i></button>
+        <button class="nav-item radio-st-btn" data-station="dhh"><i class="fa-solid fa-microphone"></i> DHH Radio <i class="fa-solid fa-play nav-play"></i></button>
+        <button class="nav-item radio-st-btn" data-station="lofi"><i class="fa-solid fa-moon"></i> Lo-Fi Radio <i class="fa-solid fa-play nav-play"></i></button>
+        <button class="nav-item radio-st-btn" data-station="romantic-love"><i class="fa-solid fa-heart-pulse"></i> Romantic &amp; Love Radio <i class="fa-solid fa-play nav-play"></i></button>
       </div>
       <div class="side-group">
         <div class="side-title">Vibes</div>
@@ -298,9 +309,9 @@
       </div>
       <div class="side-group">
         <div class="side-title">Your Playlists</div>
-        <button class="nav-item pl-btn" data-pl="DHHONTOP"><i class="fa-solid fa-lock"></i> DHHONTOP</button>
-        <button class="nav-item pl-btn" data-pl="discord"><i class="fa-solid fa-lock"></i> discord</button>
-        <button class="nav-item pl-btn" data-pl="ss"><i class="fa-solid fa-lock"></i> ss</button>
+        <button class="nav-item pl-btn" data-pl="DHHONTOP"><i class="fa-solid fa-lock"></i> DHHONTOP <i class="fa-solid fa-play nav-play"></i></button>
+        <button class="nav-item pl-btn" data-pl="discord"><i class="fa-solid fa-lock"></i> discord <i class="fa-solid fa-play nav-play"></i></button>
+        <button class="nav-item pl-btn" data-pl="ss"><i class="fa-solid fa-lock"></i> ss <i class="fa-solid fa-play nav-play"></i></button>
       </div>
     </aside>
 
