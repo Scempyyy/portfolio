@@ -270,6 +270,12 @@
         <button class="nav-item" data-view="romantic"><i class="fa-solid fa-sparkles"></i> Romantic</button>
         <button class="nav-item" data-view="viral"><i class="fa-solid fa-bolt"></i> Viral Reels</button>
       </div>
+      <div class="side-group">
+        <div class="side-title">Your Playlists</div>
+        <button class="nav-item pl-btn" data-pl="DHHONTOP"><i class="fa-solid fa-lock"></i> DHHONTOP</button>
+        <button class="nav-item pl-btn" data-pl="discord"><i class="fa-solid fa-lock"></i> discord</button>
+        <button class="nav-item pl-btn" data-pl="ss"><i class="fa-solid fa-lock"></i> ss</button>
+      </div>
     </aside>
 
     <main class="main">
@@ -377,6 +383,21 @@
           <option value="60">60 minutes</option>
         </select>
       </div>
+    </div>
+  </div>
+
+  <div class="modal" id="pl-modal">
+    <div class="modal-card" style="max-width:380px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="color:var(--cyan);font-family:'JetBrains Mono',monospace;" id="pl-modal-title">UNLOCK PLAYLIST</strong>
+        <button class="icon-btn" id="pl-close-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="pl-form" class="set-row" autocomplete="off">
+        <label><span>Playlist Password</span></label>
+        <input id="pl-pw" type="password" required autocomplete="new-password" style="width:100%;background:#05080f;color:var(--text);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:10px 12px;outline:none;" />
+        <button class="pill-btn" type="submit" style="margin-top:8px;justify-content:center;">UNLOCK</button>
+      </form>
+      <div id="pl-err" style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:#fda4af;display:none;"></div>
     </div>
   </div>
 
@@ -947,6 +968,70 @@
 
     searchBtn.addEventListener('click', doSearch);
     searchForm.addEventListener('submit', (e) => { e.preventDefault(); doSearch(); });
+
+    const plModal = document.getElementById('pl-modal');
+    const plForm = document.getElementById('pl-form');
+    const plPw = document.getElementById('pl-pw');
+    const plErr = document.getElementById('pl-err');
+    const plModalTitle = document.getElementById('pl-modal-title');
+    let pendingPl = null;
+    const unlockedPlaylists = {};
+
+    document.querySelectorAll('.pl-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const name = btn.dataset.pl;
+        if (unlockedPlaylists[name]) {
+          document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          viewTitle.textContent = `Playlist // ${name}`;
+          visibleTracks = unlockedPlaylists[name];
+          renderGrid();
+          return;
+        }
+        pendingPl = name;
+        plModalTitle.textContent = `UNLOCK // ${name}`;
+        plErr.style.display = 'none';
+        plPw.value = '';
+        plModal.classList.add('open');
+        plPw.focus();
+      });
+    });
+
+    document.getElementById('pl-close-btn').addEventListener('click', () => plModal.classList.remove('open'));
+    plModal.addEventListener('click', (e) => { if (e.target === plModal) plModal.classList.remove('open'); });
+
+    plForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!pendingPl) return;
+      plErr.style.display = 'none';
+      try {
+        const res = await fetch(`${API_BASE}/api/music/playlist`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: pendingPl, password: plPw.value }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.tracks) {
+          plErr.textContent = data.error || 'Wrong password';
+          plErr.style.display = 'block';
+          return;
+        }
+        unlockedPlaylists[pendingPl] = data.tracks;
+        const btn = document.querySelector(`.pl-btn[data-pl="${pendingPl}"]`);
+        if (btn) {
+          btn.querySelector('i').className = 'fa-solid fa-lock-open';
+          document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+        }
+        viewTitle.textContent = `Playlist // ${pendingPl}`;
+        visibleTracks = data.tracks;
+        renderGrid();
+        plModal.classList.remove('open');
+      } catch (err) {
+        plErr.textContent = 'Backend unreachable';
+        plErr.style.display = 'block';
+      }
+    });
 
     fetch('/radio/tracks.json')
       .then((r) => r.json())
