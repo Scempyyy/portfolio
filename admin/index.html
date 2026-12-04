@@ -9,6 +9,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.js"></script>
   <style>
     :root {
       --bg: #070b12;
@@ -33,24 +36,25 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 20px;
     }
     .shell {
       width: 100%;
-      max-width: 520px;
+      max-width: 760px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 28px;
+      padding: 24px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
+    .shell.login-mode { max-width: 460px; }
     .hdr {
       display: flex;
       align-items: center;
       justify-content: space-between;
       border-bottom: 1px solid rgba(255,255,255,0.08);
       padding-bottom: 14px;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
     .hdr-title {
       font-family: 'JetBrains Mono', monospace;
@@ -98,11 +102,11 @@
       width: 100%;
       border: none;
       border-radius: 8px;
-      padding: 12px 16px;
+      padding: 11px 14px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
-      letter-spacing: 1px;
+      letter-spacing: 0.8px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -169,12 +173,21 @@
       margin-bottom: 10px;
       word-break: break-all;
     }
-    .row { display: flex; gap: 10px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 140px; }
+    #term-wrap {
+      margin-top: 12px;
+      border: 1px solid rgba(0, 245, 212, 0.28);
+      border-radius: 8px;
+      background: #04070d;
+      padding: 8px;
+      height: 360px;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <main class="shell">
+  <main class="shell login-mode" id="main-shell">
     <div class="hdr">
       <div class="hdr-title"><i class="fa-solid fa-shield-halved"></i> SCEMPYY // ADMIN</div>
       <a class="back-link" href="/"><i class="fa-solid fa-arrow-left"></i> SITE</a>
@@ -213,18 +226,22 @@
 
         <div class="panel-card" id="ssh-card">
           <div class="card-top">
-            <span><i class="fa-solid fa-terminal"></i> DIRECT SSH</span>
+            <span><i class="fa-solid fa-terminal"></i> DIRECT WEB SSH</span>
             <span style="color:var(--muted)" id="ssh-state">READY</span>
           </div>
           <div class="mono-box" id="ssh-cmd">Loading...</div>
           <div class="row">
+            <button class="btn btn-primary" id="web-ssh-btn" type="button">
+              <i class="fa-solid fa-terminal"></i> OPEN WEB TERMINAL
+            </button>
             <button class="btn btn-ghost" id="copy-ssh-btn" type="button">
               <i class="fa-regular fa-copy"></i> COPY SSH
             </button>
-            <a class="btn btn-primary" id="ssh-uri-btn" href="#">
-              <i class="fa-solid fa-arrow-up-right-from-square"></i> OPEN SSH
-            </a>
+            <button class="btn btn-danger hidden" id="close-ssh-btn" type="button">
+              <i class="fa-solid fa-plug-circle-xmark"></i> DISCONNECT
+            </button>
           </div>
+          <div id="term-wrap" class="hidden"></div>
         </div>
 
         <div class="panel-card">
@@ -252,10 +269,15 @@
 
   <script>
     const API_BASE = 'https://admin.roborabbit.tech';
+    const WS_BASE = 'wss://admin.roborabbit.tech';
     let sessionToken = null;
     let cooldownTimer = null;
     let pollTimer = null;
+    let term = null;
+    let fitAddon = null;
+    let sshWs = null;
 
+    const mainShell = document.getElementById('main-shell');
     const loginView = document.getElementById('login-view');
     const panelView = document.getElementById('panel-view');
     const loginForm = document.getElementById('login-form');
@@ -268,7 +290,9 @@
     const wakeBtn = document.getElementById('wake-btn');
     const sshCmd = document.getElementById('ssh-cmd');
     const sshState = document.getElementById('ssh-state');
-    const sshUriBtn = document.getElementById('ssh-uri-btn');
+    const webSshBtn = document.getElementById('web-ssh-btn');
+    const closeSshBtn = document.getElementById('close-ssh-btn');
+    const termWrap = document.getElementById('term-wrap');
     const copySshBtn = document.getElementById('copy-ssh-btn');
     const tsConsoleBtn = document.getElementById('ts-console-btn');
     const refreshBtn = document.getElementById('refresh-btn');
@@ -313,10 +337,9 @@
         srvBadge.textContent = online ? 'ONLINE' : 'OFFLINE';
         srvBadge.className = 'badge ' + (online ? 'on' : 'off');
         wakeWrap.classList.toggle('hidden', online);
-        sshState.textContent = online ? 'ONLINE • READY' : 'OFFLINE • WAKE FIRST';
+        sshState.textContent = online ? 'ONLINE • READY' : 'OFFLINE • WAKE OR TAILSCALE';
 
         sshCmd.textContent = data.ssh_command || '';
-        sshUriBtn.href = data.ssh_uri || '#';
         tsConsoleBtn.href = data.tailscale_console_url || 'https://login.tailscale.com/admin/machines';
 
         const tsOnline = Boolean(data.tailscale && data.tailscale.server && data.tailscale.server.online);
@@ -326,6 +349,72 @@
         showAlert(panelAlert, 'Unable to reach home relay.', 'err');
       }
     }
+
+    function closeWebSsh() {
+      if (sshWs) {
+        try { sshWs.close(); } catch (e) {}
+        sshWs = null;
+      }
+      if (term) {
+        try { term.dispose(); } catch (e) {}
+        term = null;
+      }
+      termWrap.classList.add('hidden');
+      closeSshBtn.classList.add('hidden');
+      webSshBtn.classList.remove('hidden');
+    }
+
+    function openWebSsh() {
+      if (!sessionToken) return;
+      closeWebSsh();
+      termWrap.classList.remove('hidden');
+      webSshBtn.classList.add('hidden');
+      closeSshBtn.classList.remove('hidden');
+
+      term = new Terminal({
+        cursorBlink: true,
+        fontFamily: '"JetBrains Mono", monospace',
+        fontSize: 13,
+        theme: { background: '#04070d', foreground: '#e2e8f0', cursor: '#00f5d4' },
+      });
+      fitAddon = new FitAddon.FitAddon();
+      term.loadAddon(fitAddon);
+      term.open(termWrap);
+      fitAddon.fit();
+      term.writeln('\x1b[36m[Connecting to server SSH via encrypted tunnel...]\x1b[0m');
+
+      sshWs = new WebSocket(`${WS_BASE}/ws/ssh?token=${encodeURIComponent(sessionToken)}`);
+      sshWs.onopen = () => {
+        fitAddon.fit();
+        sshWs.send('\x00RESIZE:' + JSON.stringify({ cols: term.cols, rows: term.rows }));
+      };
+      sshWs.onmessage = (ev) => {
+        if (typeof ev.data === 'string') {
+          term.write(ev.data);
+        } else if (ev.data instanceof Blob) {
+          ev.data.text().then((t) => term.write(t));
+        }
+      };
+      sshWs.onclose = () => {
+        if (term) term.writeln('\r\n\x1b[31m[SSH connection closed]\x1b[0m');
+        closeSshBtn.classList.add('hidden');
+        webSshBtn.classList.remove('hidden');
+      };
+      term.onData((data) => {
+        if (sshWs && sshWs.readyState === WebSocket.OPEN) {
+          sshWs.send(data);
+        }
+      });
+      window.addEventListener('resize', () => {
+        if (fitAddon && term && sshWs && sshWs.readyState === WebSocket.OPEN) {
+          fitAddon.fit();
+          sshWs.send('\x00RESIZE:' + JSON.stringify({ cols: term.cols, rows: term.rows }));
+        }
+      });
+    }
+
+    webSshBtn.addEventListener('click', openWebSsh);
+    closeSshBtn.addEventListener('click', closeWebSsh);
 
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -353,6 +442,7 @@
         }
         sessionToken = data.token;
         loginForm.reset();
+        mainShell.classList.remove('login-mode');
         loginView.classList.add('hidden');
         panelView.classList.remove('hidden');
         await loadStatus();
@@ -395,11 +485,13 @@
     refreshBtn.addEventListener('click', loadStatus);
 
     async function doLogout(notify = true) {
+      closeWebSsh();
       const tok = sessionToken;
       sessionToken = null;
       if (pollTimer) clearInterval(pollTimer);
       panelView.classList.add('hidden');
       loginView.classList.remove('hidden');
+      mainShell.classList.add('login-mode');
       loginBtn.disabled = false;
       if (notify && tok) {
         fetch(`${API_BASE}/api/logout`, {
