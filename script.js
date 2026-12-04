@@ -77,14 +77,17 @@ muteBtn.addEventListener('click', () => {
   }
 });
 
-// ===== 2. LIVE UTC CLOCK =====
+// ===== 2. LIVE IST CLOCK =====
 function updateLiveClock() {
-  const d = new Date();
-  const hrs = String(d.getUTCHours()).padStart(2, '0');
-  const mins = String(d.getUTCMinutes()).padStart(2, '0');
-  const secs = String(d.getUTCSeconds()).padStart(2, '0');
+  const ist = new Date().toLocaleTimeString('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
   const el = document.getElementById('live-utc');
-  if (el) el.textContent = `${hrs}:${mins}:${secs} UTC`;
+  if (el) el.textContent = `${ist} IST`;
 }
 updateLiveClock();
 setInterval(updateLiveClock, 1000);
