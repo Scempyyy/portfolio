@@ -734,11 +734,17 @@
 <div class="desc-box" id="desc-box"></div>
 
 <!-- 7. SCEMPYY GOOD-VIBE RADIO -->
-<div id="scempyy-radio" style="position:fixed;right:18px;bottom:52px;z-index:9999;background:rgba(7,11,18,0.94);border:1px solid rgba(0,245,212,0.32);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 12px 32px rgba(0,0,0,0.6);backdrop-filter:blur(10px);max-width:350px;font-family:'JetBrains Mono',monospace;">
+<div id="scempyy-radio" style="position:fixed;right:18px;bottom:52px;z-index:9999;background:rgba(7,11,18,0.94);border:1px solid rgba(0,245,212,0.32);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 12px 32px rgba(0,0,0,0.6);backdrop-filter:blur(10px);max-width:390px;font-family:'JetBrains Mono',monospace;">
+  <button id="radio-prev-btn" title="Previous Track" style="width:28px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.05);color:#e2e8f0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+    <i class="fa-solid fa-backward-step"></i>
+  </button>
   <button id="radio-play-btn" title="Play / Pause Radio" style="width:34px;height:34px;border-radius:8px;border:none;background:#00f5d4;color:#041014;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:0.9rem;">
     <i class="fa-solid fa-play" id="radio-play-icon"></i>
   </button>
-  <div style="min-width:0;flex:1;">
+  <button id="radio-next-btn" title="Next Good-Vibe Track" style="width:28px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.05);color:#e2e8f0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+    <i class="fa-solid fa-forward-step"></i>
+  </button>
+  <div style="min-width:0;flex:1;margin:0 4px;">
     <div style="display:flex;align-items:center;gap:6px;font-size:0.65rem;color:#00f5d4;letter-spacing:1px;">
       <span>SCEMPYY RADIO</span>
       <span id="radio-vibe-tag" style="padding:1px 6px;border-radius:999px;background:rgba(0,245,212,0.14);border:1px solid rgba(0,245,212,0.3);">ALL</span>
@@ -746,10 +752,10 @@
     <div id="radio-now-title" style="font-size:0.78rem;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;">Tap Play to Tune In</div>
     <div id="radio-now-artist" style="font-size:0.68rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">DHH • Lo-Fi • Love • Viral</div>
   </div>
-  <button id="radio-next-btn" title="Next Good-Vibe Track" style="width:30px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.05);color:#e2e8f0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-    <i class="fa-solid fa-forward-step"></i>
+  <button id="radio-mute-btn" title="Mute / Unmute" style="width:28px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.05);color:#e2e8f0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+    <i class="fa-solid fa-volume-high" id="radio-mute-icon"></i>
   </button>
-  <a href="/music/" title="Open Full Music Player & Search" style="width:30px;height:30px;border-radius:8px;border:1px solid rgba(0,245,212,0.35);background:rgba(0,245,212,0.12);color:#00f5d4;display:flex;align-items:center;justify-content:center;flex-shrink:0;text-decoration:none;">
+  <a href="/music/" title="Open Full Music Player & Search" style="width:28px;height:30px;border-radius:8px;border:1px solid rgba(0,245,212,0.35);background:rgba(0,245,212,0.12);color:#00f5d4;display:flex;align-items:center;justify-content:center;flex-shrink:0;text-decoration:none;">
     <i class="fa-solid fa-magnifying-glass"></i>
   </a>
   <div id="radio-yt-slot" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;"></div>

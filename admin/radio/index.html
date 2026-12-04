@@ -229,6 +229,24 @@
       <div class="panel-grid">
         <div class="panel-card">
           <div class="card-top">
+            <span><i class="fa-solid fa-play"></i> PLAYBACK CONTROLS</span>
+            <span id="play-state-lbl" style="color:var(--cyan)">PLAYING</span>
+          </div>
+          <div class="row" style="margin-bottom:10px;">
+            <button class="btn btn-ghost" id="ctrl-prev" type="button"><i class="fa-solid fa-backward-step"></i> PREV</button>
+            <button class="btn btn-primary" id="ctrl-play" type="button"><i class="fa-solid fa-play"></i> PLAY</button>
+            <button class="btn btn-ghost" id="ctrl-pause" type="button"><i class="fa-solid fa-pause"></i> PAUSE</button>
+            <button class="btn btn-ghost" id="ctrl-next" type="button"><i class="fa-solid fa-forward-step"></i> NEXT</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--muted);">
+            <i class="fa-solid fa-volume-high"></i>
+            <input id="ctrl-vol" type="range" min="0" max="100" value="85" style="flex:1;accent-color:#00f5d4;cursor:pointer;" />
+            <span id="ctrl-vol-lbl">85%</span>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-top">
             <span><i class="fa-solid fa-sliders"></i> SELECT VIBE</span>
             <span id="active-vibe-lbl" style="color:var(--cyan)">ALL</span>
           </div>
@@ -297,6 +315,13 @@
     const trackList = document.getElementById('track-list');
     const trackCount = document.getElementById('track-count');
     const logoutBtn = document.getElementById('logout-btn');
+    const playStateLbl = document.getElementById('play-state-lbl');
+    const ctrlPrev = document.getElementById('ctrl-prev');
+    const ctrlPlay = document.getElementById('ctrl-play');
+    const ctrlPause = document.getElementById('ctrl-pause');
+    const ctrlNext = document.getElementById('ctrl-next');
+    const ctrlVol = document.getElementById('ctrl-vol');
+    const ctrlVolLbl = document.getElementById('ctrl-vol-lbl');
 
     function showAlert(el, msg, type) {
       el.textContent = msg;
@@ -341,7 +366,7 @@
         if (data.state) {
           state = data.state;
           renderUI();
-          showAlert(panelAlert, `Radio updated: ${state.vibe.toUpperCase()} • ${state.singer === 'all' ? 'All Singers' : state.singer}`, 'ok');
+          showAlert(panelAlert, `Radio synced: ${state.playing ? 'PLAYING' : 'PAUSED'} • ${state.vibe.toUpperCase()}`, 'ok');
         }
       } catch (e) {
         showAlert(panelAlert, 'Failed to sync radio state.', 'err');
@@ -350,6 +375,9 @@
 
     function renderUI() {
       activeVibeLbl.textContent = (state.vibe || 'all').toUpperCase();
+      playStateLbl.textContent = state.playing === false ? 'PAUSED' : 'PLAYING';
+      ctrlVol.value = String(state.volume ?? 85);
+      ctrlVolLbl.textContent = `${ctrlVol.value}%`;
       document.querySelectorAll('.vibe-pill').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.vibe === state.vibe);
       });
@@ -368,10 +396,17 @@
         const div = document.createElement('div');
         div.className = 'track-item' + (state.track_id === t.id ? ' active' : '');
         div.innerHTML = `<div><strong>${t.title}</strong><div class="track-meta">${t.artist}</div></div><span class="track-meta">${(t.vibes || []).join(', ')}</span>`;
-        div.addEventListener('click', () => pushRadioState({ track_id: t.id }));
+        div.addEventListener('click', () => pushRadioState({ track_id: t.id, action: 'play' }));
         trackList.appendChild(div);
       });
     }
+
+    ctrlPrev.addEventListener('click', () => pushRadioState({ action: 'prev', track_id: '' }));
+    ctrlPlay.addEventListener('click', () => pushRadioState({ action: 'play', playing: true }));
+    ctrlPause.addEventListener('click', () => pushRadioState({ action: 'pause', playing: false }));
+    ctrlNext.addEventListener('click', () => pushRadioState({ action: 'next', track_id: '' }));
+    ctrlVol.addEventListener('change', () => pushRadioState({ volume: Number(ctrlVol.value) }));
+    ctrlVol.addEventListener('input', () => { ctrlVolLbl.textContent = `${ctrlVol.value}%`; });
 
     async function initRadioPanel() {
       const [trRes, stRes] = await Promise.all([

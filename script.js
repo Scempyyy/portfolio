@@ -901,17 +901,23 @@ document.querySelectorAll('[data-desc]').forEach(el => {
 (function initScempyyRadio() {
   const playBtn = document.getElementById('radio-play-btn');
   const playIcon = document.getElementById('radio-play-icon');
+  const prevBtn = document.getElementById('radio-prev-btn');
   const nextBtn = document.getElementById('radio-next-btn');
+  const muteBtn = document.getElementById('radio-mute-btn');
+  const muteIcon = document.getElementById('radio-mute-icon');
   const titleEl = document.getElementById('radio-now-title');
   const artistEl = document.getElementById('radio-now-artist');
   const vibeTagEl = document.getElementById('radio-vibe-tag');
   if (!playBtn) return;
 
   let tracks = [];
-  let radioState = { vibe: 'all', singer: 'all', track_id: '', updated_at: 0 };
+  let history = [];
+  let radioState = { vibe: 'all', singer: 'all', track_id: '', playing: true, volume: 85, action: '', action_ts: 0, updated_at: 0 };
+  let lastActionTs = 0;
   let ytPlayer = null;
   let ytReady = false;
   let isPlaying = false;
+  let isMuted = false;
   let currentTrack = null;
 
   function pickTrack(preferDirect = false) {
@@ -939,8 +945,12 @@ document.querySelectorAll('[data-desc]').forEach(el => {
     vibeTagEl.textContent = (radioState.vibe || 'all').toUpperCase();
   }
 
-  function playTrack(t) {
+  function playTrack(t, recordHistory = true) {
     if (!t) return;
+    if (recordHistory && currentTrack && currentTrack.id !== t.id) {
+      history.push(currentTrack);
+      if (history.length > 50) history.shift();
+    }
     currentTrack = t;
     updateLabels(t);
     if (!ytReady || !ytPlayer) return;
@@ -948,6 +958,18 @@ document.querySelectorAll('[data-desc]').forEach(el => {
     ytPlayer.playVideo();
     isPlaying = true;
     playIcon.className = 'fa-solid fa-pause';
+  }
+
+  function playPrevTrack() {
+    const prev = history.pop() || pickTrack(false);
+    isPlaying = true;
+    if (!ytReady) {
+      currentTrack = prev;
+      updateLabels(prev);
+      ensurePlayerAndPlay();
+    } else {
+      playTrack(prev, false);
+    }
   }
 
   function ensurePlayerAndPlay() {
@@ -980,6 +1002,7 @@ document.querySelectorAll('[data-desc]').forEach(el => {
       events: {
         onReady: () => {
           ytReady = true;
+          ytPlayer.setVolume(radioState.volume ?? 85);
           if (currentTrack && isPlaying) {
             ytPlayer.loadVideoById(currentTrack.yt);
             ytPlayer.playVideo();
@@ -1015,10 +1038,15 @@ document.querySelectorAll('[data-desc]').forEach(el => {
     }
   });
 
+  if (prevBtn) {
+    prevBtn.addEventListener('click', playPrevTrack);
+  }
+
   nextBtn.addEventListener('click', () => {
     isPlaying = true;
     const next = pickTrack(false);
     if (!ytReady) {
+      if (currentTrack) history.push(currentTrack);
       currentTrack = next;
       updateLabels(next);
       ensurePlayerAndPlay();
@@ -1027,14 +1055,52 @@ document.querySelectorAll('[data-desc]').forEach(el => {
     }
   });
 
+  if (muteBtn) {
+    muteBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      if (ytReady && ytPlayer) {
+        if (isMuted) ytPlayer.mute();
+        else ytPlayer.unMute();
+      }
+      muteIcon.className = isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
+    });
+  }
+
   async function syncRemoteState() {
     try {
       const res = await fetch('https://admin.roborabbit.tech/api/radio/state');
       if (!res.ok) return;
       const st = await res.json();
       const changed = st.updated_at !== radioState.updated_at;
+      const newAction = st.action_ts && st.action_ts !== lastActionTs;
       radioState = st;
       vibeTagEl.textContent = (radioState.vibe || 'all').toUpperCase();
+      if (ytReady && ytPlayer && typeof st.volume === 'number') {
+        ytPlayer.setVolume(st.volume);
+      }
+      if (newAction) {
+        lastActionTs = st.action_ts;
+        if (st.action === 'pause' && ytReady && ytPlayer) {
+          ytPlayer.pauseVideo();
+          isPlaying = false;
+          playIcon.className = 'fa-solid fa-play';
+          return;
+        }
+        if (st.action === 'play') {
+          isPlaying = true;
+          ensurePlayerAndPlay();
+          return;
+        }
+        if (st.action === 'prev') {
+          playPrevTrack();
+          return;
+        }
+        if (st.action === 'next') {
+          if (ytReady) playTrack(pickTrack(false));
+          else ensurePlayerAndPlay();
+          return;
+        }
+      }
       if (changed && isPlaying) {
         playTrack(pickTrack(true));
       }
@@ -1051,7 +1117,7 @@ document.querySelectorAll('[data-desc]').forEach(el => {
           updateLabels(currentTrack);
         }
       });
-      setInterval(syncRemoteState, 8000);
+      setInterval(syncRemoteState, 4000);
     })
     .catch(() => {});
 })();
