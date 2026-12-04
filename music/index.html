@@ -19,6 +19,7 @@
       --purple: #a855f7;
       --text: #f1f5f9;
       --muted: #94a3b8;
+      --beat: 0;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -30,7 +31,15 @@
       flex-direction: column;
       overflow: hidden;
     }
-    .app { flex: 1; display: flex; min-height: 0; }
+    #vfx-bg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .app { flex: 1; display: flex; min-height: 0; position: relative; z-index: 1; }
     .sidebar {
       width: 240px;
       background: var(--sidebar);
@@ -90,7 +99,7 @@
       display: flex;
       flex-direction: column;
       min-width: 0;
-      background: radial-gradient(circle at top right, rgba(0, 245, 212, 0.08), transparent 45%), var(--bg);
+      background: radial-gradient(circle at top right, rgba(0, 245, 212, 0.08), transparent 45%), rgba(5, 8, 15, 0.72);
     }
     .topbar {
       padding: 12px 20px;
@@ -136,17 +145,19 @@
     /* Live Beat Visualizer + Bass Studio Strip */
     .viz-strip {
       margin: 12px 20px 0;
-      background: rgba(10, 16, 28, 0.9);
-      border: 1px solid var(--border);
+      background: rgba(10, 16, 28, 0.84);
+      border: 1px solid rgba(0, 245, 212, calc(0.18 + var(--beat) * 0.55));
       border-radius: 12px;
       padding: 10px 14px;
       display: flex;
       align-items: center;
       gap: 14px;
+      box-shadow: 0 0 calc(var(--beat) * 28px) rgba(0, 245, 212, calc(var(--beat) * 0.25)), inset 0 0 calc(var(--beat) * 18px) rgba(168, 85, 247, calc(var(--beat) * 0.16));
+      backdrop-filter: blur(8px);
     }
     #beat-canvas {
       flex: 1;
-      height: 54px;
+      height: 62px;
       display: block;
     }
     .bass-quick {
@@ -166,7 +177,7 @@
     .section-hdr span { font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; color: var(--muted); }
     .track-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 10px; }
     .t-card {
-      background: var(--card);
+      background: rgba(14, 22, 38, 0.88);
       border: 1px solid rgba(255,255,255,0.07);
       border-radius: 10px;
       padding: 9px;
@@ -174,10 +185,14 @@
       align-items: center;
       gap: 11px;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
     }
     .t-card:hover { background: var(--hover); border-color: rgba(0, 245, 212, 0.35); }
-    .t-card.playing { border-color: var(--cyan); background: rgba(0, 245, 212, 0.1); }
+    .t-card.playing {
+      border-color: var(--cyan);
+      background: rgba(0, 245, 212, 0.12);
+      box-shadow: 0 0 calc(10px + var(--beat) * 22px) rgba(0, 245, 212, calc(0.18 + var(--beat) * 0.35));
+    }
     .t-thumb { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: #070b12; flex-shrink: 0; }
     .t-info { min-width: 0; flex: 1; }
     .t-title { font-size: 0.86rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -192,9 +207,12 @@
     .icon-btn.active { color: var(--cyan); }
 
     .player-bar {
+      position: relative;
+      z-index: 1;
       height: 86px;
-      background: #080d17;
-      border-top: 1px solid var(--border);
+      background: rgba(8, 13, 23, 0.92);
+      border-top: 1px solid rgba(0, 245, 212, calc(0.18 + var(--beat) * 0.55));
+      box-shadow: 0 calc(-2px - var(--beat) * 8px) calc(12px + var(--beat) * 32px) rgba(0, 245, 212, calc(var(--beat) * 0.22));
       padding: 0 20px;
       display: flex;
       align-items: center;
@@ -249,6 +267,7 @@
   </style>
 </head>
 <body>
+  <canvas id="vfx-bg"></canvas>
   <div class="app">
     <aside class="sidebar">
       <div class="brand">
@@ -294,6 +313,7 @@
         <button class="pill-btn" id="search-btn" type="button">SEARCH</button>
         <button class="pill-btn ghost" id="dj-radio-btn" type="button" title="Random Clean Punjabi Radio + DJ Crossfade"><i class="fa-solid fa-radio"></i> PUNJABI RADIO</button>
         <button class="pill-btn ghost" id="pan-btn" type="button" title="8D Spatial Audio">8D</button>
+        <button class="pill-btn ghost active" id="vfx-btn" type="button" title="Toggle Beat-Reactive Crazy VFX"><i class="fa-solid fa-wand-magic-sparkles"></i> VFX</button>
         <button class="pill-btn ghost" id="eq-open-btn" type="button" title="Equalizer, Bass & Crossfade"><i class="fa-solid fa-sliders"></i> EQ &amp; FX</button>
       </div>
 
@@ -561,39 +581,218 @@
       }
     }, 50);
 
-    // Beat Visualizer Loop
+    // Crazy Beat-Reactive VFX & Dual-Canvas Visualizer Engine
+    const vfxCanvas = document.getElementById('vfx-bg');
+    const vctx = vfxCanvas.getContext('2d');
+    const vfxBtn = document.getElementById('vfx-btn');
+    let vfxEnabled = localStorage.getItem('scempyy_vfx') !== '0';
+    vfxBtn.classList.toggle('active', vfxEnabled);
+    vfxBtn.onclick = () => {
+      vfxEnabled = !vfxEnabled;
+      localStorage.setItem('scempyy_vfx', vfxEnabled ? '1' : '0');
+      vfxBtn.classList.toggle('active', vfxEnabled);
+      if (!vfxEnabled) {
+        vctx.clearRect(0, 0, vfxCanvas.width, vfxCanvas.height);
+        document.documentElement.style.setProperty('--beat', '0');
+      }
+    };
+
     const freqData = new Uint8Array(64);
+    const peakCaps = new Float32Array(48);
+    const shockwaves = [];
+    const burstParticles = [];
+    const motes = Array.from({ length: 70 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.0008,
+      vy: (Math.random() - 0.5) * 0.0008,
+      r: 0.8 + Math.random() * 2.2,
+      hue: Math.random() < 0.5 ? 170 : (Math.random() < 0.5 ? 275 : 325),
+    }));
+    let prevBass = 0;
+    let beatPulse = 0;
+    let vfxHueShift = 0;
+
+    function spawnBeatBurst(vw, vh, intensity) {
+      const cx = vw * (0.28 + Math.random() * 0.44);
+      const cy = vh * (0.25 + Math.random() * 0.5);
+      const hue = (170 + vfxHueShift) % 360;
+      shockwaves.push({ x: cx, y: cy, r: 12, maxR: Math.max(vw, vh) * (0.38 + intensity * 0.35), alpha: 0.85, hue });
+      const count = Math.min(28, Math.floor(10 + intensity * 22));
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2.2 + Math.random() * (6 + intensity * 8);
+        burstParticles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 1.8 + Math.random() * 3.5,
+          life: 1,
+          decay: 0.016 + Math.random() * 0.02,
+          hue: (hue + (Math.random() * 90 - 45) + 360) % 360,
+        });
+      }
+    }
+
     function drawVisualizer() {
       requestAnimationFrame(drawVisualizer);
+      const now = Date.now();
       const w = canvas.width = canvas.clientWidth || 300;
-      const h = canvas.height = canvas.clientHeight || 54;
+      const h = canvas.height = canvas.clientHeight || 62;
       cctx.clearRect(0, 0, w, h);
 
       let bassEnergy = 0;
+      let midEnergy = 0;
+      let highEnergy = 0;
       if (analyser && isPlaying && !useFallbackYT) {
         analyser.getByteFrequencyData(freqData);
       } else if (isPlaying) {
         for (let i = 0; i < 64; i++) {
-          freqData[i] = Math.max(20, Math.floor(110 + 90 * Math.sin(Date.now() * 0.006 + i * 0.45)));
+          freqData[i] = Math.max(20, Math.floor(110 + 95 * Math.sin(now * 0.007 + i * 0.42) + 40 * Math.cos(now * 0.013 - i * 0.2)));
         }
       } else {
         freqData.fill(4);
       }
 
-      const bars = 48;
-      const bw = w / bars;
-      for (let i = 0; i < bars; i++) {
+      for (let i = 0; i < 48; i++) {
         const v = freqData[i] || 0;
         if (i < 6) bassEnergy += v;
-        const bh = Math.max(3, (v / 255) * (h - 6));
-        const grad = cctx.createLinearGradient(0, h, 0, h - bh);
-        grad.addColorStop(0, '#00f5d4');
-        grad.addColorStop(1, '#a855f7');
-        cctx.fillStyle = grad;
-        cctx.fillRect(i * bw + 2, h - bh, Math.max(2, bw - 4), bh);
+        else if (i < 22) midEnergy += v;
+        else highEnergy += v;
       }
-      const glow = Math.min(28, Math.floor((bassEnergy / (6 * 255)) * 32));
-      nowThumb.style.boxShadow = isPlaying ? `0 0 ${glow}px rgba(0, 245, 212, 0.75)` : 'none';
+      const bassNorm = bassEnergy / (6 * 255);
+      const midNorm = midEnergy / (16 * 255);
+      const highNorm = highEnergy / (26 * 255);
+
+      // Beat transient detection + smooth decay
+      if (isPlaying && bassNorm - prevBass > 0.09 && bassNorm > 0.42) {
+        beatPulse = Math.min(1, bassNorm * 1.15);
+        vfxHueShift = (vfxHueShift + 28) % 360;
+        if (vfxEnabled && vfxCanvas.width > 0) {
+          spawnBeatBurst(vfxCanvas.width, vfxCanvas.height, bassNorm);
+        }
+      } else {
+        beatPulse *= 0.88;
+      }
+      prevBass = bassNorm;
+
+      const activeBeat = isPlaying ? Math.max(beatPulse, bassNorm * 0.7) : 0;
+      document.documentElement.style.setProperty('--beat', vfxEnabled ? activeBeat.toFixed(3) : '0');
+
+      // 1) Foreground #beat-canvas: Mirrored Laser Spectrum + Peak Caps + Electric Wave
+      const bars = 48;
+      const bw = w / bars;
+      const midY = h * 0.54;
+      cctx.save();
+      if (vfxEnabled && isPlaying) {
+        cctx.shadowBlur = 8 + activeBeat * 14;
+        cctx.shadowColor = `hsla(${(170 + vfxHueShift) % 360}, 100%, 60%, 0.85)`;
+      }
+      for (let i = 0; i < bars; i++) {
+        const v = freqData[i] || 0;
+        const bh = Math.max(2, (v / 255) * (h * 0.46));
+        peakCaps[i] = Math.max(bh, peakCaps[i] * 0.94);
+
+        const grad = cctx.createLinearGradient(0, midY - bh, 0, midY + bh);
+        grad.addColorStop(0, '#a855f7');
+        grad.addColorStop(0.5, '#00f5d4');
+        grad.addColorStop(1, '#ec4899');
+        cctx.fillStyle = grad;
+        const barW = Math.max(2, bw - 3.5);
+        cctx.fillRect(i * bw + 1.5, midY - bh, barW, bh * 1.85);
+
+        if (vfxEnabled) {
+          cctx.fillStyle = '#ffffff';
+          cctx.fillRect(i * bw + 1.5, midY - peakCaps[i] - 2, barW, 2);
+        }
+      }
+      if (vfxEnabled && isPlaying) {
+        cctx.beginPath();
+        for (let i = 0; i < bars; i++) {
+          const x = i * bw + bw * 0.5;
+          const y = midY + Math.sin(now * 0.012 + i * 0.35) * (4 + midNorm * 16) * (freqData[i] / 255);
+          if (i === 0) cctx.moveTo(x, y);
+          else cctx.lineTo(x, y);
+        }
+        cctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        cctx.lineWidth = 1.6;
+        cctx.stroke();
+      }
+      cctx.restore();
+
+      const glow = Math.min(34, Math.floor(activeBeat * 36));
+      nowThumb.style.boxShadow = isPlaying ? `0 0 ${glow}px rgba(0, 245, 212, 0.85)` : 'none';
+      nowThumb.style.transform = (vfxEnabled && isPlaying) ? `scale(${(1 + beatPulse * 0.09).toFixed(3)})` : 'scale(1)';
+
+      // 2) Full-Viewport #vfx-bg: Aurora Plasma, Shockwave Rings, Burst Particles & Starfield
+      if (!vfxEnabled) return;
+      const vw = vfxCanvas.width = window.innerWidth;
+      const vh = vfxCanvas.height = window.innerHeight;
+      vctx.clearRect(0, 0, vw, vh);
+
+      // Ambient Aurora / Plasma Glows
+      const speedMult = isPlaying ? (1 + bassNorm * 3.5 + highNorm * 2) : 0.4;
+      const ax1 = vw * (0.25 + 0.15 * Math.sin(now * 0.0005));
+      const ay1 = vh * (0.3 + 0.12 * Math.cos(now * 0.0006));
+      const g1 = vctx.createRadialGradient(ax1, ay1, 10, ax1, ay1, Math.max(vw, vh) * (0.45 + activeBeat * 0.2));
+      g1.addColorStop(0, `rgba(0, 245, 212, ${(0.06 + activeBeat * 0.22).toFixed(3)})`);
+      g1.addColorStop(1, 'transparent');
+      vctx.fillStyle = g1;
+      vctx.fillRect(0, 0, vw, vh);
+
+      const ax2 = vw * (0.75 + 0.15 * Math.cos(now * 0.00045));
+      const ay2 = vh * (0.7 + 0.14 * Math.sin(now * 0.00055));
+      const g2 = vctx.createRadialGradient(ax2, ay2, 10, ax2, ay2, Math.max(vw, vh) * (0.42 + midNorm * 0.25));
+      g2.addColorStop(0, `rgba(168, 85, 247, ${(0.06 + midNorm * 0.24).toFixed(3)})`);
+      g2.addColorStop(1, 'transparent');
+      vctx.fillStyle = g2;
+      vctx.fillRect(0, 0, vw, vh);
+
+      // Starfield / Energy Motes
+      for (let i = 0; i < motes.length; i++) {
+        const m = motes[i];
+        m.x = (m.x + m.vx * speedMult + 1) % 1;
+        m.y = (m.y + m.vy * speedMult + 1) % 1;
+        vctx.beginPath();
+        vctx.arc(m.x * vw, m.y * vh, m.r * (1 + activeBeat * 0.9), 0, Math.PI * 2);
+        vctx.fillStyle = `hsla(${(m.hue + vfxHueShift * 0.2) % 360}, 95%, 70%, ${(0.25 + activeBeat * 0.55).toFixed(2)})`;
+        vctx.fill();
+      }
+
+      // Shockwave Rings on Bass Hits
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.r += (sw.maxR - sw.r) * 0.09 + 4;
+        sw.alpha *= 0.93;
+        if (sw.alpha < 0.03 || sw.r >= sw.maxR) {
+          shockwaves.splice(i, 1);
+          continue;
+        }
+        vctx.beginPath();
+        vctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        vctx.strokeStyle = `hsla(${sw.hue}, 100%, 65%, ${sw.alpha.toFixed(3)})`;
+        vctx.lineWidth = 2 + sw.alpha * 4;
+        vctx.stroke();
+      }
+
+      // High-Velocity Burst Particles
+      for (let i = burstParticles.length - 1; i >= 0; i--) {
+        const p = burstParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.97;
+        p.vy *= 0.97;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          burstParticles.splice(i, 1);
+          continue;
+        }
+        vctx.beginPath();
+        vctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        vctx.fillStyle = `hsla(${p.hue}, 100%, 68%, ${p.life.toFixed(3)})`;
+        vctx.fill();
+      }
     }
     drawVisualizer();
 
