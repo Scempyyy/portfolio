@@ -945,7 +945,21 @@ document.querySelectorAll('[data-desc]').forEach(el => {
     vibeTagEl.textContent = (radioState.vibe || 'all').toUpperCase();
   }
 
-  function playTrack(t, recordHistory = true) {
+  const STATE_KEY = 'scempyy_music_state';
+
+  function saveSharedState() {
+    if (!currentTrack) return;
+    const t = ytReady && ytPlayer && ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+    localStorage.setItem(STATE_KEY, JSON.stringify({
+      track: currentTrack,
+      time: t,
+      playing: isPlaying,
+      volume: radioState.volume ?? 85,
+      updatedAt: Date.now(),
+    }));
+  }
+
+  function playTrack(t, recordHistory = true, startSec = 0) {
     if (!t) return;
     if (recordHistory && currentTrack && currentTrack.id !== t.id) {
       history.push(currentTrack);
@@ -953,8 +967,9 @@ document.querySelectorAll('[data-desc]').forEach(el => {
     }
     currentTrack = t;
     updateLabels(t);
+    saveSharedState();
     if (!ytReady || !ytPlayer) return;
-    ytPlayer.loadVideoById(t.yt);
+    ytPlayer.loadVideoById({ videoId: t.yt, startSeconds: startSec });
     ytPlayer.playVideo();
     isPlaying = true;
     playIcon.className = 'fa-solid fa-pause';
@@ -972,20 +987,23 @@ document.querySelectorAll('[data-desc]').forEach(el => {
     }
   }
 
-  function ensurePlayerAndPlay() {
+  function ensurePlayerAndPlay(startSec = 0) {
     if (!tracks.length) return;
     if (!currentTrack) currentTrack = pickTrack(true);
     updateLabels(currentTrack);
     if (ytReady && ytPlayer) {
       if (ytPlayer.getVideoData && ytPlayer.getVideoData().video_id === currentTrack.yt) {
+        if (startSec > 0) ytPlayer.seekTo(startSec, true);
         ytPlayer.playVideo();
       } else {
-        ytPlayer.loadVideoById(currentTrack.yt);
+        ytPlayer.loadVideoById({ videoId: currentTrack.yt, startSeconds: startSec });
       }
       isPlaying = true;
       playIcon.className = 'fa-solid fa-pause';
+      saveSharedState();
       return;
     }
+    window.__radioResumeSec = startSec;
     if (!window.YT || !window.YT.Player) {
       const tag = document.createElement('script');
       tag.src = 'https://www.youtube.com/iframe_api';
@@ -1004,7 +1022,8 @@ document.querySelectorAll('[data-desc]').forEach(el => {
           ytReady = true;
           ytPlayer.setVolume(radioState.volume ?? 85);
           if (currentTrack && isPlaying) {
-            ytPlayer.loadVideoById(currentTrack.yt);
+            ytPlayer.loadVideoById({ videoId: currentTrack.yt, startSeconds: window.__radioResumeSec || 0 });
+            window.__radioResumeSec = 0;
             ytPlayer.playVideo();
           }
         },
@@ -1014,9 +1033,11 @@ document.querySelectorAll('[data-desc]').forEach(el => {
           } else if (ev.data === YT.PlayerState.PLAYING) {
             isPlaying = true;
             playIcon.className = 'fa-solid fa-pause';
+            saveSharedState();
           } else if (ev.data === YT.PlayerState.PAUSED) {
             isPlaying = false;
             playIcon.className = 'fa-solid fa-play';
+            saveSharedState();
           }
         },
         onError: () => {
@@ -1026,11 +1047,14 @@ document.querySelectorAll('[data-desc]').forEach(el => {
     });
   };
 
+  setInterval(() => { if (isPlaying) saveSharedState(); }, 1000);
+
   playBtn.addEventListener('click', () => {
     if (isPlaying && ytReady && ytPlayer) {
       ytPlayer.pauseVideo();
       isPlaying = false;
       playIcon.className = 'fa-solid fa-play';
+      saveSharedState();
     } else {
       isPlaying = true;
       playIcon.className = 'fa-solid fa-pause';
@@ -1111,6 +1135,17 @@ document.querySelectorAll('[data-desc]').forEach(el => {
     .then(r => r.json())
     .then(data => {
       tracks = data;
+      try {
+        const saved = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
+        if (saved && saved.track && saved.track.yt && (Date.now() - saved.updatedAt) < 3600000) {
+          currentTrack = saved.track;
+          updateLabels(currentTrack);
+          if (saved.playing) {
+            isPlaying = true;
+            ensurePlayerAndPlay(Math.floor(saved.time || 0));
+          }
+        }
+      } catch (e) {}
       syncRemoteState().then(() => {
         if (!currentTrack) {
           currentTrack = pickTrack(true);

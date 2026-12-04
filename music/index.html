@@ -29,11 +29,7 @@
       flex-direction: column;
       overflow: hidden;
     }
-    .app {
-      flex: 1;
-      display: flex;
-      min-height: 0;
-    }
+    .app { flex: 1; display: flex; min-height: 0; }
     .sidebar {
       width: 240px;
       background: var(--sidebar);
@@ -41,7 +37,7 @@
       padding: 18px 14px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
       overflow-y: auto;
     }
     @media (max-width: 720px) {
@@ -66,7 +62,7 @@
       font-size: 0.68rem;
       color: var(--muted);
       letter-spacing: 1.2px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       text-transform: uppercase;
     }
     .nav-item {
@@ -96,18 +92,13 @@
       background: radial-gradient(circle at top right, rgba(0, 245, 212, 0.08), transparent 45%), var(--bg);
     }
     .topbar {
-      padding: 16px 22px;
+      padding: 14px 20px;
       border-bottom: 1px solid rgba(255,255,255,0.06);
       display: flex;
       gap: 10px;
       align-items: center;
     }
-    .search-box {
-      flex: 1;
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
+    .search-box { flex: 1; position: relative; display: flex; align-items: center; }
     .search-box i { position: absolute; left: 14px; color: var(--muted); }
     .search-box input {
       width: 100%;
@@ -120,35 +111,28 @@
       outline: none;
     }
     .search-box input:focus { border-color: var(--cyan); }
-    .search-btn {
+    .search-btn, .settings-btn {
       background: var(--cyan);
       color: #041014;
       border: none;
       border-radius: 999px;
-      padding: 10px 18px;
+      padding: 10px 16px;
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
     }
-    .content {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px 22px;
+    .settings-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.14);
     }
-    .section-hdr {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-    .section-hdr h2 { font-size: 1.2rem; }
+    .settings-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .content { flex: 1; overflow-y: auto; padding: 20px 22px; }
+    .section-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .section-hdr h2 { font-size: 1.18rem; }
     .section-hdr span { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--muted); }
-    .track-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 12px;
-    }
+    .track-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
     .t-card {
       background: var(--card);
       border: 1px solid rgba(255,255,255,0.07);
@@ -162,31 +146,20 @@
     }
     .t-card:hover { background: var(--hover); border-color: rgba(0, 245, 212, 0.35); }
     .t-card.playing { border-color: var(--cyan); background: rgba(0, 245, 212, 0.1); }
-    .t-thumb {
-      width: 52px;
-      height: 52px;
-      border-radius: 8px;
-      object-fit: cover;
-      background: #070b12;
-      flex-shrink: 0;
-    }
+    .t-thumb { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: #070b12; flex-shrink: 0; }
     .t-info { min-width: 0; flex: 1; }
     .t-title { font-size: 0.88rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .t-artist { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-    .t-actions { display: flex; gap: 6px; }
+    .t-actions { display: flex; gap: 4px; }
     .icon-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      cursor: pointer;
-      padding: 6px;
-      border-radius: 6px;
-      font-size: 0.85rem;
+      background: transparent; border: none; color: var(--muted); cursor: pointer;
+      padding: 6px; border-radius: 6px; font-size: 0.85rem; position: relative;
     }
     .icon-btn:hover { color: var(--cyan); background: rgba(255,255,255,0.06); }
     .icon-btn.liked { color: #f43f5e; }
+    .icon-btn.active { color: var(--cyan); }
     .player-bar {
-      height: 82px;
+      height: 84px;
       background: #080d17;
       border-top: 1px solid var(--border);
       padding: 0 20px;
@@ -206,8 +179,23 @@
     }
     .prog-row { width: 100%; display: flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--muted); }
     .prog-row input[type=range] { flex: 1; accent-color: var(--cyan); cursor: pointer; }
-    .now-right { width: 160px; display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+    .now-right { width: 190px; display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
     .now-right input[type=range] { width: 90px; accent-color: var(--cyan); cursor: pointer; }
+    .settings-modal {
+      position: fixed; inset: 0; background: rgba(2, 5, 10, 0.78); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; z-index: 9999; padding: 20px;
+    }
+    .settings-modal.open { display: flex; }
+    .settings-card {
+      width: 100%; max-width: 420px; background: #0b121e; border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px;
+    }
+    .set-row { display: flex; flex-direction: column; gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+    .set-row label { color: var(--muted); display: flex; justify-content: space-between; }
+    .set-row select, .set-row input[type=range] {
+      width: 100%; background: #05080f; color: var(--text); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 8px; padding: 8px 10px; accent-color: var(--cyan);
+    }
     @media (max-width: 720px) {
       .now-right { display: none; }
       .now-left { width: 140px; }
@@ -226,6 +214,7 @@
         <button class="nav-item active" data-view="all"><i class="fa-solid fa-fire"></i> All Good Vibes</button>
         <button class="nav-item" data-view="search"><i class="fa-solid fa-magnifying-glass"></i> Search Online</button>
         <button class="nav-item" data-view="liked"><i class="fa-solid fa-heart"></i> Liked Songs</button>
+        <button class="nav-item" data-view="queue"><i class="fa-solid fa-list-ol"></i> Up Next Queue</button>
       </div>
       <div class="side-group">
         <div class="side-title">Vibes</div>
@@ -244,6 +233,7 @@
           <input id="search-input" type="text" placeholder="Search millions of songs, artists, or vibes online..." />
         </form>
         <button class="search-btn" id="search-btn" type="button">SEARCH</button>
+        <button class="settings-btn" id="settings-open-btn" type="button" title="Audio & Crossfade Settings"><i class="fa-solid fa-sliders"></i></button>
       </div>
 
       <div class="content">
@@ -267,11 +257,11 @@
 
     <div class="now-center">
       <div class="ctrl-row">
-        <button class="icon-btn" id="shuffle-btn" title="Shuffle"><i class="fa-solid fa-shuffle"></i></button>
+        <button class="icon-btn active" id="shuffle-btn" title="Shuffle"><i class="fa-solid fa-shuffle"></i></button>
         <button class="icon-btn" id="prev-btn" title="Previous"><i class="fa-solid fa-backward-step"></i></button>
         <button class="play-main" id="play-btn" title="Play / Pause"><i class="fa-solid fa-play" id="play-icon"></i></button>
         <button class="icon-btn" id="next-btn" title="Next"><i class="fa-solid fa-forward-step"></i></button>
-        <button class="icon-btn" id="repeat-btn" title="Repeat"><i class="fa-solid fa-repeat"></i></button>
+        <button class="icon-btn" id="repeat-btn" title="Repeat: Off / All / One"><i class="fa-solid fa-repeat"></i></button>
       </div>
       <div class="prog-row">
         <span id="time-cur">0:00</span>
@@ -281,26 +271,68 @@
     </div>
 
     <div class="now-right">
-      <i class="fa-solid fa-volume-high" style="color:var(--muted);font-size:0.85rem;"></i>
+      <button class="icon-btn" id="mute-btn" title="Mute / Unmute"><i class="fa-solid fa-volume-high" id="mute-icon"></i></button>
       <input id="vol-bar" type="range" min="0" max="100" value="85" />
     </div>
   </footer>
 
-  <div id="yt-slot" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;"></div>
+  <div class="settings-modal" id="settings-modal">
+    <div class="settings-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="color:var(--cyan);font-family:'JetBrains Mono',monospace;">AUDIO &amp; CROSSFADE SETTINGS</strong>
+        <button class="icon-btn" id="settings-close-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="set-row">
+        <label><span>Crossfade Duration</span><span id="cf-lbl">4s</span></label>
+        <input id="cf-range" type="range" min="0" max="12" value="4" />
+      </div>
+      <div class="set-row">
+        <label><span>Playback Speed</span><span id="spd-lbl">1.0x</span></label>
+        <select id="spd-select">
+          <option value="0.75">0.75x (Slowed)</option>
+          <option value="1" selected>1.0x (Normal)</option>
+          <option value="1.15">1.15x (Boosted)</option>
+          <option value="1.25">1.25x (Fast)</option>
+        </select>
+      </div>
+      <div class="set-row">
+        <label><span>Sleep Timer</span><span id="sleep-lbl">Off</span></label>
+        <select id="sleep-select">
+          <option value="0" selected>Off</option>
+          <option value="15">15 minutes</option>
+          <option value="30">30 minutes</option>
+          <option value="60">60 minutes</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div id="yt-deck-0" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;"></div>
+  <div id="yt-deck-1" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;"></div>
 
   <script>
     const API_BASE = 'https://admin.roborabbit.tech';
+    const STATE_KEY = 'scempyy_music_state';
     let baseTracks = [];
     let visibleTracks = [];
     let searchResults = [];
+    let queue = [];
+    let history = [];
     let liked = JSON.parse(localStorage.getItem('scempyy_liked') || '[]');
     let currentView = 'all';
     let currentTrack = null;
     let shuffle = true;
-    let repeat = false;
-    let ytPlayer = null;
-    let ytReady = false;
+    let repeatMode = 0; // 0=off, 1=all, 2=one
+    let crossfadeSec = 4;
+    let playbackRate = 1;
+    let sleepTimerId = null;
     let isPlaying = false;
+    let isMuted = false;
+    let crossfading = false;
+
+    const decks = [null, null];
+    const deckReady = [false, false];
+    let activeDeck = 0;
 
     const grid = document.getElementById('track-grid');
     const viewTitle = document.getElementById('view-title');
@@ -314,6 +346,8 @@
     const nextBtn = document.getElementById('next-btn');
     const shuffleBtn = document.getElementById('shuffle-btn');
     const repeatBtn = document.getElementById('repeat-btn');
+    const muteBtn = document.getElementById('mute-btn');
+    const muteIcon = document.getElementById('mute-icon');
     const seekBar = document.getElementById('seek-bar');
     const volBar = document.getElementById('vol-bar');
     const timeCur = document.getElementById('time-cur');
@@ -321,29 +355,51 @@
     const nowTitle = document.getElementById('now-title');
     const nowArtist = document.getElementById('now-artist');
     const nowThumb = document.getElementById('now-thumb');
-
-    shuffleBtn.style.color = 'var(--cyan)';
+    const settingsModal = document.getElementById('settings-modal');
+    const settingsOpenBtn = document.getElementById('settings-open-btn');
+    const settingsCloseBtn = document.getElementById('settings-close-btn');
+    const cfRange = document.getElementById('cf-range');
+    const cfLbl = document.getElementById('cf-lbl');
+    const spdSelect = document.getElementById('spd-select');
+    const spdLbl = document.getElementById('spd-lbl');
+    const sleepSelect = document.getElementById('sleep-select');
+    const sleepLbl = document.getElementById('sleep-lbl');
 
     function fmtTime(s) {
       s = Math.max(0, Math.floor(s || 0));
-      const m = Math.floor(s / 60);
-      const r = String(s % 60).padStart(2, '0');
-      return `${m}:${r}`;
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     }
 
-    function isLiked(yt) {
-      return liked.some((x) => x.yt === yt);
+    function saveSharedState(forceTime) {
+      if (!currentTrack) return;
+      const p = decks[activeDeck];
+      const curTime = forceTime !== undefined ? forceTime : (p && p.getCurrentTime ? p.getCurrentTime() : 0);
+      localStorage.setItem(STATE_KEY, JSON.stringify({
+        track: currentTrack,
+        time: curTime,
+        playing: isPlaying,
+        volume: Number(volBar.value),
+        shuffle,
+        repeatMode,
+        crossfadeSec,
+        updatedAt: Date.now(),
+      }));
     }
+
+    function isLiked(yt) { return liked.some((x) => x.yt === yt); }
 
     function toggleLike(track, ev) {
       ev.stopPropagation();
-      if (isLiked(track.yt)) {
-        liked = liked.filter((x) => x.yt !== track.yt);
-      } else {
-        liked.unshift(track);
-      }
+      if (isLiked(track.yt)) liked = liked.filter((x) => x.yt !== track.yt);
+      else liked.unshift(track);
       localStorage.setItem('scempyy_liked', JSON.stringify(liked));
       renderGrid();
+    }
+
+    function addToQueue(track, ev) {
+      ev.stopPropagation();
+      queue.push(track);
+      viewCount.textContent = `${visibleTracks.length} tracks • +1 queued`;
     }
 
     function setView(view) {
@@ -353,6 +409,7 @@
         all: 'All Good Vibes (Spotify Mix)',
         search: 'Online Search Results',
         liked: 'Liked Songs',
+        queue: 'Up Next Queue',
         dhh: 'DHH Hits',
         lofi: 'Lo-Fi Chill',
         love: 'Love Songs',
@@ -360,15 +417,11 @@
         viral: 'Viral Insta Reels',
       };
       viewTitle.textContent = titles[view] || 'Music';
-      if (view === 'search') {
-        visibleTracks = searchResults;
-      } else if (view === 'liked') {
-        visibleTracks = liked;
-      } else if (view === 'all') {
-        visibleTracks = baseTracks;
-      } else {
-        visibleTracks = baseTracks.filter((t) => (t.vibes || []).includes(view));
-      }
+      if (view === 'search') visibleTracks = searchResults;
+      else if (view === 'liked') visibleTracks = liked;
+      else if (view === 'queue') visibleTracks = queue;
+      else if (view === 'all') visibleTracks = baseTracks;
+      else visibleTracks = baseTracks.filter((t) => (t.vibes || []).includes(view));
       renderGrid();
     }
 
@@ -386,121 +439,223 @@
             <div class="t-artist">${t.artist}${t.duration ? ' • ' + fmtTime(t.duration) : ''}</div>
           </div>
           <div class="t-actions">
-            <button class="icon-btn ${isLiked(t.yt) ? 'liked' : ''}" title="Like"><i class="fa-solid fa-heart"></i></button>
+            <button class="icon-btn q-btn" title="Add to Queue"><i class="fa-solid fa-plus"></i></button>
+            <button class="icon-btn l-btn ${isLiked(t.yt) ? 'liked' : ''}" title="Like"><i class="fa-solid fa-heart"></i></button>
           </div>
         `;
-        card.querySelector('.icon-btn').addEventListener('click', (ev) => toggleLike(t, ev));
+        card.querySelector('.q-btn').addEventListener('click', (ev) => addToQueue(t, ev));
+        card.querySelector('.l-btn').addEventListener('click', (ev) => toggleLike(t, ev));
         card.addEventListener('click', () => playTrack(t));
         grid.appendChild(card);
       });
     }
 
-    function playTrack(t) {
+    function ensureYT() {
+      if (!window.YT || !window.YT.Player) {
+        if (!document.getElementById('yt-api-script')) {
+          const tag = document.createElement('script');
+          tag.id = 'yt-api-script';
+          tag.src = 'https://www.youtube.com/iframe_api';
+          document.head.appendChild(tag);
+        }
+      }
+    }
+
+    function pickNextTrack() {
+      if (queue.length > 0) return queue.shift();
+      const list = visibleTracks.length ? visibleTracks : baseTracks;
+      if (!list.length) return null;
+      if (repeatMode === 2 && currentTrack) return currentTrack;
+      if (shuffle) {
+        const pool = list.length > 1 && currentTrack ? list.filter((x) => x.yt !== currentTrack.yt) : list;
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      const idx = currentTrack ? list.findIndex((x) => x.yt === currentTrack.yt) : -1;
+      return list[(idx + 1) % list.length];
+    }
+
+    function startTrackOnDeck(deckIdx, t, startSec = 0) {
+      const p = decks[deckIdx];
+      if (!p || !deckReady[deckIdx]) return;
+      p.setVolume(isMuted ? 0 : Number(volBar.value));
+      p.setPlaybackRate(playbackRate);
+      p.loadVideoById({ videoId: t.yt, startSeconds: startSec });
+      p.playVideo();
+    }
+
+    function playTrack(t, startSec = 0, useCrossfade = false) {
       if (!t || !t.yt) return;
+      if (currentTrack && currentTrack.yt !== t.yt) {
+        history.push(currentTrack);
+        if (history.length > 50) history.shift();
+      }
       currentTrack = t;
       nowTitle.textContent = t.title;
       nowArtist.textContent = t.artist;
       nowThumb.src = t.thumb || `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg`;
-      renderGrid();
       isPlaying = true;
       playIcon.className = 'fa-solid fa-pause';
-      if (ytReady && ytPlayer) {
-        ytPlayer.loadVideoById(t.yt);
-        ytPlayer.playVideo();
-      } else if (!window.YT || !window.YT.Player) {
-        const tag = document.createElement('script');
-        tag.src = 'https://www.youtube.com/iframe_api';
-        document.head.appendChild(tag);
+      renderGrid();
+      saveSharedState(startSec);
+
+      if (!deckReady[0]) {
+        ensureYT();
+        return;
+      }
+
+      if (useCrossfade && crossfadeSec > 0 && deckReady[0] && deckReady[1]) {
+        const outIdx = activeDeck;
+        const inIdx = 1 - activeDeck;
+        activeDeck = inIdx;
+        crossfading = true;
+        const targetVol = isMuted ? 0 : Number(volBar.value);
+        decks[inIdx].setVolume(0);
+        decks[inIdx].setPlaybackRate(playbackRate);
+        decks[inIdx].loadVideoById({ videoId: t.yt, startSeconds: 0 });
+        decks[inIdx].playVideo();
+
+        const steps = 20;
+        const stepMs = (crossfadeSec * 1000) / steps;
+        let step = 0;
+        const timer = setInterval(() => {
+          step += 1;
+          const frac = step / steps;
+          if (decks[outIdx]) decks[outIdx].setVolume(Math.round(targetVol * (1 - frac)));
+          if (decks[inIdx]) decks[inIdx].setVolume(Math.round(targetVol * frac));
+          if (step >= steps) {
+            clearInterval(timer);
+            if (decks[outIdx]) decks[outIdx].pauseVideo();
+            crossfading = false;
+          }
+        }, stepMs);
+      } else {
+        const other = 1 - activeDeck;
+        if (decks[other] && deckReady[other]) decks[other].pauseVideo();
+        startTrackOnDeck(activeDeck, t, startSec);
       }
     }
 
-    function playNext() {
-      const list = visibleTracks.length ? visibleTracks : baseTracks;
-      if (!list.length) return;
-      if (repeat && currentTrack) {
-        playTrack(currentTrack);
-        return;
-      }
-      if (shuffle) {
-        const pool = list.length > 1 && currentTrack ? list.filter((x) => x.yt !== currentTrack.yt) : list;
-        playTrack(pool[Math.floor(Math.random() * pool.length)]);
-      } else {
-        const idx = currentTrack ? list.findIndex((x) => x.yt === currentTrack.yt) : -1;
-        playTrack(list[(idx + 1) % list.length]);
-      }
+    function playNext(useCrossfade = false) {
+      const next = pickNextTrack();
+      if (next) playTrack(next, 0, useCrossfade);
     }
 
     function playPrev() {
-      const list = visibleTracks.length ? visibleTracks : baseTracks;
-      if (!list.length) return;
-      const idx = currentTrack ? list.findIndex((x) => x.yt === currentTrack.yt) : 0;
-      playTrack(list[(idx - 1 + list.length) % list.length]);
+      const prev = history.pop() || pickNextTrack();
+      if (prev) playTrack(prev, 0, false);
     }
 
     window.onYouTubeIframeAPIReady = function () {
-      ytPlayer = new YT.Player('yt-slot', {
-        height: '1',
-        width: '1',
-        videoId: currentTrack ? currentTrack.yt : '',
-        playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
-        events: {
-          onReady: () => {
-            ytReady = true;
-            ytPlayer.setVolume(Number(volBar.value));
-            if (currentTrack && isPlaying) {
-              ytPlayer.loadVideoById(currentTrack.yt);
-              ytPlayer.playVideo();
-            }
+      [0, 1].forEach((idx) => {
+        decks[idx] = new YT.Player(`yt-deck-${idx}`, {
+          height: '1',
+          width: '1',
+          playerVars: { autoplay: 0, controls: 0, playsinline: 1 },
+          events: {
+            onReady: () => {
+              deckReady[idx] = true;
+              if (idx === activeDeck && currentTrack && isPlaying) {
+                startTrackOnDeck(idx, currentTrack, window.__resumeSec || 0);
+                window.__resumeSec = 0;
+              }
+            },
+            onStateChange: (ev) => {
+              if (idx !== activeDeck) return;
+              if (ev.data === YT.PlayerState.ENDED && !crossfading) playNext(false);
+              else if (ev.data === YT.PlayerState.PLAYING) { isPlaying = true; playIcon.className = 'fa-solid fa-pause'; }
+              else if (ev.data === YT.PlayerState.PAUSED && !crossfading) { isPlaying = false; playIcon.className = 'fa-solid fa-play'; }
+            },
+            onError: () => { if (idx === activeDeck) playNext(false); },
           },
-          onStateChange: (ev) => {
-            if (ev.data === YT.PlayerState.ENDED) playNext();
-            else if (ev.data === YT.PlayerState.PLAYING) { isPlaying = true; playIcon.className = 'fa-solid fa-pause'; }
-            else if (ev.data === YT.PlayerState.PAUSED) { isPlaying = false; playIcon.className = 'fa-solid fa-play'; }
-          },
-          onError: () => playNext(),
-        },
+        });
       });
     };
 
     setInterval(() => {
-      if (ytReady && ytPlayer && ytPlayer.getDuration) {
-        const d = ytPlayer.getDuration() || 0;
-        const c = ytPlayer.getCurrentTime() || 0;
+      const p = decks[activeDeck];
+      if (deckReady[activeDeck] && p && p.getDuration) {
+        const d = p.getDuration() || 0;
+        const c = p.getCurrentTime() || 0;
         if (d > 0) {
           seekBar.value = String(Math.floor((c / d) * 100));
           timeCur.textContent = fmtTime(c);
           timeDur.textContent = fmtTime(d);
+          if (isPlaying) saveSharedState(c);
+          if (crossfadeSec > 0 && isPlaying && !crossfading && d > crossfadeSec + 2 && (d - c) <= crossfadeSec) {
+            playNext(true);
+          }
         }
       }
     }, 500);
 
     seekBar.addEventListener('input', () => {
-      if (ytReady && ytPlayer && ytPlayer.getDuration) {
-        const d = ytPlayer.getDuration() || 0;
-        ytPlayer.seekTo((Number(seekBar.value) / 100) * d, true);
+      const p = decks[activeDeck];
+      if (deckReady[activeDeck] && p && p.getDuration) {
+        const t = (Number(seekBar.value) / 100) * (p.getDuration() || 0);
+        p.seekTo(t, true);
+        saveSharedState(t);
       }
     });
 
     volBar.addEventListener('input', () => {
-      if (ytReady && ytPlayer) ytPlayer.setVolume(Number(volBar.value));
+      const v = isMuted ? 0 : Number(volBar.value);
+      if (decks[activeDeck] && deckReady[activeDeck]) decks[activeDeck].setVolume(v);
+      saveSharedState();
+    });
+
+    muteBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      const v = isMuted ? 0 : Number(volBar.value);
+      if (decks[activeDeck] && deckReady[activeDeck]) decks[activeDeck].setVolume(v);
+      muteIcon.className = isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
     });
 
     playBtn.addEventListener('click', () => {
-      if (!currentTrack) { playNext(); return; }
-      if (isPlaying && ytReady && ytPlayer) ytPlayer.pauseVideo();
-      else if (ytReady && ytPlayer) ytPlayer.playVideo();
+      if (!currentTrack) { playNext(false); return; }
+      const p = decks[activeDeck];
+      if (isPlaying && p && deckReady[activeDeck]) { p.pauseVideo(); isPlaying = false; playIcon.className = 'fa-solid fa-play'; saveSharedState(); }
+      else if (p && deckReady[activeDeck]) { p.playVideo(); isPlaying = true; playIcon.className = 'fa-solid fa-pause'; saveSharedState(); }
       else playTrack(currentTrack);
     });
 
-    nextBtn.addEventListener('click', playNext);
+    nextBtn.addEventListener('click', () => playNext(false));
     prevBtn.addEventListener('click', playPrev);
     shuffleBtn.addEventListener('click', () => {
       shuffle = !shuffle;
-      shuffleBtn.style.color = shuffle ? 'var(--cyan)' : 'var(--muted)';
+      shuffleBtn.classList.toggle('active', shuffle);
+      saveSharedState();
     });
     repeatBtn.addEventListener('click', () => {
-      repeat = !repeat;
-      repeatBtn.style.color = repeat ? 'var(--cyan)' : 'var(--muted)';
+      repeatMode = (repeatMode + 1) % 3;
+      repeatBtn.classList.toggle('active', repeatMode > 0);
+      repeatBtn.title = repeatMode === 2 ? 'Repeat: One' : repeatMode === 1 ? 'Repeat: All' : 'Repeat: Off';
+      saveSharedState();
+    });
+
+    settingsOpenBtn.addEventListener('click', () => settingsModal.classList.add('open'));
+    settingsCloseBtn.addEventListener('click', () => settingsModal.classList.remove('open'));
+    settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.classList.remove('open'); });
+    cfRange.addEventListener('input', () => {
+      crossfadeSec = Number(cfRange.value);
+      cfLbl.textContent = `${crossfadeSec}s`;
+      saveSharedState();
+    });
+    spdSelect.addEventListener('change', () => {
+      playbackRate = Number(spdSelect.value);
+      spdLbl.textContent = `${playbackRate}x`;
+      if (decks[activeDeck] && deckReady[activeDeck]) decks[activeDeck].setPlaybackRate(playbackRate);
+    });
+    sleepSelect.addEventListener('change', () => {
+      if (sleepTimerId) clearTimeout(sleepTimerId);
+      const mins = Number(sleepSelect.value);
+      sleepLbl.textContent = mins ? `${mins}m` : 'Off';
+      if (mins > 0) {
+        sleepTimerId = setTimeout(() => {
+          if (decks[activeDeck] && deckReady[activeDeck]) decks[activeDeck].pauseVideo();
+          isPlaying = false;
+          playIcon.className = 'fa-solid fa-play';
+        }, mins * 60000);
+      }
     });
 
     document.querySelectorAll('.nav-item').forEach((btn) => {
@@ -532,6 +687,31 @@
       .then((data) => {
         baseTracks = data;
         setView('all');
+        try {
+          const saved = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
+          if (saved && saved.track && saved.track.yt && (Date.now() - saved.updatedAt) < 3600000) {
+            if (typeof saved.volume === 'number') volBar.value = String(saved.volume);
+            if (typeof saved.crossfadeSec === 'number') {
+              crossfadeSec = saved.crossfadeSec;
+              cfRange.value = String(crossfadeSec);
+              cfLbl.textContent = `${crossfadeSec}s`;
+            }
+            if (typeof saved.shuffle === 'boolean') {
+              shuffle = saved.shuffle;
+              shuffleBtn.classList.toggle('active', shuffle);
+            }
+            window.__resumeSec = Math.floor(saved.time || 0);
+            if (saved.playing) {
+              playTrack(saved.track, window.__resumeSec, false);
+            } else {
+              currentTrack = saved.track;
+              nowTitle.textContent = currentTrack.title;
+              nowArtist.textContent = currentTrack.artist;
+              nowThumb.src = currentTrack.thumb || `https://i.ytimg.com/vi/${currentTrack.yt}/hqdefault.jpg`;
+              renderGrid();
+            }
+          }
+        } catch (e) {}
       });
   </script>
 </body>
