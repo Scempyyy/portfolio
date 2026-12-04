@@ -1093,6 +1093,19 @@ document.querySelectorAll('[data-desc]').forEach(el => {
       muteIcon.className = isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
     });
   }
+  const radioVolBar = document.getElementById('radio-vol-bar');
+  if (radioVolBar) {
+    radioVolBar.addEventListener('input', () => {
+      const pct = Math.max(0, Math.min(100, Number(radioVolBar.value) || 0));
+      const gainPct = pct === 0 ? 0 : Math.round(Math.pow(pct / 100, 2.5) * 100);
+      radioState.volume = gainPct;
+      if (ytReady && ytPlayer) {
+        if (isMuted && pct > 0) { isMuted = false; ytPlayer.unMute(); muteIcon.className = 'fa-solid fa-volume-high'; }
+        ytPlayer.setVolume(gainPct);
+      }
+      saveSharedState();
+    });
+  }
 
   async function syncRemoteState() {
     try {
@@ -1144,10 +1157,7 @@ document.querySelectorAll('[data-desc]').forEach(el => {
         if (saved && saved.track && saved.track.yt && (Date.now() - saved.updatedAt) < 3600000) {
           currentTrack = saved.track;
           updateLabels(currentTrack);
-          if (saved.playing) {
-            isPlaying = true;
-            ensurePlayerAndPlay(Math.floor(saved.time || 0));
-          }
+          window.__radioResumeSec = Math.floor(saved.time || 0);
         }
       } catch (e) {}
       syncRemoteState().then(() => {
