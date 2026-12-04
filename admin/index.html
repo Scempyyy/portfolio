@@ -279,6 +279,7 @@
     const WS_BASE = 'wss://admin.roborabbit.tech';
     let sessionToken = null;
     let cooldownTimer = null;
+    let wakeCooldownTimer = null;
     let pollTimer = null;
     let term = null;
     let fitAddon = null;
@@ -328,6 +329,25 @@
       cooldownTimer = setInterval(tick, 1000);
     }
 
+    function startWakeCooldown(seconds) {
+      if (wakeCooldownTimer) clearInterval(wakeCooldownTimer);
+      let left = seconds;
+      wakeBtn.disabled = true;
+      const tick = () => {
+        if (left <= 0) {
+          clearInterval(wakeCooldownTimer);
+          wakeCooldownTimer = null;
+          wakeBtn.disabled = false;
+          wakeBtn.innerHTML = '<i class="fa-solid fa-bolt"></i> WAKE MY SERVER';
+          return;
+        }
+        wakeBtn.innerHTML = `<i class="fa-solid fa-hourglass-half"></i> BOOTING SERVER (${left}s)`;
+        left -= 1;
+      };
+      tick();
+      wakeCooldownTimer = setInterval(tick, 1000);
+    }
+
     async function loadStatus() {
       if (!sessionToken) return;
       try {
@@ -344,6 +364,14 @@
         srvBadge.textContent = online ? 'ONLINE' : 'OFFLINE';
         srvBadge.className = 'badge ' + (online ? 'on' : 'off');
         wakeWrap.classList.toggle('hidden', online);
+        if (online && wakeCooldownTimer) {
+          clearInterval(wakeCooldownTimer);
+          wakeCooldownTimer = null;
+          wakeBtn.disabled = false;
+          wakeBtn.innerHTML = '<i class="fa-solid fa-bolt"></i> WAKE MY SERVER';
+        } else if (!online && data.wake_retry_after > 0 && !wakeCooldownTimer) {
+          startWakeCooldown(data.wake_retry_after);
+        }
         sshState.textContent = online ? 'ONLINE • READY' : 'OFFLINE • WAKE OR TAILSCALE';
 
         sshCmd.textContent = data.ssh_command || '';
@@ -471,12 +499,13 @@
           headers: { Authorization: `Bearer ${sessionToken}` },
         });
         const data = await res.json();
+        if (res.status === 429) {
+          showAlert(panelAlert, data.error || 'Boot cooldown active.', 'err');
+          startWakeCooldown(data.retry_after || 75);
+          return;
+        }
         showAlert(panelAlert, data.message || 'Magic packet sent.', 'ok');
-        setTimeout(() => {
-          wakeBtn.disabled = false;
-          wakeBtn.innerHTML = '<i class="fa-solid fa-bolt"></i> WAKE MY SERVER';
-          loadStatus();
-        }, 4000);
+        startWakeCooldown(data.cooldown || 75);
       } catch (e) {
         wakeBtn.disabled = false;
         wakeBtn.innerHTML = '<i class="fa-solid fa-bolt"></i> WAKE MY SERVER';
