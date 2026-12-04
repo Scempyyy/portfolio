@@ -263,13 +263,19 @@
         <button class="nav-item" data-view="queue"><i class="fa-solid fa-list-ol"></i> Up Next Queue</button>
       </div>
       <div class="side-group">
+        <div class="side-title">DJ Radio Stations</div>
+        <button class="nav-item radio-st-btn" data-station="punjabi-dj"><i class="fa-solid fa-radio"></i> Punjabi Radio</button>
+        <button class="nav-item radio-st-btn" data-station="dhh"><i class="fa-solid fa-microphone"></i> DHH Radio</button>
+        <button class="nav-item radio-st-btn" data-station="lofi"><i class="fa-solid fa-moon"></i> Lo-Fi Radio</button>
+        <button class="nav-item radio-st-btn" data-station="romantic-love"><i class="fa-solid fa-heart-pulse"></i> Romantic &amp; Love Radio</button>
+      </div>
+      <div class="side-group">
         <div class="side-title">Vibes</div>
         <button class="nav-item" data-view="dhh"><i class="fa-solid fa-microphone"></i> DHH</button>
         <button class="nav-item" data-view="lofi"><i class="fa-solid fa-moon"></i> Lo-Fi</button>
         <button class="nav-item" data-view="love"><i class="fa-solid fa-heart-pulse"></i> Love Songs</button>
         <button class="nav-item" data-view="romantic"><i class="fa-solid fa-sparkles"></i> Romantic</button>
         <button class="nav-item" data-view="viral"><i class="fa-solid fa-bolt"></i> Viral Reels</button>
-        <button class="nav-item" data-view="punjabi-dj"><i class="fa-solid fa-compact-disc"></i> Punjabi DJ (Clean)</button>
       </div>
       <div class="side-group">
         <div class="side-title">Your Playlists</div>
@@ -286,7 +292,7 @@
           <input id="search-input" type="text" placeholder="Search millions of songs, artists, or vibes online..." />
         </form>
         <button class="pill-btn" id="search-btn" type="button">SEARCH</button>
-        <button class="pill-btn ghost" id="dj-radio-btn" type="button" title="Random Clean Punjabi DJ Radio"><i class="fa-solid fa-radio"></i> PUNJABI DJ</button>
+        <button class="pill-btn ghost" id="dj-radio-btn" type="button" title="Random Clean Punjabi Radio + DJ Crossfade"><i class="fa-solid fa-radio"></i> PUNJABI RADIO</button>
         <button class="pill-btn ghost" id="pan-btn" type="button" title="8D Spatial Audio">8D</button>
         <button class="pill-btn ghost" id="eq-open-btn" type="button" title="Equalizer, Bass & Crossfade"><i class="fa-solid fa-sliders"></i> EQ &amp; FX</button>
       </div>
@@ -419,6 +425,7 @@
     let currentView = 'all';
     let currentTrack = null;
     let shuffle = false;
+    let djMixMode = false;
     let repeatMode = 0;
     let crossfadeSec = 4;
     let playbackRate = 1;
@@ -633,13 +640,15 @@
         love: 'Love Songs',
         romantic: 'Romantic Vibes',
         viral: 'Viral Insta Reels',
-        'punjabi-dj': 'Punjabi DJ Radio (Clean • Random)',
+        'punjabi-dj': 'Punjabi Radio (336 Clean Hits • DJ Mix)',
+        'romantic-love': 'Romantic & Love Radio (DJ Mix)',
       };
       viewTitle.textContent = titles[view] || 'Music';
       if (view === 'search') visibleTracks = searchResults;
       else if (view === 'liked') visibleTracks = liked;
       else if (view === 'queue') visibleTracks = queue;
       else if (view === 'punjabi-dj') visibleTracks = punjabiDjTracks;
+      else if (view === 'romantic-love') visibleTracks = baseTracks.filter((t) => (t.vibes || []).includes('romantic') || (t.vibes || []).includes('love'));
       else if (view === 'all') visibleTracks = baseTracks;
       else visibleTracks = baseTracks.filter((t) => (t.vibes || []).includes(view));
       renderGrid();
@@ -1038,14 +1047,37 @@
       }
     });
 
-    document.getElementById('dj-radio-btn').addEventListener('click', () => {
+    function startRadioStation(station) {
+      djMixMode = true;
       shuffle = true;
       shuffleBtn.classList.add('active');
-      setView('punjabi-dj');
-      if (punjabiDjTracks.length) {
-        playTrack(punjabiDjTracks[Math.floor(Math.random() * punjabiDjTracks.length)]);
+      crossfadeSec = Math.floor(4 + Math.random() * 6);
+      cfRange.value = String(crossfadeSec);
+      cfLbl.textContent = `${crossfadeSec}s (DJ)`;
+      setView(station);
+      if (visibleTracks.length) {
+        playTrack(visibleTracks[Math.floor(Math.random() * visibleTracks.length)]);
       }
+    }
+
+    document.getElementById('dj-radio-btn').addEventListener('click', () => startRadioStation('punjabi-dj'));
+    document.querySelectorAll('.radio-st-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        startRadioStation(btn.dataset.station);
+        document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
     });
+
+    const _origPlayNext = playNext;
+    playNext = function(useCrossfade = false) {
+      if (djMixMode && useCrossfade) {
+        crossfadeSec = Math.floor(4 + Math.random() * 6);
+        cfRange.value = String(crossfadeSec);
+        cfLbl.textContent = `${crossfadeSec}s (DJ)`;
+      }
+      _origPlayNext(useCrossfade);
+    };
 
     Promise.all([
       fetch('/radio/tracks.json').then((r) => r.json()),
