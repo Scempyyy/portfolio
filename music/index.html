@@ -357,6 +357,7 @@
         <button class="nav-item radio-st-btn" data-station="dhh"><i class="fa-solid fa-microphone"></i> DHH Radio <i class="fa-solid fa-play nav-play"></i></button>
         <button class="nav-item radio-st-btn" data-station="lofi"><i class="fa-solid fa-moon"></i> Lo-Fi Radio <i class="fa-solid fa-play nav-play"></i></button>
         <button class="nav-item radio-st-btn" data-station="romantic-love"><i class="fa-solid fa-heart-pulse"></i> Romantic &amp; Love Radio <i class="fa-solid fa-play nav-play"></i></button>
+        <button class="nav-item radio-st-btn" data-station="maa-emotional"><i class="fa-solid fa-hand-holding-heart"></i> Maa &amp; Emotional Radio <i class="fa-solid fa-play nav-play"></i></button>
       </div>
       <div class="side-group">
         <div class="side-title">Vibes</div>
@@ -528,6 +529,7 @@
 
     let baseTracks = [];
     let punjabiDjTracks = [];
+    let maaEmotionalTracks = [];
     let visibleTracks = [];
     let searchResults = [];
     let queue = [];
@@ -968,12 +970,14 @@
         viral: 'Viral Insta Reels',
         'punjabi-dj': 'Punjabi Radio (336 Clean Hits • DJ Mix)',
         'romantic-love': 'Romantic & Love Radio (DJ Mix)',
+        'maa-emotional': 'Maa & Emotional Radio (DJ Mix)',
       };
       viewTitle.textContent = titles[view] || 'Music';
       if (view === 'search') visibleTracks = searchResults;
       else if (view === 'liked') visibleTracks = liked;
       else if (view === 'queue') visibleTracks = queue;
       else if (view === 'punjabi-dj') visibleTracks = punjabiDjTracks;
+      else if (view === 'maa-emotional') visibleTracks = maaEmotionalTracks;
       else if (view === 'romantic-love') visibleTracks = baseTracks.filter((t) => (t.vibes || []).includes('romantic') || (t.vibes || []).includes('love'));
       else if (view === 'all') visibleTracks = baseTracks;
       else visibleTracks = baseTracks.filter((t) => (t.vibes || []).includes(view));
@@ -1571,9 +1575,11 @@
     Promise.all([
       fetch('/radio/tracks.json').then((r) => r.json()),
       fetch('/radio/clean_punjabi.json').then((r) => r.json()).catch(() => []),
-    ]).then(([data, pdj]) => {
+      fetch('/radio/maa_emotional.json').then((r) => r.json()).catch(() => []),
+    ]).then(([data, pdj, maa]) => {
         baseTracks = data;
         punjabiDjTracks = pdj;
+        maaEmotionalTracks = maa;
         setView('all');
         try {
           const saved = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
