@@ -269,6 +269,7 @@
         <button class="nav-item" data-view="love"><i class="fa-solid fa-heart-pulse"></i> Love Songs</button>
         <button class="nav-item" data-view="romantic"><i class="fa-solid fa-sparkles"></i> Romantic</button>
         <button class="nav-item" data-view="viral"><i class="fa-solid fa-bolt"></i> Viral Reels</button>
+        <button class="nav-item" data-view="punjabi-dj"><i class="fa-solid fa-compact-disc"></i> Punjabi DJ (Clean)</button>
       </div>
       <div class="side-group">
         <div class="side-title">Your Playlists</div>
@@ -285,6 +286,7 @@
           <input id="search-input" type="text" placeholder="Search millions of songs, artists, or vibes online..." />
         </form>
         <button class="pill-btn" id="search-btn" type="button">SEARCH</button>
+        <button class="pill-btn ghost" id="dj-radio-btn" type="button" title="Random Clean Punjabi DJ Radio"><i class="fa-solid fa-radio"></i> PUNJABI DJ</button>
         <button class="pill-btn ghost" id="pan-btn" type="button" title="8D Spatial Audio">8D</button>
         <button class="pill-btn ghost" id="eq-open-btn" type="button" title="Equalizer, Bass & Crossfade"><i class="fa-solid fa-sliders"></i> EQ &amp; FX</button>
       </div>
@@ -408,6 +410,7 @@
     const STATE_KEY = 'scempyy_music_state';
 
     let baseTracks = [];
+    let punjabiDjTracks = [];
     let visibleTracks = [];
     let searchResults = [];
     let queue = [];
@@ -630,11 +633,13 @@
         love: 'Love Songs',
         romantic: 'Romantic Vibes',
         viral: 'Viral Insta Reels',
+        'punjabi-dj': 'Punjabi DJ Radio (Clean • Random)',
       };
       viewTitle.textContent = titles[view] || 'Music';
       if (view === 'search') visibleTracks = searchResults;
       else if (view === 'liked') visibleTracks = liked;
       else if (view === 'queue') visibleTracks = queue;
+      else if (view === 'punjabi-dj') visibleTracks = punjabiDjTracks;
       else if (view === 'all') visibleTracks = baseTracks;
       else visibleTracks = baseTracks.filter((t) => (t.vibes || []).includes(view));
       renderGrid();
@@ -1033,10 +1038,21 @@
       }
     });
 
-    fetch('/radio/tracks.json')
-      .then((r) => r.json())
-      .then((data) => {
+    document.getElementById('dj-radio-btn').addEventListener('click', () => {
+      shuffle = true;
+      shuffleBtn.classList.add('active');
+      setView('punjabi-dj');
+      if (punjabiDjTracks.length) {
+        playTrack(punjabiDjTracks[Math.floor(Math.random() * punjabiDjTracks.length)]);
+      }
+    });
+
+    Promise.all([
+      fetch('/radio/tracks.json').then((r) => r.json()),
+      fetch('/radio/clean_punjabi.json').then((r) => r.json()).catch(() => []),
+    ]).then(([data, pdj]) => {
         baseTracks = data;
+        punjabiDjTracks = pdj;
         setView('all');
         try {
           const saved = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
