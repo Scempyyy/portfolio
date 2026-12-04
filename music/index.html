@@ -97,6 +97,52 @@
       transform-origin: left center;
       text-shadow: 0 0 22px rgba(0, 245, 212, 0.75), 0 0 40px rgba(168, 85, 247, 0.55);
     }
+    .t-card.dragging { opacity: 0.45; transform: scale(0.98); }
+    .nav-item.drop-hover {
+      background: rgba(0, 245, 212, 0.25) !important;
+      color: #ffffff !important;
+      outline: 2px dashed var(--cyan);
+    }
+    #queue-dropzone {
+      position: fixed;
+      top: 70px;
+      right: 24px;
+      z-index: 80;
+      padding: 16px 24px;
+      border-radius: 14px;
+      background: rgba(9, 14, 26, 0.94);
+      border: 2px dashed var(--cyan);
+      color: var(--cyan);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 0 32px rgba(0, 245, 212, 0.35);
+      backdrop-filter: blur(12px);
+    }
+    #queue-dropzone.visible { display: flex; }
+    #queue-dropzone.over { background: rgba(0, 245, 212, 0.22); transform: scale(1.05); }
+    #toast {
+      position: fixed;
+      bottom: 98px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      z-index: 90;
+      background: rgba(9, 14, 26, 0.95);
+      border: 1px solid var(--cyan);
+      color: #ffffff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      box-shadow: 0 0 24px rgba(0, 245, 212, 0.28);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .app { flex: 1; display: flex; min-height: 0; position: relative; z-index: 1; }
     .sidebar {
       width: 240px;
@@ -338,6 +384,8 @@
 <body>
   <div id="spicetify-bg"></div>
   <canvas id="vfx-bg"></canvas>
+  <div id="queue-dropzone"><i class="fa-solid fa-list-ol"></i> DROP HERE TO ADD TO QUEUE</div>
+  <div id="toast"></div>
   <div class="app">
     <aside class="sidebar">
       <div class="brand">
@@ -386,6 +434,9 @@
         <button class="pill-btn" id="search-btn" type="button">SEARCH</button>
         <button class="pill-btn ghost" id="dj-radio-btn" type="button" title="Random Clean Punjabi Radio + DJ Crossfade"><i class="fa-solid fa-radio"></i> PUNJABI RADIO</button>
         <button class="pill-btn ghost" id="pan-btn" type="button" title="8D Spatial Audio">8D</button>
+        <button class="pill-btn ghost active" id="left-spk-btn" type="button" title="Toggle Left Speaker (L)">L</button>
+        <button class="pill-btn ghost active" id="right-spk-btn" type="button" title="Toggle Right Speaker (R)">R</button>
+        <button class="pill-btn ghost" id="split-open-btn" type="button" title="Speaker Share (L/R Dual Songs) & Multi-Device Output"><i class="fa-solid fa-headphones"></i> SPLIT</button>
         <button class="pill-btn ghost active" id="vfx-btn" type="button" title="Toggle Beat-Reactive Crazy VFX"><i class="fa-solid fa-wand-magic-sparkles"></i> VFX</button>
         <button class="pill-btn ghost" id="lyrics-btn" type="button" title="Live Synced Lyrics"><i class="fa-solid fa-align-left"></i> LYRICS</button>
         <button class="pill-btn ghost" id="eq-open-btn" type="button" title="Equalizer, Bass & Crossfade"><i class="fa-solid fa-sliders"></i> EQ &amp; FX</button>
@@ -506,6 +557,42 @@
     </div>
   </div>
 
+  <div class="modal" id="split-modal">
+    <div class="modal-card" style="max-width:560px;max-height:85vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="color:var(--cyan);font-family:'JetBrains Mono',monospace;">SPEAKER SHARE &amp; MULTI-DEVICE STUDIO</strong>
+        <button class="icon-btn" id="split-close-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--cyan);">1. L / R EAR &amp; SPEAKER SHARE</span>
+          <button class="pill-btn ghost" id="split-dual-btn" type="button">SPLIT L/R: OFF</button>
+        </div>
+        <div style="font-size:0.76rem;color:var(--muted);">When Split L/R is ON, Main Player plays on <b>Left</b> speaker and Share Deck plays a different song on <b>Right</b> speaker.</div>
+        <div class="set-row">
+          <label><span>Right Speaker Song</span><span id="share-status">Idle</span></label>
+          <select id="share-track-select"></select>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button class="pill-btn" id="share-play-btn" type="button"><i class="fa-solid fa-play"></i> PLAY RIGHT</button>
+          <button class="pill-btn ghost" id="share-next-btn" type="button"><i class="fa-solid fa-forward-step"></i> NEXT</button>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--muted);margin-left:auto;">VOL</span>
+          <input id="share-vol" type="range" min="0" max="100" value="65" style="width:90px;accent-color:var(--cyan);" />
+        </div>
+      </div>
+
+      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--cyan);">2. CONNECTED AUDIO DEVICES</span>
+          <button class="pill-btn ghost" id="scan-devices-btn" type="button"><i class="fa-solid fa-rotate"></i> SCAN DEVICES</button>
+        </div>
+        <div style="font-size:0.76rem;color:var(--muted);">Route different songs to Speaker, Bluetooth, or Wired Earphones simultaneously (requires Chromium/Chrome).</div>
+        <div id="device-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="pl-modal">
     <div class="modal-card" style="max-width:380px;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -613,6 +700,30 @@
       vocal: { bass: 1,  eq: [-1, 1, 4, 4, 2] },
     };
 
+    let leftEnabled = true;
+    let rightEnabled = true;
+    let splitDualMode = false;
+    let leftGainNode = null;
+    let rightGainNode = null;
+    let shareGainNode = null;
+    const shareDeck = new Audio();
+    shareDeck.crossOrigin = 'anonymous';
+    shareDeck.preload = 'auto';
+
+    function updateSpeakerRouting() {
+      if (!audioCtx || !leftGainNode || !rightGainNode || !shareGainNode) return;
+      const t = audioCtx.currentTime;
+      leftGainNode.gain.setTargetAtTime(leftEnabled ? 1 : 0, t, 0.02);
+      if (splitDualMode) {
+        rightGainNode.gain.setTargetAtTime(0, t, 0.02);
+        const sVol = volToGain(document.getElementById('share-vol')?.value || 65);
+        shareGainNode.gain.setTargetAtTime(rightEnabled ? sVol : 0, t, 0.02);
+      } else {
+        rightGainNode.gain.setTargetAtTime(rightEnabled ? 1 : 0, t, 0.02);
+        shareGainNode.gain.setTargetAtTime(0, t, 0.02);
+      }
+    }
+
     function initAudioGraph() {
       if (audioCtx) {
         if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -640,12 +751,30 @@
       pannerNode = audioCtx.createStereoPanner();
       pannerNode.pan.value = 0;
 
-      // Chain: deck -> deckGain -> bassFilter -> eq0..4 -> panner -> analyser -> destination
+      const splitter = audioCtx.createChannelSplitter(2);
+      const merger = audioCtx.createChannelMerger(2);
+      leftGainNode = audioCtx.createGain();
+      rightGainNode = audioCtx.createGain();
+      shareGainNode = audioCtx.createGain();
+      shareGainNode.gain.value = 0;
+
+      // Chain: deck -> deckGain -> bassFilter -> eq0..4 -> panner -> splitter -> L/R gains -> merger -> analyser -> destination
       let head = bassFilter;
       eqFilters.forEach((f) => { head.connect(f); head = f; });
       head.connect(pannerNode);
-      pannerNode.connect(analyser);
+      pannerNode.connect(splitter);
+      splitter.connect(leftGainNode, 0);
+      splitter.connect(rightGainNode, 1);
+      leftGainNode.connect(merger, 0, 0);
+      rightGainNode.connect(merger, 0, 1);
+
+      const shareSrc = audioCtx.createMediaElementSource(shareDeck);
+      shareSrc.connect(shareGainNode);
+      shareGainNode.connect(merger, 0, 1);
+
+      merger.connect(analyser);
       analyser.connect(audioCtx.destination);
+      updateSpeakerRouting();
 
       [0, 1].forEach((i) => {
         const src = audioCtx.createMediaElementSource(decks[i]);
@@ -949,10 +1078,24 @@
       localStorage.setItem('scempyy_liked', JSON.stringify(liked));
       renderGrid();
     }
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
     function addToQueue(track, ev) {
-      ev.stopPropagation();
+      if (ev) ev.stopPropagation();
       queue.push(track);
-      viewCount.textContent = `${visibleTracks.length} tracks • +1 queued`;
+      showToast(`Queued: ${track.title}`);
+      const qNav = document.querySelector('.nav-item[data-view="queue"]');
+      if (qNav) qNav.innerHTML = `<i class="fa-solid fa-list-ol"></i> Up Next Queue (${queue.length})`;
+      if (currentView === 'queue') renderGrid();
+      else viewCount.textContent = `${visibleTracks.length} tracks • ${queue.length} queued`;
     }
 
     function setView(view) {
@@ -996,13 +1139,28 @@
       a.remove();
     }
 
+    let draggedTrack = null;
+    function refreshQueueBadge() {
+      const qNav = document.querySelector('.nav-item[data-view="queue"]');
+      if (qNav) qNav.innerHTML = `<i class="fa-solid fa-list-ol"></i> Up Next Queue${queue.length ? ' (' + queue.length + ')' : ''}`;
+    }
+
     function renderGrid() {
-      viewCount.textContent = `${visibleTracks.length} tracks`;
+      viewCount.textContent = `${visibleTracks.length} tracks${queue.length ? ' • ' + queue.length + ' queued' : ''}`;
       grid.innerHTML = '';
-      visibleTracks.forEach((t) => {
+      if (currentView === 'queue' && !visibleTracks.length) {
+        grid.innerHTML = '<div style="color:var(--muted);font-size:0.9rem;padding:18px;">Queue is empty. Drag any song here or click + to add it!</div>';
+        return;
+      }
+      visibleTracks.forEach((t, idx) => {
         const thumb = t.thumb || `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg`;
         const card = document.createElement('div');
         card.className = 't-card' + (currentTrack && currentTrack.yt === t.yt ? ' playing' : '');
+        card.draggable = true;
+        const queueBtns = currentView === 'queue'
+          ? `<button class="icon-btn qup-btn" title="Move Up"><i class="fa-solid fa-arrow-up"></i></button>
+             <button class="icon-btn qrm-btn" title="Remove from Queue"><i class="fa-solid fa-trash"></i></button>`
+          : `<button class="icon-btn q-btn" title="Add to Queue"><i class="fa-solid fa-plus"></i></button>`;
         card.innerHTML = `
           <img class="t-thumb" src="${thumb}" alt="" loading="lazy" />
           <div class="t-info">
@@ -1011,12 +1169,42 @@
           </div>
           <div class="t-actions">
             <button class="icon-btn dl-btn" title="Download Song"><i class="fa-solid fa-download"></i></button>
-            <button class="icon-btn q-btn" title="Add to Queue"><i class="fa-solid fa-plus"></i></button>
+            ${queueBtns}
             <button class="icon-btn l-btn ${isLiked(t.yt) ? 'liked' : ''}" title="Like"><i class="fa-solid fa-heart"></i></button>
           </div>
         `;
+        card.addEventListener('dragstart', (ev) => {
+          draggedTrack = t;
+          card.classList.add('dragging');
+          if (ev.dataTransfer) {
+            ev.dataTransfer.effectAllowed = 'copy';
+            ev.dataTransfer.setData('text/plain', t.yt);
+          }
+          document.getElementById('queue-dropzone')?.classList.add('visible');
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          document.getElementById('queue-dropzone')?.classList.remove('visible', 'over');
+          document.querySelector('.nav-item[data-view="queue"]')?.classList.remove('drop-hover');
+        });
         card.querySelector('.dl-btn').addEventListener('click', (ev) => downloadTrack(t, ev));
-        card.querySelector('.q-btn').addEventListener('click', (ev) => addToQueue(t, ev));
+        if (currentView === 'queue') {
+          card.querySelector('.qup-btn').addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (idx > 0) {
+              [queue[idx - 1], queue[idx]] = [queue[idx], queue[idx - 1]];
+              renderGrid();
+            }
+          });
+          card.querySelector('.qrm-btn').addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            queue.splice(idx, 1);
+            refreshQueueBadge();
+            renderGrid();
+          });
+        } else {
+          card.querySelector('.q-btn').addEventListener('click', (ev) => addToQueue(t, ev));
+        }
         card.querySelector('.l-btn').addEventListener('click', (ev) => toggleLike(t, ev));
         card.addEventListener('click', () => playTrack(t));
         grid.appendChild(card);
@@ -1571,6 +1759,191 @@
       }
       _origPlayNext(useCrossfade);
     };
+
+    // L / R Speaker Toggles & Split L/R Dual-Song Speaker Share
+    const leftSpkBtn = document.getElementById('left-spk-btn');
+    const rightSpkBtn = document.getElementById('right-spk-btn');
+    const splitModal = document.getElementById('split-modal');
+    const splitOpenBtn = document.getElementById('split-open-btn');
+    const splitCloseBtn = document.getElementById('split-close-btn');
+    const splitDualBtn = document.getElementById('split-dual-btn');
+    const shareTrackSelect = document.getElementById('share-track-select');
+    const sharePlayBtn = document.getElementById('share-play-btn');
+    const shareNextBtn = document.getElementById('share-next-btn');
+    const shareVol = document.getElementById('share-vol');
+    const shareStatus = document.getElementById('share-status');
+    const scanDevicesBtn = document.getElementById('scan-devices-btn');
+    const deviceListEl = document.getElementById('device-list');
+
+    leftSpkBtn.addEventListener('click', () => {
+      initAudioGraph();
+      leftEnabled = !leftEnabled;
+      leftSpkBtn.classList.toggle('active', leftEnabled);
+      updateSpeakerRouting();
+      showToast(`Left Speaker: ${leftEnabled ? 'ON' : 'MUTED'}`);
+    });
+    rightSpkBtn.addEventListener('click', () => {
+      initAudioGraph();
+      rightEnabled = !rightEnabled;
+      rightSpkBtn.classList.toggle('active', rightEnabled);
+      updateSpeakerRouting();
+      showToast(`Right Speaker: ${rightEnabled ? 'ON' : 'MUTED'}`);
+    });
+
+    function populateShareSelect() {
+      const pool = visibleTracks.length ? visibleTracks : baseTracks;
+      if (!shareTrackSelect || !pool.length) return;
+      shareTrackSelect.innerHTML = pool.slice(0, 120).map((t, i) => `<option value="${i}">${t.title} — ${t.artist}</option>`).join('');
+    }
+    splitOpenBtn.addEventListener('click', () => {
+      populateShareSelect();
+      scanAudioDevices(false);
+      splitModal.classList.add('open');
+    });
+    splitCloseBtn.addEventListener('click', () => splitModal.classList.remove('open'));
+    splitModal.addEventListener('click', (e) => { if (e.target === splitModal) splitModal.classList.remove('open'); });
+
+    splitDualBtn.addEventListener('click', () => {
+      initAudioGraph();
+      splitDualMode = !splitDualMode;
+      splitDualBtn.classList.toggle('active', splitDualMode);
+      splitDualBtn.textContent = `SPLIT L/R: ${splitDualMode ? 'ON' : 'OFF'}`;
+      splitOpenBtn.classList.toggle('active', splitDualMode);
+      updateSpeakerRouting();
+      showToast(splitDualMode ? 'Split L/R ON: Main=Left, Share=Right' : 'Split L/R OFF: Stereo');
+    });
+
+    function playShareTrack(idx) {
+      initAudioGraph();
+      const pool = visibleTracks.length ? visibleTracks : baseTracks;
+      const t = pool[idx] || pool[0];
+      if (!t) return;
+      if (!splitDualMode) splitDualBtn.click();
+      shareDeck.src = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(t.yt)}`;
+      shareDeck.play().catch(() => {});
+      shareStatus.textContent = `Playing: ${t.title}`;
+      sharePlayBtn.innerHTML = '<i class="fa-solid fa-pause"></i> PAUSE RIGHT';
+    }
+    sharePlayBtn.addEventListener('click', () => {
+      if (!shareDeck.src) {
+        playShareTrack(Number(shareTrackSelect.value) || 0);
+        return;
+      }
+      if (shareDeck.paused) {
+        shareDeck.play().catch(() => {});
+        sharePlayBtn.innerHTML = '<i class="fa-solid fa-pause"></i> PAUSE RIGHT';
+      } else {
+        shareDeck.pause();
+        sharePlayBtn.innerHTML = '<i class="fa-solid fa-play"></i> PLAY RIGHT';
+      }
+    });
+    shareNextBtn.addEventListener('click', () => {
+      const pool = visibleTracks.length ? visibleTracks : baseTracks;
+      const nextIdx = ((Number(shareTrackSelect.value) || 0) + 1) % Math.max(1, Math.min(120, pool.length));
+      shareTrackSelect.value = String(nextIdx);
+      playShareTrack(nextIdx);
+    });
+    shareVol.addEventListener('input', updateSpeakerRouting);
+
+    // Multi-Device Output Routing (Speakers, Bluetooth, Wired Earphones)
+    const devicePlayers = {};
+    async function scanAudioDevices(requestPerm = true) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+        deviceListEl.innerHTML = '<div style="color:var(--muted);font-size:0.78rem;">Browser does not support audio output enumeration.</div>';
+        return;
+      }
+      if (requestPerm && navigator.mediaDevices.getUserMedia) {
+        try {
+          const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+          s.getTracks().forEach((tr) => tr.stop());
+        } catch (_) {}
+      }
+      const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audiooutput');
+      const pool = visibleTracks.length ? visibleTracks : baseTracks;
+      const opts = pool.slice(0, 80).map((t, i) => `<option value="${i}">${t.title} — ${t.artist}</option>`).join('');
+      deviceListEl.innerHTML = '';
+      if (!devs.length) {
+        deviceListEl.innerHTML = '<div style="color:var(--muted);font-size:0.78rem;">No output devices detected. Click SCAN DEVICES to grant permission.</div>';
+        return;
+      }
+      devs.forEach((d, idx) => {
+        const label = d.label || `Audio Output ${idx + 1} (${d.deviceId.slice(0, 6)})`;
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid rgba(255,255,255,0.08);border-radius:8px;background:#05080f;';
+        row.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;">
+            <strong style="color:var(--text);">${label}</strong>
+            <span class="dev-st" style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--cyan);">Ready</span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select class="dev-sel" style="flex:1;background:#090e1a;color:var(--text);border:1px solid rgba(255,255,255,0.14);border-radius:6px;padding:5px 7px;font-size:0.75rem;">${opts}</select>
+            <button class="pill-btn dev-play" type="button" style="padding:6px 10px;">PLAY</button>
+            <button class="pill-btn ghost dev-stop" type="button" style="padding:6px 10px;">STOP</button>
+          </div>
+        `;
+        const sel = row.querySelector('.dev-sel');
+        const st = row.querySelector('.dev-st');
+        row.querySelector('.dev-play').addEventListener('click', async () => {
+          const t = pool[Number(sel.value) || 0];
+          if (!t) return;
+          if (!devicePlayers[d.deviceId]) {
+            const a = new Audio();
+            a.crossOrigin = 'anonymous';
+            devicePlayers[d.deviceId] = a;
+          }
+          const a = devicePlayers[d.deviceId];
+          if (typeof a.setSinkId === 'function') {
+            try { await a.setSinkId(d.deviceId); } catch (_) {}
+          }
+          a.src = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(t.yt)}`;
+          a.play().catch(() => {});
+          st.textContent = `Playing: ${t.title}`;
+          showToast(`Playing on ${label}`);
+        });
+        row.querySelector('.dev-stop').addEventListener('click', () => {
+          const a = devicePlayers[d.deviceId];
+          if (a) { a.pause(); st.textContent = 'Stopped'; }
+        });
+        deviceListEl.appendChild(row);
+      });
+    }
+    scanDevicesBtn.addEventListener('click', () => scanAudioDevices(true));
+
+    // Drag-to-Queue Drop Targets
+    const queueDropzone = document.getElementById('queue-dropzone');
+    const queueNavBtn = document.querySelector('.nav-item[data-view="queue"]');
+    [
+      { el: queueDropzone, cls: 'over' },
+      { el: queueNavBtn, cls: 'drop-hover' },
+    ].forEach(({ el, cls }) => {
+      if (!el) return;
+      el.addEventListener('dragover', (ev) => {
+        ev.preventDefault();
+        el.classList.add(cls);
+      });
+      el.addEventListener('dragleave', () => el.classList.remove(cls));
+      el.addEventListener('drop', (ev) => {
+        ev.preventDefault();
+        el.classList.remove(cls);
+        queueDropzone.classList.remove('visible');
+        if (draggedTrack) {
+          addToQueue(draggedTrack);
+          draggedTrack = null;
+        }
+      });
+    });
+
+    // Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.code === 'Space') { e.preventDefault(); playBtn.click(); }
+      else if (e.shiftKey && e.code === 'ArrowRight') nextBtn.click();
+      else if (e.shiftKey && e.code === 'ArrowLeft') prevBtn.click();
+      else if (e.key === 'm' || e.key === 'M') muteBtn.click();
+      else if (e.key === 's' || e.key === 'S') shuffleBtn.click();
+      else if (e.key === 'l' || e.key === 'L') lyricsBtn.click();
+      else if (e.key === 'q' || e.key === 'Q') setView('queue');
+    });
 
     Promise.all([
       fetch('/radio/tracks.json').then((r) => r.json()),
