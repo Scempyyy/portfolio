@@ -1877,10 +1877,17 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-      if (e.code === 'Space') { e.preventDefault(); playBtn.click(); }
+      if (e.repeat) return;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (document.activeElement?.tagName === 'BUTTON') document.activeElement.blur();
+        playBtn.click();
+      }
       else if (e.key === 'm' || e.key === 'M') muteBtn.click();
       else if (e.key === 's' || e.key === 'S') shuffleBtn.click();
+      else if (e.key === 'l' || e.key === 'L') lyricsBtn.click();
+      else if (e.key === 'q' || e.key === 'Q') setView('queue');
       else if (e.shiftKey && e.key === 'ArrowRight') nextBtn.click();
       else if (e.shiftKey && e.key === 'ArrowLeft') prevBtn.click();
       else if (e.key === 'ArrowRight' && decks[activeDeck].duration) decks[activeDeck].currentTime += 5;
@@ -2289,18 +2296,6 @@
     }
     document.querySelectorAll('.dj-pad').forEach((b) => {
       b.addEventListener('click', () => triggerDjPad(b.dataset.pad));
-    });
-
-    // Keyboard Shortcuts
-    document.addEventListener('keydown', (e) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
-      if (e.code === 'Space') { e.preventDefault(); playBtn.click(); }
-      else if (e.shiftKey && e.code === 'ArrowRight') nextBtn.click();
-      else if (e.shiftKey && e.code === 'ArrowLeft') prevBtn.click();
-      else if (e.key === 'm' || e.key === 'M') muteBtn.click();
-      else if (e.key === 's' || e.key === 'S') shuffleBtn.click();
-      else if (e.key === 'l' || e.key === 'L') lyricsBtn.click();
-      else if (e.key === 'q' || e.key === 'Q') setView('queue');
     });
 
     // #2 Wrapped & Stats, #3 Cloud Playlists, #4/#7 Party Room & Multi-Device Remote, #5 DJ Crossfader & Cue, #6 AI Auto-Vibe, #13 Pre-Cache
