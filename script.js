@@ -896,3 +896,162 @@ document.querySelectorAll('[data-desc]').forEach(el => {
     descTimeout = setTimeout(() => descBox.classList.remove('visible'), 2600);
   });
 });
+
+// ===== SCEMPYY GOOD-VIBE RADIO =====
+(function initScempyyRadio() {
+  const playBtn = document.getElementById('radio-play-btn');
+  const playIcon = document.getElementById('radio-play-icon');
+  const nextBtn = document.getElementById('radio-next-btn');
+  const titleEl = document.getElementById('radio-now-title');
+  const artistEl = document.getElementById('radio-now-artist');
+  const vibeTagEl = document.getElementById('radio-vibe-tag');
+  if (!playBtn) return;
+
+  let tracks = [];
+  let radioState = { vibe: 'all', singer: 'all', track_id: '', updated_at: 0 };
+  let ytPlayer = null;
+  let ytReady = false;
+  let isPlaying = false;
+  let currentTrack = null;
+
+  function pickTrack(preferDirect = false) {
+    if (!tracks.length) return null;
+    if (preferDirect && radioState.track_id) {
+      const exact = tracks.find(t => t.id === radioState.track_id);
+      if (exact) return exact;
+    }
+    let pool = tracks.filter(t => {
+      const okVibe = radioState.vibe === 'all' || (t.vibes || []).includes(radioState.vibe);
+      const okSinger = radioState.singer === 'all' || t.artist.toLowerCase().includes(radioState.singer.toLowerCase());
+      return okVibe && okSinger;
+    });
+    if (!pool.length) pool = tracks;
+    if (pool.length > 1 && currentTrack) {
+      pool = pool.filter(t => t.id !== currentTrack.id);
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function updateLabels(t) {
+    if (!t) return;
+    titleEl.textContent = t.title;
+    artistEl.textContent = t.artist;
+    vibeTagEl.textContent = (radioState.vibe || 'all').toUpperCase();
+  }
+
+  function playTrack(t) {
+    if (!t) return;
+    currentTrack = t;
+    updateLabels(t);
+    if (!ytReady || !ytPlayer) return;
+    ytPlayer.loadVideoById(t.yt);
+    ytPlayer.playVideo();
+    isPlaying = true;
+    playIcon.className = 'fa-solid fa-pause';
+  }
+
+  function ensurePlayerAndPlay() {
+    if (!tracks.length) return;
+    if (!currentTrack) currentTrack = pickTrack(true);
+    updateLabels(currentTrack);
+    if (ytReady && ytPlayer) {
+      if (ytPlayer.getVideoData && ytPlayer.getVideoData().video_id === currentTrack.yt) {
+        ytPlayer.playVideo();
+      } else {
+        ytPlayer.loadVideoById(currentTrack.yt);
+      }
+      isPlaying = true;
+      playIcon.className = 'fa-solid fa-pause';
+      return;
+    }
+    if (!window.YT || !window.YT.Player) {
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+    }
+  }
+
+  window.onYouTubeIframeAPIReady = function () {
+    ytPlayer = new YT.Player('radio-yt-slot', {
+      height: '1',
+      width: '1',
+      videoId: currentTrack ? currentTrack.yt : '',
+      playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
+      events: {
+        onReady: () => {
+          ytReady = true;
+          if (currentTrack && isPlaying) {
+            ytPlayer.loadVideoById(currentTrack.yt);
+            ytPlayer.playVideo();
+          }
+        },
+        onStateChange: (ev) => {
+          if (ev.data === YT.PlayerState.ENDED) {
+            playTrack(pickTrack(false));
+          } else if (ev.data === YT.PlayerState.PLAYING) {
+            isPlaying = true;
+            playIcon.className = 'fa-solid fa-pause';
+          } else if (ev.data === YT.PlayerState.PAUSED) {
+            isPlaying = false;
+            playIcon.className = 'fa-solid fa-play';
+          }
+        },
+        onError: () => {
+          playTrack(pickTrack(false));
+        }
+      }
+    });
+  };
+
+  playBtn.addEventListener('click', () => {
+    if (isPlaying && ytReady && ytPlayer) {
+      ytPlayer.pauseVideo();
+      isPlaying = false;
+      playIcon.className = 'fa-solid fa-play';
+    } else {
+      isPlaying = true;
+      playIcon.className = 'fa-solid fa-pause';
+      ensurePlayerAndPlay();
+    }
+  });
+
+  nextBtn.addEventListener('click', () => {
+    isPlaying = true;
+    const next = pickTrack(false);
+    if (!ytReady) {
+      currentTrack = next;
+      updateLabels(next);
+      ensurePlayerAndPlay();
+    } else {
+      playTrack(next);
+    }
+  });
+
+  async function syncRemoteState() {
+    try {
+      const res = await fetch('https://admin.roborabbit.tech/api/radio/state');
+      if (!res.ok) return;
+      const st = await res.json();
+      const changed = st.updated_at !== radioState.updated_at;
+      radioState = st;
+      vibeTagEl.textContent = (radioState.vibe || 'all').toUpperCase();
+      if (changed && isPlaying) {
+        playTrack(pickTrack(true));
+      }
+    } catch (e) {}
+  }
+
+  fetch('radio/tracks.json')
+    .then(r => r.json())
+    .then(data => {
+      tracks = data;
+      syncRemoteState().then(() => {
+        if (!currentTrack) {
+          currentTrack = pickTrack(true);
+          updateLabels(currentTrack);
+        }
+      });
+      setInterval(syncRemoteState, 8000);
+    })
+    .catch(() => {});
+})();
