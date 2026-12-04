@@ -350,15 +350,15 @@
     }
 
     async function loadStatus() {
-      if (!sessionToken) return;
+      if (!sessionToken) return false;
       try {
         const res = await fetch(`${API_BASE}/api/status`, {
           headers: { Authorization: `Bearer ${sessionToken}` },
         });
-        if (res.status === 401) {
+        if (res.status === 401 || !res.ok) {
           doLogout(false);
           showAlert(loginAlert, 'Session expired. Please authenticate again.', 'err');
-          return;
+          return false;
         }
         const data = await res.json();
         const online = Boolean(data.server_online);
@@ -381,16 +381,19 @@
         const tsOnline = Boolean(data.tailscale && data.tailscale.server && data.tailscale.server.online);
         tsBadge.textContent = tsOnline ? 'CONNECTED' : 'OFFLINE';
         tsBadge.className = 'badge ' + (tsOnline ? 'on' : 'off');
+        return true;
       } catch (e) {
         showAlert(panelAlert, 'Unable to reach home relay.', 'err');
+        return false;
       }
     }
 
-    function enterPanel() {
+    async function enterPanel() {
+      const ok = await loadStatus();
+      if (!ok) return;
       mainShell.classList.remove('login-mode');
       loginView.classList.add('hidden');
       panelView.classList.remove('hidden');
-      loadStatus();
       if (pollTimer) clearInterval(pollTimer);
       pollTimer = setInterval(loadStatus, 5000);
     }
@@ -546,8 +549,10 @@
 
     logoutBtn.addEventListener('click', () => doLogout(true));
 
-    if (sessionToken) {
+    if (sessionToken && document.referrer.startsWith('https://scempyy.me/admin')) {
       enterPanel();
+    } else {
+      sessionToken = null;
     }
   </script>
 </body>
