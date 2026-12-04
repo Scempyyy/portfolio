@@ -511,6 +511,7 @@
       <div class="t-info">
         <div class="t-title" id="now-title">Select a track</div>
         <div class="t-artist" id="now-artist">Ready • Web Audio Engine</div>
+        <div id="now-source" style="font-size:0.64rem;color:var(--cyan);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;"></div>
       </div>
     </div>
 
@@ -1371,11 +1372,15 @@
           ? `<button class="icon-btn qup-btn" title="Move Up"><i class="fa-solid fa-arrow-up"></i></button>
              <button class="icon-btn qrm-btn" title="Remove from Queue"><i class="fa-solid fa-trash"></i></button>`
           : `<button class="icon-btn q-btn" title="Add to Queue"><i class="fa-solid fa-plus"></i></button>`;
+        const srcLabel = t.source || (t.channel ? 'YouTube Music' : 'Spotify');
+        const origCh = t.channel || t.artist || 'Official';
+        const srcIcon = srcLabel.toLowerCase().includes('spotify') ? '🎧' : '▶';
         card.innerHTML = `
           <img class="t-thumb" src="${thumb}" alt="" loading="lazy" />
           <div class="t-info">
             <div class="t-title">${t.title}</div>
             <div class="t-artist">${t.artist}${t.duration ? ' • ' + fmtTime(t.duration) : ''}</div>
+            <div style="font-size:0.64rem;color:var(--cyan);opacity:0.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">${srcIcon} ${srcLabel} • ${origCh}</div>
           </div>
           <div class="t-actions">
             <button class="icon-btn dl-btn" title="Download Song"><i class="fa-solid fa-download"></i></button>
@@ -1604,6 +1609,12 @@
       const thumbUrl = t.thumb || `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg`;
       nowTitle.textContent = t.title;
       nowArtist.textContent = t.artist;
+      const nowSourceEl = document.getElementById('now-source');
+      if (nowSourceEl) {
+        const sLbl = t.source || (t.channel ? 'YouTube Music' : 'Spotify');
+        const oCh = t.channel || t.artist || 'Official';
+        nowSourceEl.textContent = `Taken from ${sLbl} • Original: ${oCh}`;
+      }
       nowThumb.src = thumbUrl;
       if (spicetifyBg) spicetifyBg.style.backgroundImage = `url("${thumbUrl}")`;
       isPlaying = true;
