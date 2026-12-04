@@ -762,5 +762,34 @@
 </div>
 
 <script src="script.js?v=20261204_radio"></script>
+<script>
+  (function () {
+    const tEl = document.getElementById('radio-now-title');
+    const aEl = document.getElementById('radio-now-artist');
+    const vEl = document.getElementById('radio-vibe-tag');
+    async function syncLiveStudio() {
+      try {
+        const local = JSON.parse(localStorage.getItem('scempyy_music_state') || 'null');
+        if (local && local.track && (Date.now() - local.updatedAt) < 120000) {
+          if (tEl) tEl.textContent = local.track.title;
+          if (aEl) aEl.textContent = local.track.artist + (local.playing ? ' • LIVE' : '');
+          if (vEl) vEl.textContent = local.playing ? 'STUDIO LIVE' : 'PAUSED';
+          return;
+        }
+        const r = await fetch('https://admin.roborabbit.tech/api/music/room?room=scempyy-live');
+        if (r.ok) {
+          const d = await r.json();
+          if (d && d.track && (Date.now() / 1000 - (d.updated_at || 0)) < 180) {
+            if (tEl) tEl.textContent = d.track.title;
+            if (aEl) aEl.textContent = d.track.artist + (d.playing ? ' • LIVE' : '');
+            if (vEl) vEl.textContent = d.playing ? 'STUDIO LIVE' : 'PAUSED';
+          }
+        }
+      } catch (_) {}
+    }
+    syncLiveStudio();
+    setInterval(syncLiveStudio, 8000);
+  })();
+</script>
 </body>
 </html>

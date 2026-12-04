@@ -436,6 +436,13 @@
         <button class="nav-item pl-btn" data-pl="en"><i class="fa-solid fa-lock"></i> en <i class="fa-solid fa-play nav-play"></i></button>
         <button class="nav-item pl-btn" data-pl="barish"><i class="fa-solid fa-lock"></i> barish <i class="fa-solid fa-play nav-play"></i></button>
       </div>
+      <div class="side-group">
+        <div class="side-title" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>Cloud Playlists</span>
+          <button id="new-pl-btn" type="button" style="background:none;border:none;color:var(--cyan);cursor:pointer;font-size:0.85rem;" title="Create Cloud Playlist"><i class="fa-solid fa-plus"></i></button>
+        </div>
+        <div id="custom-pl-list"></div>
+      </div>
     </aside>
 
     <main class="main">
@@ -446,6 +453,9 @@
         </form>
         <button class="pill-btn" id="search-btn" type="button">SEARCH</button>
         <button class="pill-btn ghost" id="dj-radio-btn" type="button" title="Random Clean Punjabi Radio + DJ Crossfade"><i class="fa-solid fa-radio"></i> PUNJABI RADIO</button>
+        <button class="pill-btn ghost active" id="autovibe-btn" type="button" title="AI Auto-Vibe Queue"><i class="fa-solid fa-wand-sparkles"></i> AUTO-VIBE</button>
+        <button class="pill-btn ghost" id="party-open-btn" type="button" title="Listen-Together Party Room & Multi-Device Remote"><i class="fa-solid fa-users"></i> PARTY</button>
+        <button class="pill-btn ghost" id="wrapped-open-btn" type="button" title="Listening Wrapped & Stats"><i class="fa-solid fa-chart-simple"></i> WRAPPED</button>
         <button class="pill-btn ghost" id="pan-btn" type="button" title="8D Spatial Audio">8D</button>
         <button class="pill-btn ghost active" id="left-spk-btn" type="button" title="Toggle Left Speaker (L)">L</button>
         <button class="pill-btn ghost active" id="right-spk-btn" type="button" title="Toggle Right Speaker (R)">R</button>
@@ -588,6 +598,14 @@
           <button class="preset-btn dj-pad" data-pad="riser" type="button">RISER</button>
         </div>
       </div>
+      <div class="set-row">
+        <label><span>Pro DJ Crossfader (Deck A &lt;-&gt; Deck B)</span><span id="dj-fader-lbl">AUTO</span></label>
+        <input id="dj-fader" type="range" min="0" max="100" value="0" />
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="pill-btn ghost" id="cue-set-btn" type="button" style="flex:1;justify-content:center;">SET CUE</button>
+        <button class="pill-btn" id="cue-jump-btn" type="button" style="flex:1;justify-content:center;">JUMP CUE</button>
+      </div>
     </div>
   </div>
 
@@ -623,6 +641,47 @@
         </div>
         <div style="font-size:0.76rem;color:var(--muted);">Route different songs to Speaker, Bluetooth, or Wired Earphones simultaneously (requires Chromium/Chrome).</div>
         <div id="device-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="wrapped-modal">
+    <div class="modal-card" style="max-width:480px;max-height:85vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="color:var(--cyan);font-family:'JetBrains Mono',monospace;">SCEMPYY WRAPPED // YOUR STATS</strong>
+        <button class="icon-btn" id="wrapped-close-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="wrapped-body" style="display:flex;flex-direction:column;gap:12px;">Loading stats...</div>
+    </div>
+  </div>
+
+  <div class="modal" id="party-modal">
+    <div class="modal-card" style="max-width:540px;max-height:85vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="color:var(--cyan);font-family:'JetBrains Mono',monospace;">PARTY ROOM &amp; MULTI-DEVICE REMOTE</strong>
+        <button class="icon-btn" id="party-close-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="party-room-input" type="text" value="scempyy-live" placeholder="Room Code" style="flex:1;min-width:120px;background:#05080f;color:var(--text);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:8px 10px;" />
+        <input id="party-dev-input" type="text" placeholder="Device Name (e.g. My Phone)" style="flex:1;min-width:130px;background:#05080f;color:var(--text);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:8px 10px;" />
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="pill-btn" id="party-host-btn" type="button">HOST / SYNC</button>
+        <button class="pill-btn ghost" id="party-join-btn" type="button">JOIN &amp; LISTEN</button>
+        <button class="pill-btn ghost" id="party-copy-btn" type="button"><i class="fa-solid fa-link"></i> COPY LINK</button>
+      </div>
+      <div style="font-size:0.76rem;color:var(--muted);" id="party-status">Not in a party room yet.</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:0.74rem;color:var(--cyan);">CONNECTED DEVICES / USERS</div>
+      <div id="party-devices" style="display:flex;flex-direction:column;gap:6px;"></div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:0.74rem;color:var(--cyan);">REMOTE CONTROL TARGET</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <select id="remote-target-sel" style="flex:1;background:#05080f;color:var(--text);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:7px 10px;">
+          <option value="all">All Connected Devices</option>
+        </select>
+        <button class="pill-btn ghost remote-cmd" data-cmd="prev" type="button"><i class="fa-solid fa-backward-step"></i></button>
+        <button class="pill-btn remote-cmd" data-cmd="toggle" type="button"><i class="fa-solid fa-play"></i> / <i class="fa-solid fa-pause"></i></button>
+        <button class="pill-btn ghost remote-cmd" data-cmd="next" type="button"><i class="fa-solid fa-forward-step"></i></button>
+        <button class="pill-btn ghost remote-cmd" data-cmd="vfx" type="button">VFX</button>
       </div>
     </div>
   </div>
@@ -1503,6 +1562,7 @@
       loadSkipSegments(t.yt);
       loopA = null; loopB = null;
       document.getElementById('ab-btn')?.classList.remove('active');
+      if (typeof window.__onTrackStarted === 'function') window.__onTrackStarted(t);
 
       const streamUrl = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(t.yt)}`;
       const outIdx = activeDeck;
@@ -2192,6 +2252,263 @@
       else if (e.key === 'l' || e.key === 'L') lyricsBtn.click();
       else if (e.key === 'q' || e.key === 'Q') setView('queue');
     });
+
+    // #2 Wrapped & Stats, #3 Cloud Playlists, #4/#7 Party Room & Multi-Device Remote, #5 DJ Crossfader & Cue, #6 AI Auto-Vibe, #13 Pre-Cache
+    let autoVibeEnabled = true;
+    const autoVibeBtn = document.getElementById('autovibe-btn');
+    autoVibeBtn.addEventListener('click', () => {
+      autoVibeEnabled = !autoVibeEnabled;
+      autoVibeBtn.classList.toggle('active', autoVibeEnabled);
+      showToast(`AI Auto-Vibe Queue: ${autoVibeEnabled ? 'ON' : 'OFF'}`);
+    });
+
+    const _origPickNext = pickNextTrack;
+    pickNextTrack = function () {
+      if (autoVibeEnabled && queue.length === 0 && currentTrack) {
+        const vibe = (currentTrack.vibes && currentTrack.vibes[0]) || currentView || '';
+        fetch(`${API_BASE}/api/music/autovibe?vibe=${encodeURIComponent(vibe)}&yt=${encodeURIComponent(currentTrack.yt)}`)
+          .then((r) => r.json())
+          .then((d) => {
+            if (Array.isArray(d.tracks) && d.tracks.length && queue.length === 0) {
+              queue.push(...d.tracks.slice(0, 3));
+              refreshQueueBadge();
+            }
+          }).catch(() => {});
+      }
+      return _origPickNext();
+    };
+
+    // #5 Pro DJ Crossfader & Cue Point
+    let cuePoint = null;
+    const djFader = document.getElementById('dj-fader');
+    const djFaderLbl = document.getElementById('dj-fader-lbl');
+    djFader.addEventListener('input', () => {
+      initAudioGraph();
+      const v = Number(djFader.value);
+      djFaderLbl.textContent = v === 0 ? 'AUTO' : `${100 - v}% A / ${v}% B`;
+      const target = isMuted ? 0 : volToGain(volBar.value);
+      if (deckGains[0] && deckGains[1] && audioCtx) {
+        deckGains[0].gain.setTargetAtTime(target * Math.cos((v / 100) * Math.PI * 0.5), audioCtx.currentTime, 0.02);
+        deckGains[1].gain.setTargetAtTime(target * Math.sin((v / 100) * Math.PI * 0.5), audioCtx.currentTime, 0.02);
+      }
+    });
+    document.getElementById('cue-set-btn').addEventListener('click', () => {
+      const a = decks[activeDeck];
+      cuePoint = useFallbackYT && ytReady && ytFallback ? (ytFallback.getCurrentTime() || 0) : (a.currentTime || 0);
+      showToast(`Cue set at ${fmtTime(cuePoint)}`);
+    });
+    document.getElementById('cue-jump-btn').addEventListener('click', () => {
+      if (cuePoint === null) { showToast('Set a Cue point first'); return; }
+      const a = decks[activeDeck];
+      if (useFallbackYT && ytReady && ytFallback) ytFallback.seekTo(cuePoint, true);
+      else if (a) a.currentTime = cuePoint;
+    });
+
+    // #2 Wrapped Modal
+    const wrappedModal = document.getElementById('wrapped-modal');
+    const wrappedBody = document.getElementById('wrapped-body');
+    document.getElementById('wrapped-open-btn').addEventListener('click', async () => {
+      wrappedModal.classList.add('open');
+      wrappedBody.innerHTML = 'Loading your stats...';
+      try {
+        const res = await fetch(`${API_BASE}/api/music/stats`);
+        const s = await res.json();
+        const mins = Math.round((s.total_seconds || 0) / 60);
+        const topT = (s.top_tracks || []).slice(0, 5).map((t, i) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);"><span>${i + 1}. <b>${t.title}</b> <small style="color:var(--muted);">— ${t.artist}</small></span><span style="color:var(--cyan);font-family:'JetBrains Mono',monospace;">${t.plays}x</span></div>`).join('') || '<div style="color:var(--muted);">Play some songs to build your Wrapped!</div>';
+        const topA = (s.top_artists || []).slice(0, 5).map((a, i) => `<span class="preset-btn">${i + 1}. ${a.artist} (${a.plays})</span>`).join('');
+        wrappedBody.innerHTML = `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div style="background:#05080f;border:1px solid var(--border);border-radius:10px;padding:12px;">
+              <div style="font-size:0.72rem;color:var(--muted);font-family:'JetBrains Mono',monospace;">TOTAL PLAYS</div>
+              <div style="font-size:1.6rem;font-weight:700;color:var(--cyan);">${s.total_plays || 0}</div>
+            </div>
+            <div style="background:#05080f;border:1px solid var(--border);border-radius:10px;padding:12px;">
+              <div style="font-size:0.72rem;color:var(--muted);font-family:'JetBrains Mono',monospace;">LISTENING TIME</div>
+              <div style="font-size:1.6rem;font-weight:700;color:var(--purple);">${mins}m</div>
+            </div>
+          </div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--cyan);">TOP TRACKS</div>
+          <div>${topT}</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--cyan);">TOP ARTISTS</div>
+          <div class="preset-row">${topA || '<span style="color:var(--muted);font-size:0.8rem;">No data yet</span>'}</div>
+        `;
+      } catch (_) {
+        wrappedBody.innerHTML = '<div style="color:#f43f5e;">Failed to load stats.</div>';
+      }
+    });
+    document.getElementById('wrapped-close-btn').addEventListener('click', () => wrappedModal.classList.remove('open'));
+    wrappedModal.addEventListener('click', (e) => { if (e.target === wrappedModal) wrappedModal.classList.remove('open'); });
+
+    // #3 Custom Cloud Playlists
+    let customPlaylists = {};
+    const customPlList = document.getElementById('custom-pl-list');
+    function renderCustomPlaylists() {
+      if (!customPlList) return;
+      customPlList.innerHTML = '';
+      Object.keys(customPlaylists).forEach((name) => {
+        const b = document.createElement('button');
+        b.className = 'nav-item';
+        b.innerHTML = `<i class="fa-solid fa-cloud"></i> ${name} <span style="margin-left:auto;font-size:0.7rem;color:var(--muted);">${customPlaylists[name].length}</span>`;
+        b.addEventListener('click', () => {
+          document.querySelectorAll('.nav-item').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          viewTitle.textContent = `Cloud // ${name}`;
+          visibleTracks = customPlaylists[name];
+          renderGrid();
+        });
+        customPlList.appendChild(b);
+      });
+    }
+    async function loadCustomPlaylists() {
+      try {
+        const r = await fetch(`${API_BASE}/api/music/custom_playlists`);
+        const d = await r.json();
+        customPlaylists = d.playlists || {};
+        renderCustomPlaylists();
+      } catch (_) {}
+    }
+    document.getElementById('new-pl-btn').addEventListener('click', async () => {
+      const name = prompt('New Cloud Playlist name:');
+      if (!name || !name.trim()) return;
+      const r = await fetch(`${API_BASE}/api/music/custom_playlists`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'create', name: name.trim() }),
+      });
+      const d = await r.json();
+      customPlaylists = d.playlists || customPlaylists;
+      renderCustomPlaylists();
+      showToast(`Created playlist "${name.trim()}"`);
+    });
+    loadCustomPlaylists();
+
+    // #4/#7 Party Room & Multi-Device Remote
+    const deviceId = localStorage.getItem('scempyy_dev_id') || ('dev_' + Math.random().toString(36).slice(2, 9));
+    localStorage.setItem('scempyy_dev_id', deviceId);
+    const defaultDevName = /Mobi|Android/i.test(navigator.userAgent) ? 'Phone' : 'Laptop';
+    let partyRoom = new URLSearchParams(location.search).get('room') || 'scempyy-live';
+    let partyRole = new URLSearchParams(location.search).get('room') ? 'listener' : 'host';
+    let lastCmdId = '';
+
+    const partyModal = document.getElementById('party-modal');
+    const partyRoomInput = document.getElementById('party-room-input');
+    const partyDevInput = document.getElementById('party-dev-input');
+    const partyStatus = document.getElementById('party-status');
+    const partyDevicesEl = document.getElementById('party-devices');
+    const remoteTargetSel = document.getElementById('remote-target-sel');
+    partyRoomInput.value = partyRoom;
+    partyDevInput.value = localStorage.getItem('scempyy_dev_name') || `${defaultDevName}-${deviceId.slice(-4)}`;
+
+    document.getElementById('party-open-btn').addEventListener('click', () => { partyModal.classList.add('open'); syncPartyRoom(false); });
+    document.getElementById('party-close-btn').addEventListener('click', () => partyModal.classList.remove('open'));
+    partyModal.addEventListener('click', (e) => { if (e.target === partyModal) partyModal.classList.remove('open'); });
+
+    document.getElementById('party-host-btn').addEventListener('click', () => {
+      partyRoom = partyRoomInput.value.trim() || 'scempyy-live';
+      partyRole = 'host';
+      localStorage.setItem('scempyy_dev_name', partyDevInput.value.trim() || defaultDevName);
+      syncPartyRoom(true);
+      showToast(`Hosting Room: ${partyRoom}`);
+    });
+    document.getElementById('party-join-btn').addEventListener('click', () => {
+      partyRoom = partyRoomInput.value.trim() || 'scempyy-live';
+      partyRole = 'listener';
+      localStorage.setItem('scempyy_dev_name', partyDevInput.value.trim() || defaultDevName);
+      syncPartyRoom(false);
+      showToast(`Joined Room: ${partyRoom}`);
+    });
+    document.getElementById('party-copy-btn').addEventListener('click', () => {
+      const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(partyRoomInput.value.trim() || 'scempyy-live')}`;
+      navigator.clipboard?.writeText(url);
+      showToast('Party link copied!');
+    });
+
+    document.querySelectorAll('.remote-cmd').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await fetch(`${API_BASE}/api/music/room`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            room: partyRoom, action: 'command', device_id: deviceId,
+            device_name: partyDevInput.value.trim() || defaultDevName,
+            target: remoteTargetSel.value || 'all', type: btn.dataset.cmd,
+          }),
+        }).catch(() => {});
+        showToast(`Sent ${btn.dataset.cmd} to ${remoteTargetSel.value}`);
+      });
+    });
+
+    async function syncPartyRoom(pushState = false) {
+      try {
+        const a = decks[activeDeck];
+        const pos = useFallbackYT && ytReady && ytFallback ? (ytFallback.getCurrentTime() || 0) : (a.currentTime || 0);
+        let room;
+        if (pushState || partyRole === 'host') {
+          const r = await fetch(`${API_BASE}/api/music/room`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              room: partyRoom, action: 'sync', device_id: deviceId,
+              device_name: partyDevInput.value.trim() || defaultDevName, role: partyRole,
+              track: currentTrack, playing: isPlaying, position: pos,
+            }),
+          });
+          room = (await r.json()).room;
+        } else {
+          const r = await fetch(`${API_BASE}/api/music/room?room=${encodeURIComponent(partyRoom)}`);
+          room = await r.json();
+          if (room.track && (!currentTrack || currentTrack.yt !== room.track.yt)) {
+            playTrack(room.track, Math.floor(room.position || 0), false);
+          }
+        }
+        if (room) {
+          const devs = Object.entries(room.devices || {});
+          partyStatus.textContent = `Room "${room.room}" • ${devs.length} device(s) online • Role: ${partyRole.toUpperCase()}`;
+          partyDevicesEl.innerHTML = devs.map(([id, d]) => `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:#05080f;border-radius:6px;font-size:0.76rem;"><span>${d.name} ${id === deviceId ? '(You)' : ''}</span><span style="color:var(--cyan);font-family:'JetBrains Mono',monospace;">${d.role}</span></div>`).join('') || '<div style="color:var(--muted);font-size:0.76rem;">No other devices yet.</div>';
+          const prevSel = remoteTargetSel.value;
+          remoteTargetSel.innerHTML = '<option value="all">All Connected Devices</option>' + devs.map(([id, d]) => `<option value="${id}">${d.name}</option>`).join('');
+          if ([...remoteTargetSel.options].some((o) => o.value === prevSel)) remoteTargetSel.value = prevSel;
+
+          if (room.cmd && room.cmd.id && room.cmd.id !== lastCmdId && (Date.now() / 1000 - room.cmd.ts) < 12) {
+            lastCmdId = room.cmd.id;
+            if (room.cmd.target === 'all' || room.cmd.target === deviceId) {
+              if (room.cmd.type === 'toggle') playBtn.click();
+              else if (room.cmd.type === 'next') nextBtn.click();
+              else if (room.cmd.type === 'prev') prevBtn.click();
+              else if (room.cmd.type === 'vfx') vfxBtn.click();
+            }
+          }
+        }
+      } catch (_) {}
+    }
+    setInterval(() => syncPartyRoom(partyRole === 'host' && isPlaying), 5000);
+    setInterval(() => {
+      if (isPlaying && currentTrack) {
+        fetch(`${API_BASE}/api/music/stats`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ yt: currentTrack.yt, title: currentTrack.title, artist: currentTrack.artist, seconds: 15 }),
+        }).catch(() => {});
+      }
+    }, 15000);
+
+    // #13 Zero-Buffer Pre-Cache + #2 Play Stat + #4 Room Sync on Track Start
+    window.__onTrackStarted = function (t) {
+      fetch(`${API_BASE}/api/music/stats`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ yt: t.yt, title: t.title, artist: t.artist, play: true }),
+      }).catch(() => {});
+
+      const list = visibleTracks.length ? visibleTracks : baseTracks;
+      const idx = list.findIndex((x) => x.yt === t.yt);
+      const upcoming = [
+        ...queue.slice(0, 3).map((x) => x.yt),
+        ...(idx >= 0 ? list.slice(idx + 1, idx + 4).map((x) => x.yt) : []),
+      ].filter(Boolean).slice(0, 4);
+      if (upcoming.length) {
+        fetch(`${API_BASE}/api/music/precache`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ yts: upcoming }),
+        }).catch(() => {});
+      }
+      if (partyRole === 'host') syncPartyRoom(true);
+    };
 
     Promise.all([
       fetch('/radio/tracks.json').then((r) => r.json()),

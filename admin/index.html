@@ -243,6 +243,41 @@
         </div>
       </div>
 
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin:16px 0;">
+        <div class="node-card active-node" style="cursor:default;">
+          <div class="node-top">
+            <span><i class="fa-solid fa-temperature-half" style="color:var(--cyan)"></i> LIVE TELEMETRY &amp; THERMAL</span>
+            <span id="wd-badge" class="badge on">WATCHDOG</span>
+          </div>
+          <div id="tel-body" class="node-desc" style="font-family:'JetBrains Mono',monospace;font-size:0.74rem;line-height:1.55;">Loading telemetry...</div>
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+            <button class="badge on therm-btn" data-prof="power-saver" type="button" style="cursor:pointer;border:1px solid var(--cyan);background:transparent;">Eco</button>
+            <button class="badge on therm-btn" data-prof="balanced" type="button" style="cursor:pointer;border:1px solid var(--cyan);background:transparent;">Balanced</button>
+            <button class="badge on therm-btn" data-prof="performance" type="button" style="cursor:pointer;border:1px solid var(--cyan);background:transparent;">Turbo</button>
+          </div>
+        </div>
+
+        <div class="node-card active-node" style="cursor:default;">
+          <div class="node-top">
+            <span><i class="fa-solid fa-gears" style="color:var(--cyan)"></i> SERVICES &amp; TUNNEL</span>
+            <button id="svc-refresh-btn" class="badge on" type="button" style="cursor:pointer;border:1px solid var(--cyan);background:transparent;">REFRESH</button>
+          </div>
+          <div id="svc-body" class="node-desc" style="display:flex;flex-direction:column;gap:6px;font-family:'JetBrains Mono',monospace;font-size:0.74rem;">Loading services...</div>
+        </div>
+
+        <div class="node-card active-node" style="cursor:default;">
+          <div class="node-top">
+            <span><i class="fa-solid fa-paper-plane" style="color:var(--cyan)"></i> QUICK DROP (CLIPBOARD / FILE)</span>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <input id="qd-text" type="text" placeholder="Drop note / link..." style="flex:1;background:#05080f;color:#f1f5f9;border:1px solid rgba(255,255,255,0.14);border-radius:6px;padding:6px 8px;font-size:0.76rem;" />
+            <button id="qd-send-btn" class="badge on" type="button" style="cursor:pointer;border:none;">SEND</button>
+          </div>
+          <input id="qd-file" type="file" style="margin-top:6px;font-size:0.72rem;color:#94a3b8;" />
+          <div id="qd-list" class="node-desc" style="margin-top:8px;max-height:110px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:0.72rem;"></div>
+        </div>
+      </div>
+
       <button class="btn btn-danger" id="logout-btn" type="button">
         <i class="fa-solid fa-right-from-bracket"></i> LOCK &amp; LOGOUT
       </button>
@@ -305,11 +340,107 @@
       } catch (e) {}
     }
 
+    async function loadTelemetry() {
+      if (!sessionToken) return;
+      try {
+        const r = await fetch(`${API_BASE}/api/telemetry`, { headers: { Authorization: `Bearer ${sessionToken}` } });
+        if (!r.ok) return;
+        const t = await r.json();
+        const tempsStr = (t.temps || []).slice(0, 3).map((x) => `${x.zone}: ${x.temp_c}°C`).join(' • ') || 'N/A';
+        const batStr = t.battery_pct !== null ? `${t.battery_pct}% (${t.battery_status})` : 'AC';
+        document.getElementById('tel-body').innerHTML = `CPU: <b>${t.cpu_pct}%</b> | RAM: <b>${t.mem_used_mb}/${t.mem_total_mb}MB</b><br>Disk: <b>${t.disk_used_gb}/${t.disk_total_gb}GB</b> | Bat: <b>${batStr}</b><br>${tempsStr}`;
+        document.getElementById('wd-badge').textContent = `WD ${t.watchdog?.checks || 0}/${t.watchdog?.restarts || 0}`;
+      } catch (_) {}
+    }
+
+    async function loadServices() {
+      if (!sessionToken) return;
+      try {
+        const r = await fetch(`${API_BASE}/api/services`, { headers: { Authorization: `Bearer ${sessionToken}` } });
+        if (!r.ok) return;
+        const d = await r.json();
+        const el = document.getElementById('svc-body');
+        el.innerHTML = '';
+        (d.services || []).forEach((s) => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;';
+          row.innerHTML = `<span>${s.unit.replace('.service', '')}: <b style="color:${s.status === 'active' ? '#00f5d4' : '#f43f5e'}">${s.status}</b></span>` +
+            (s.user ? `<button class="badge on" type="button" style="cursor:pointer;border:none;">Restart</button>` : '');
+          const btn = row.querySelector('button');
+          if (btn) {
+            btn.addEventListener('click', async () => {
+              await fetch(`${API_BASE}/api/services/restart`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${sessionToken}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ unit: s.unit }),
+              });
+              setTimeout(loadServices, 1800);
+            });
+          }
+          el.appendChild(row);
+        });
+      } catch (_) {}
+    }
+
+    async function loadQuickDrop() {
+      if (!sessionToken) return;
+      try {
+        const r = await fetch(`${API_BASE}/api/quickdrop`, { headers: { Authorization: `Bearer ${sessionToken}` } });
+        if (!r.ok) return;
+        const d = await r.json();
+        const notesHtml = (d.notes || []).slice(0, 6).map((n) => `<div style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.06);">📝 ${n.text}</div>`).join('');
+        const filesHtml = (d.files || []).slice(0, 6).map((f) => `<div style="padding:3px 0;"><a href="${API_BASE}/api/quickdrop?file=${encodeURIComponent(f.name)}" target="_blank" style="color:var(--cyan);">📎 ${f.name} (${Math.round(f.size / 1024)}KB)</a></div>`).join('');
+        document.getElementById('qd-list').innerHTML = notesHtml + filesHtml || '<span style="color:#94a3b8;">No drops yet.</span>';
+      } catch (_) {}
+    }
+
+    document.querySelectorAll('.therm-btn').forEach((b) => {
+      b.addEventListener('click', async () => {
+        if (!sessionToken) return;
+        await fetch(`${API_BASE}/api/thermal/guard`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${sessionToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ profile: b.dataset.prof }),
+        });
+        loadTelemetry();
+      });
+    });
+    document.getElementById('svc-refresh-btn').addEventListener('click', loadServices);
+    document.getElementById('qd-send-btn').addEventListener('click', async () => {
+      const txt = document.getElementById('qd-text').value.trim();
+      if (!txt || !sessionToken) return;
+      await fetch(`${API_BASE}/api/quickdrop`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${sessionToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: txt, from: 'admin-hub' }),
+      });
+      document.getElementById('qd-text').value = '';
+      loadQuickDrop();
+    });
+    document.getElementById('qd-file').addEventListener('change', (ev) => {
+      const f = ev.target.files?.[0];
+      if (!f || !sessionToken) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        await fetch(`${API_BASE}/api/quickdrop`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${sessionToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filename: f.name, data_b64: reader.result }),
+        });
+        loadQuickDrop();
+      };
+      reader.readAsDataURL(f);
+    });
+
     function enterHub() {
       mainShell.classList.remove('login-mode');
       loginView.classList.add('hidden');
       hubView.classList.remove('hidden');
       loadHubStatus();
+      loadTelemetry();
+      loadServices();
+      loadQuickDrop();
+      setInterval(loadTelemetry, 10000);
     }
 
     loginForm.addEventListener('submit', async (e) => {
