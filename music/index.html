@@ -341,7 +341,11 @@
 
     <div class="now-right">
       <button class="icon-btn" id="mute-btn" title="Mute (M)"><i class="fa-solid fa-volume-high" id="mute-icon"></i></button>
-      <input id="vol-bar" type="range" min="0" max="100" value="85" />
+      <input id="vol-bar" type="range" min="0" max="100" value="50" />
+      <div style="display:flex;align-items:center;font-family:'JetBrains Mono',monospace;font-size:0.74rem;color:var(--cyan);">
+        <input id="vol-pct" type="number" min="0" max="100" value="50" style="width:42px;background:#05080f;border:1px solid rgba(255,255,255,0.16);border-radius:6px;color:var(--cyan);padding:3px 4px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:0.74rem;outline:none;" />
+        <span style="margin-left:2px;">%</span>
+      </div>
     </div>
   </footer>
 
@@ -770,7 +774,7 @@
       useFallbackYT = false;
       if (ytReady && ytFallback) ytFallback.pauseVideo();
 
-      const targetVol = isMuted ? 0 : (Number(volBar.value) / 100);
+      const targetVol = isMuted ? 0 : volToGain(volBar.value);
       if (useCrossfade && crossfadeSec > 0 && deckGains[outIdx] && deckGains[inIdx]) {
         crossfading = true;
         const nowT = audioCtx.currentTime;
@@ -837,14 +841,31 @@
       saveSharedState();
     });
 
+    const volPct = document.getElementById('vol-pct');
+
+    function volToGain(pct) {
+      const p = Math.max(0, Math.min(100, Number(pct) || 0));
+      return p === 0 ? 0 : Math.pow(p / 100, 2.5);
+    }
+
     function applyVolume() {
-      const v = isMuted ? 0 : (Number(volBar.value) / 100);
-      if (deckGains[activeDeck] && audioCtx) deckGains[activeDeck].gain.setTargetAtTime(v, audioCtx.currentTime, 0.03);
-      if (ytReady && ytFallback) ytFallback.setVolume(isMuted ? 0 : Number(volBar.value));
+      const pct = Math.max(0, Math.min(100, Number(volBar.value) || 0));
+      if (volPct) volPct.value = String(pct);
+      const gain = isMuted ? 0 : volToGain(pct);
+      if (deckGains[activeDeck] && audioCtx) deckGains[activeDeck].gain.setTargetAtTime(gain, audioCtx.currentTime, 0.03);
+      if (ytReady && ytFallback) ytFallback.setVolume(isMuted ? 0 : Math.round(gain * 100));
       saveSharedState();
     }
 
     volBar.addEventListener('input', applyVolume);
+    if (volPct) {
+      volPct.addEventListener('change', () => {
+        const clamped = Math.max(0, Math.min(100, Math.round(Number(volPct.value) || 0)));
+        volBar.value = String(clamped);
+        volPct.value = String(clamped);
+        applyVolume();
+      });
+    }
     muteBtn.addEventListener('click', () => {
       isMuted = !isMuted;
       muteIcon.className = isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
@@ -1089,7 +1110,10 @@
         try {
           const saved = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
           if (saved && saved.track && saved.track.yt && (Date.now() - saved.updatedAt) < 3600000) {
-            if (typeof saved.volume === 'number') volBar.value = String(saved.volume);
+            if (typeof saved.volume === 'number') {
+              volBar.value = String(saved.volume);
+              if (volPct) volPct.value = String(saved.volume);
+            }
             if (typeof saved.crossfadeSec === 'number') {
               crossfadeSec = saved.crossfadeSec;
               cfRange.value = String(crossfadeSec);
