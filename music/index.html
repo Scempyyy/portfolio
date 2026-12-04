@@ -2867,7 +2867,7 @@
 
     function updateAcctUI() {
       const scGroup = document.getElementById('scempyy-playlists-group');
-      const isOwner = Boolean(userToken && userName === 'scempyy');
+      const isOwner = Boolean(userToken && userName === 'rootscempyy');
       if (scGroup) scGroup.style.display = isOwner ? 'block' : 'none';
       if (!isOwner) {
         Object.keys(unlockedPlaylists).forEach((k) => delete unlockedPlaylists[k]);
