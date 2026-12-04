@@ -1397,18 +1397,40 @@
         `;
         card.addEventListener('dragstart', (ev) => {
           draggedTrack = t;
+          window.__dragQueueIdx = currentView === 'queue' ? idx : null;
           card.classList.add('dragging');
           if (ev.dataTransfer) {
-            ev.dataTransfer.effectAllowed = 'copy';
+            ev.dataTransfer.effectAllowed = currentView === 'queue' ? 'move' : 'copy';
             ev.dataTransfer.setData('text/plain', t.yt);
           }
-          document.getElementById('queue-dropzone')?.classList.add('visible');
+          if (currentView !== 'queue') document.getElementById('queue-dropzone')?.classList.add('visible');
         });
         card.addEventListener('dragend', () => {
+          window.__dragQueueIdx = null;
           card.classList.remove('dragging');
+          document.querySelectorAll('.t-card.drop-hover').forEach((c) => c.classList.remove('drop-hover'));
           document.getElementById('queue-dropzone')?.classList.remove('visible', 'over');
           document.querySelector('.nav-item[data-view="queue"]')?.classList.remove('drop-hover');
         });
+        if (currentView === 'queue') {
+          card.addEventListener('dragover', (ev) => {
+            ev.preventDefault();
+            if (window.__dragQueueIdx !== null && window.__dragQueueIdx !== idx) card.classList.add('drop-hover');
+          });
+          card.addEventListener('dragleave', () => card.classList.remove('drop-hover'));
+          card.addEventListener('drop', (ev) => {
+            ev.preventDefault();
+            card.classList.remove('drop-hover');
+            const fromIdx = window.__dragQueueIdx;
+            if (fromIdx !== null && fromIdx !== undefined && fromIdx !== idx && queue[fromIdx]) {
+              const [moved] = queue.splice(fromIdx, 1);
+              queue.splice(idx, 0, moved);
+              window.__dragQueueIdx = null;
+              renderGrid();
+              showToast(`Moved "${moved.title}" to #${idx + 1} in queue`);
+            }
+          });
+        }
         card.querySelector('.dl-btn').addEventListener('click', (ev) => downloadTrack(t, ev));
         if (currentView === 'queue') {
           card.querySelector('.qup-btn').addEventListener('click', (ev) => {
