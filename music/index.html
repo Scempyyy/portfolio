@@ -534,6 +534,7 @@
     </div>
 
     <div class="now-right">
+      <button class="icon-btn" id="now-queue-btn" title="Up Next Queue (Q)" style="display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-list-ol"></i><span id="now-q-cnt" style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;">0</span></button>
       <button class="icon-btn" id="now-dl-btn" title="Download Current Song"><i class="fa-solid fa-download"></i></button>
       <button class="icon-btn" id="mute-btn" title="Mute (M)"><i class="fa-solid fa-volume-high" id="mute-icon"></i></button>
       <input id="vol-bar" type="range" min="0" max="100" value="50" />
@@ -1301,8 +1302,7 @@
       if (ev) ev.stopPropagation();
       queue.push(track);
       showToast(`Queued: ${track.title}`);
-      const qNav = document.querySelector('.nav-item[data-view="queue"]');
-      if (qNav) qNav.innerHTML = `<i class="fa-solid fa-list-ol"></i> Up Next Queue (${queue.length})`;
+      refreshQueueBadge();
       if (currentView === 'queue') renderGrid();
       else viewCount.textContent = `${visibleTracks.length} tracks • ${queue.length} queued`;
     }
@@ -1353,8 +1353,15 @@
     let draggedTrack = null;
     function refreshQueueBadge() {
       const qNav = document.querySelector('.nav-item[data-view="queue"]');
-      if (qNav) qNav.innerHTML = `<i class="fa-solid fa-list-ol"></i> Up Next Queue${queue.length ? ' (' + queue.length + ')' : ''}`;
+      if (qNav) qNav.innerHTML = `📜 Up Next Queue${queue.length ? ' (' + queue.length + ')' : ''}`;
+      const qCnt = document.getElementById('now-q-cnt');
+      if (qCnt) qCnt.textContent = String(queue.length);
+      document.getElementById('now-queue-btn')?.classList.toggle('active', currentView === 'queue');
     }
+    document.getElementById('now-queue-btn')?.addEventListener('click', () => {
+      setView(currentView === 'queue' ? 'all' : 'queue');
+      refreshQueueBadge();
+    });
 
     function renderGrid() {
       viewCount.textContent = `${visibleTracks.length} tracks${queue.length ? ' • ' + queue.length + ' queued' : ''}`;
