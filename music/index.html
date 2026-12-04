@@ -484,6 +484,7 @@
           <h2 id="view-title">All Good Vibes</h2>
           <span id="view-count">Loading...</span>
         </div>
+        <div id="artist-results" style="display:none;margin-bottom:14px;gap:10px;flex-wrap:wrap;"></div>
         <div class="track-grid" id="track-grid"></div>
       </div>
     </main>
@@ -1292,6 +1293,8 @@
 
     function setView(view) {
       currentView = view;
+      const ar = document.getElementById('artist-results');
+      if (ar && view !== 'search') ar.style.display = 'none';
       document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
       const titles = {
         all: 'All Good Vibes (Spotify Mix)',
@@ -1898,12 +1901,74 @@
       btn.addEventListener('click', () => setView(btn.dataset.view));
     });
 
+    const artistResultsEl = document.getElementById('artist-results');
+
+    async function openArtistProfile(artistName) {
+      viewTitle.textContent = `Artist // ${artistName} (Top Songs)`;
+      viewCount.textContent = 'Loading top songs...';
+      grid.innerHTML = '';
+      if (artistResultsEl) artistResultsEl.style.display = 'none';
+      try {
+        const res = await fetch(`${API_BASE}/api/music/artist?name=${encodeURIComponent(artistName)}`);
+        const data = await res.json();
+        visibleTracks = data.tracks || [];
+        if (artistResultsEl && visibleTracks.length) {
+          artistResultsEl.style.display = 'flex';
+          artistResultsEl.innerHTML = `
+            <div style="display:flex;align-items:center;gap:14px;background:rgba(0,245,212,0.08);border:1px solid var(--border);border-radius:12px;padding:12px 16px;width:100%;">
+              <img src="${data.thumb}" alt="" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid var(--cyan);" />
+              <div style="flex:1;">
+                <div style="font-size:1.1rem;font-weight:700;">${data.artist}</div>
+                <div style="font-size:0.75rem;color:var(--muted);">${visibleTracks.length} Top &amp; Catalog Songs</div>
+              </div>
+              <button class="pill-btn" id="play-artist-top-btn" type="button"><i class="fa-solid fa-play"></i> PLAY TOP SONGS</button>
+            </div>
+          `;
+          document.getElementById('play-artist-top-btn')?.addEventListener('click', () => {
+            if (visibleTracks.length) playTrack(visibleTracks[0], 0, crossfadeSec > 0);
+          });
+        }
+        renderGrid();
+      } catch (_) {
+        viewCount.textContent = 'Failed to load artist';
+      }
+    }
+
     async function doSearch() {
       const q = searchInput.value.trim();
       if (!q) return;
       setView('search');
-      viewCount.textContent = 'Searching online...';
+      viewCount.textContent = 'Searching songs & singers...';
       grid.innerHTML = '';
+
+      // Find matching singers from local catalog + query itself
+      const ql = q.toLowerCase();
+      const artistMap = new Map();
+      [...baseTracks, ...punjabiDjTracks, ...maaEmotionalTracks].forEach((t) => {
+        const a = (t.artist || '').trim();
+        if (a && a.toLowerCase().includes(ql) && !artistMap.has(a.toLowerCase())) {
+          artistMap.set(a.toLowerCase(), { name: a, thumb: t.thumb || `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg` });
+        }
+      });
+      if (!artistMap.has(ql)) {
+        artistMap.set(ql, { name: q, thumb: '' });
+      }
+
+      if (artistResultsEl) {
+        artistResultsEl.style.display = 'flex';
+        artistResultsEl.innerHTML = '';
+        Array.from(artistMap.values()).slice(0, 6).forEach((art) => {
+          const pill = document.createElement('div');
+          pill.style.cssText = 'display:flex;align-items:center;gap:10px;background:rgba(14,22,38,0.92);border:1px solid rgba(168,85,247,0.4);border-radius:999px;padding:6px 14px 6px 8px;cursor:pointer;';
+          const imgHtml = art.thumb
+            ? `<img src="${art.thumb}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" />`
+            : `<div style="width:32px;height:32px;border-radius:50%;background:rgba(168,85,247,0.25);display:flex;align-items:center;justify-content:center;color:var(--cyan);"><i class="fa-solid fa-microphone"></i></div>`;
+          pill.innerHTML = `${imgHtml}<div><div style="font-size:0.82rem;font-weight:700;">${art.name}</div><div style="font-size:0.66rem;color:var(--cyan);">Singer • Top Songs</div></div>`;
+          pill.addEventListener('click', () => openArtistProfile(art.name));
+          artistResultsEl.appendChild(pill);
+        });
+      }
+
       try {
         const res = await fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q)}`);
         const data = await res.json();
