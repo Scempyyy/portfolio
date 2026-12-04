@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCEMPYY // MUSIC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    :root {
+      --bg: #05080f;
+      --sidebar: #090e1a;
+      --card: #0e1626;
+      --hover: #152136;
+      --border: rgba(0, 245, 212, 0.16);
+      --cyan: #00f5d4;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .app {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+    .sidebar {
+      width: 240px;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+    @media (max-width: 720px) {
+      .app { flex-direction: column; }
+      .sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 10px; border-right: none; border-bottom: 1px solid var(--border); }
+      .side-group { display: flex; gap: 6px; }
+      .side-title { display: none; }
+    }
+    .brand {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand a { color: var(--muted); text-decoration: none; font-size: 0.75rem; }
+    .brand a:hover { color: var(--cyan); }
+    .side-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--muted);
+      letter-spacing: 1.2px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    .nav-item {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .nav-item:hover { background: var(--hover); color: var(--text); }
+    .nav-item.active { background: rgba(0, 245, 212, 0.14); color: var(--cyan); }
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: radial-gradient(circle at top right, rgba(0, 245, 212, 0.08), transparent 45%), var(--bg);
+    }
+    .topbar {
+      padding: 16px 22px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .search-box {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-box i { position: absolute; left: 14px; color: var(--muted); }
+    .search-box input {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px;
+      padding: 10px 16px 10px 40px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .search-box input:focus { border-color: var(--cyan); }
+    .search-btn {
+      background: var(--cyan);
+      color: #041014;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px;
+    }
+    .section-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .section-hdr h2 { font-size: 1.2rem; }
+    .section-hdr span { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--muted); }
+    .track-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .t-card {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .t-card:hover { background: var(--hover); border-color: rgba(0, 245, 212, 0.35); }
+    .t-card.playing { border-color: var(--cyan); background: rgba(0, 245, 212, 0.1); }
+    .t-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #070b12;
+      flex-shrink: 0;
+    }
+    .t-info { min-width: 0; flex: 1; }
+    .t-title { font-size: 0.88rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .t-artist { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .t-actions { display: flex; gap: 6px; }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    .icon-btn:hover { color: var(--cyan); background: rgba(255,255,255,0.06); }
+    .icon-btn.liked { color: #f43f5e; }
+    .player-bar {
+      height: 82px;
+      background: #080d17;
+      border-top: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .now-left { display: flex; align-items: center; gap: 12px; width: 260px; min-width: 0; }
+    .now-left img { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; background: #04070d; }
+    .now-center { flex: 1; max-width: 520px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .ctrl-row { display: flex; align-items: center; gap: 16px; }
+    .play-main {
+      width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: var(--cyan); color: #041014; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 0.95rem;
+    }
+    .prog-row { width: 100%; display: flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--muted); }
+    .prog-row input[type=range] { flex: 1; accent-color: var(--cyan); cursor: pointer; }
+    .now-right { width: 160px; display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+    .now-right input[type=range] { width: 90px; accent-color: var(--cyan); cursor: pointer; }
+    @media (max-width: 720px) {
+      .now-right { display: none; }
+      .now-left { width: 140px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span><i class="fa-brands fa-spotify"></i> SCEMPYY</span>
+        <a href="/"><i class="fa-solid fa-arrow-left"></i> SITE</a>
+      </div>
+      <div class="side-group">
+        <div class="side-title">Discover</div>
+        <button class="nav-item active" data-view="all"><i class="fa-solid fa-fire"></i> All Good Vibes</button>
+        <button class="nav-item" data-view="search"><i class="fa-solid fa-magnifying-glass"></i> Search Online</button>
+        <button class="nav-item" data-view="liked"><i class="fa-solid fa-heart"></i> Liked Songs</button>
+      </div>
+      <div class="side-group">
+        <div class="side-title">Vibes</div>
+        <button class="nav-item" data-view="dhh"><i class="fa-solid fa-microphone"></i> DHH</button>
+        <button class="nav-item" data-view="lofi"><i class="fa-solid fa-moon"></i> Lo-Fi</button>
+        <button class="nav-item" data-view="love"><i class="fa-solid fa-heart-pulse"></i> Love Songs</button>
+        <button class="nav-item" data-view="romantic"><i class="fa-solid fa-sparkles"></i> Romantic</button>
+        <button class="nav-item" data-view="viral"><i class="fa-solid fa-bolt"></i> Viral Reels</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <form class="search-box" id="search-form">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input id="search-input" type="text" placeholder="Search millions of songs, artists, or vibes online..." />
+        </form>
+        <button class="search-btn" id="search-btn" type="button">SEARCH</button>
+      </div>
+
+      <div class="content">
+        <div class="section-hdr">
+          <h2 id="view-title">All Good Vibes</h2>
+          <span id="view-count">Loading...</span>
+        </div>
+        <div class="track-grid" id="track-grid"></div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="player-bar">
+    <div class="now-left">
+      <img id="now-thumb" src="" alt="" />
+      <div class="t-info">
+        <div class="t-title" id="now-title">Select a track</div>
+        <div class="t-artist" id="now-artist">Ready</div>
+      </div>
+    </div>
+
+    <div class="now-center">
+      <div class="ctrl-row">
+        <button class="icon-btn" id="shuffle-btn" title="Shuffle"><i class="fa-solid fa-shuffle"></i></button>
+        <button class="icon-btn" id="prev-btn" title="Previous"><i class="fa-solid fa-backward-step"></i></button>
+        <button class="play-main" id="play-btn" title="Play / Pause"><i class="fa-solid fa-play" id="play-icon"></i></button>
+        <button class="icon-btn" id="next-btn" title="Next"><i class="fa-solid fa-forward-step"></i></button>
+        <button class="icon-btn" id="repeat-btn" title="Repeat"><i class="fa-solid fa-repeat"></i></button>
+      </div>
+      <div class="prog-row">
+        <span id="time-cur">0:00</span>
+        <input id="seek-bar" type="range" min="0" max="100" value="0" />
+        <span id="time-dur">0:00</span>
+      </div>
+    </div>
+
+    <div class="now-right">
+      <i class="fa-solid fa-volume-high" style="color:var(--muted);font-size:0.85rem;"></i>
+      <input id="vol-bar" type="range" min="0" max="100" value="85" />
+    </div>
+  </footer>
+
+  <div id="yt-slot" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;"></div>
+
+  <script>
+    const API_BASE = 'https://admin.roborabbit.tech';
+    let baseTracks = [];
+    let visibleTracks = [];
+    let searchResults = [];
+    let liked = JSON.parse(localStorage.getItem('scempyy_liked') || '[]');
+    let currentView = 'all';
+    let currentTrack = null;
+    let shuffle = true;
+    let repeat = false;
+    let ytPlayer = null;
+    let ytReady = false;
+    let isPlaying = false;
+
+    const grid = document.getElementById('track-grid');
+    const viewTitle = document.getElementById('view-title');
+    const viewCount = document.getElementById('view-count');
+    const searchInput = document.getElementById('search-input');
+    const searchBtn = document.getElementById('search-btn');
+    const searchForm = document.getElementById('search-form');
+    const playBtn = document.getElementById('play-btn');
+    const playIcon = document.getElementById('play-icon');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const shuffleBtn = document.getElementById('shuffle-btn');
+    const repeatBtn = document.getElementById('repeat-btn');
+    const seekBar = document.getElementById('seek-bar');
+    const volBar = document.getElementById('vol-bar');
+    const timeCur = document.getElementById('time-cur');
+    const timeDur = document.getElementById('time-dur');
+    const nowTitle = document.getElementById('now-title');
+    const nowArtist = document.getElementById('now-artist');
+    const nowThumb = document.getElementById('now-thumb');
+
+    shuffleBtn.style.color = 'var(--cyan)';
+
+    function fmtTime(s) {
+      s = Math.max(0, Math.floor(s || 0));
+      const m = Math.floor(s / 60);
+      const r = String(s % 60).padStart(2, '0');
+      return `${m}:${r}`;
+    }
+
+    function isLiked(yt) {
+      return liked.some((x) => x.yt === yt);
+    }
+
+    function toggleLike(track, ev) {
+      ev.stopPropagation();
+      if (isLiked(track.yt)) {
+        liked = liked.filter((x) => x.yt !== track.yt);
+      } else {
+        liked.unshift(track);
+      }
+      localStorage.setItem('scempyy_liked', JSON.stringify(liked));
+      renderGrid();
+    }
+
+    function setView(view) {
+      currentView = view;
+      document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+      const titles = {
+        all: 'All Good Vibes (Spotify Mix)',
+        search: 'Online Search Results',
+        liked: 'Liked Songs',
+        dhh: 'DHH Hits',
+        lofi: 'Lo-Fi Chill',
+        love: 'Love Songs',
+        romantic: 'Romantic Vibes',
+        viral: 'Viral Insta Reels',
+      };
+      viewTitle.textContent = titles[view] || 'Music';
+      if (view === 'search') {
+        visibleTracks = searchResults;
+      } else if (view === 'liked') {
+        visibleTracks = liked;
+      } else if (view === 'all') {
+        visibleTracks = baseTracks;
+      } else {
+        visibleTracks = baseTracks.filter((t) => (t.vibes || []).includes(view));
+      }
+      renderGrid();
+    }
+
+    function renderGrid() {
+      viewCount.textContent = `${visibleTracks.length} tracks`;
+      grid.innerHTML = '';
+      visibleTracks.forEach((t) => {
+        const thumb = t.thumb || `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg`;
+        const card = document.createElement('div');
+        card.className = 't-card' + (currentTrack && currentTrack.yt === t.yt ? ' playing' : '');
+        card.innerHTML = `
+          <img class="t-thumb" src="${thumb}" alt="" loading="lazy" />
+          <div class="t-info">
+            <div class="t-title">${t.title}</div>
+            <div class="t-artist">${t.artist}${t.duration ? ' • ' + fmtTime(t.duration) : ''}</div>
+          </div>
+          <div class="t-actions">
+            <button class="icon-btn ${isLiked(t.yt) ? 'liked' : ''}" title="Like"><i class="fa-solid fa-heart"></i></button>
+          </div>
+        `;
+        card.querySelector('.icon-btn').addEventListener('click', (ev) => toggleLike(t, ev));
+        card.addEventListener('click', () => playTrack(t));
+        grid.appendChild(card);
+      });
+    }
+
+    function playTrack(t) {
+      if (!t || !t.yt) return;
+      currentTrack = t;
+      nowTitle.textContent = t.title;
+      nowArtist.textContent = t.artist;
+      nowThumb.src = t.thumb || `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg`;
+      renderGrid();
+      isPlaying = true;
+      playIcon.className = 'fa-solid fa-pause';
+      if (ytReady && ytPlayer) {
+        ytPlayer.loadVideoById(t.yt);
+        ytPlayer.playVideo();
+      } else if (!window.YT || !window.YT.Player) {
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        document.head.appendChild(tag);
+      }
+    }
+
+    function playNext() {
+      const list = visibleTracks.length ? visibleTracks : baseTracks;
+      if (!list.length) return;
+      if (repeat && currentTrack) {
+        playTrack(currentTrack);
+        return;
+      }
+      if (shuffle) {
+        const pool = list.length > 1 && currentTrack ? list.filter((x) => x.yt !== currentTrack.yt) : list;
+        playTrack(pool[Math.floor(Math.random() * pool.length)]);
+      } else {
+        const idx = currentTrack ? list.findIndex((x) => x.yt === currentTrack.yt) : -1;
+        playTrack(list[(idx + 1) % list.length]);
+      }
+    }
+
+    function playPrev() {
+      const list = visibleTracks.length ? visibleTracks : baseTracks;
+      if (!list.length) return;
+      const idx = currentTrack ? list.findIndex((x) => x.yt === currentTrack.yt) : 0;
+      playTrack(list[(idx - 1 + list.length) % list.length]);
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+      ytPlayer = new YT.Player('yt-slot', {
+        height: '1',
+        width: '1',
+        videoId: currentTrack ? currentTrack.yt : '',
+        playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
+        events: {
+          onReady: () => {
+            ytReady = true;
+            ytPlayer.setVolume(Number(volBar.value));
+            if (currentTrack && isPlaying) {
+              ytPlayer.loadVideoById(currentTrack.yt);
+              ytPlayer.playVideo();
+            }
+          },
+          onStateChange: (ev) => {
+            if (ev.data === YT.PlayerState.ENDED) playNext();
+            else if (ev.data === YT.PlayerState.PLAYING) { isPlaying = true; playIcon.className = 'fa-solid fa-pause'; }
+            else if (ev.data === YT.PlayerState.PAUSED) { isPlaying = false; playIcon.className = 'fa-solid fa-play'; }
+          },
+          onError: () => playNext(),
+        },
+      });
+    };
+
+    setInterval(() => {
+      if (ytReady && ytPlayer && ytPlayer.getDuration) {
+        const d = ytPlayer.getDuration() || 0;
+        const c = ytPlayer.getCurrentTime() || 0;
+        if (d > 0) {
+          seekBar.value = String(Math.floor((c / d) * 100));
+          timeCur.textContent = fmtTime(c);
+          timeDur.textContent = fmtTime(d);
+        }
+      }
+    }, 500);
+
+    seekBar.addEventListener('input', () => {
+      if (ytReady && ytPlayer && ytPlayer.getDuration) {
+        const d = ytPlayer.getDuration() || 0;
+        ytPlayer.seekTo((Number(seekBar.value) / 100) * d, true);
+      }
+    });
+
+    volBar.addEventListener('input', () => {
+      if (ytReady && ytPlayer) ytPlayer.setVolume(Number(volBar.value));
+    });
+
+    playBtn.addEventListener('click', () => {
+      if (!currentTrack) { playNext(); return; }
+      if (isPlaying && ytReady && ytPlayer) ytPlayer.pauseVideo();
+      else if (ytReady && ytPlayer) ytPlayer.playVideo();
+      else playTrack(currentTrack);
+    });
+
+    nextBtn.addEventListener('click', playNext);
+    prevBtn.addEventListener('click', playPrev);
+    shuffleBtn.addEventListener('click', () => {
+      shuffle = !shuffle;
+      shuffleBtn.style.color = shuffle ? 'var(--cyan)' : 'var(--muted)';
+    });
+    repeatBtn.addEventListener('click', () => {
+      repeat = !repeat;
+      repeatBtn.style.color = repeat ? 'var(--cyan)' : 'var(--muted)';
+    });
+
+    document.querySelectorAll('.nav-item').forEach((btn) => {
+      btn.addEventListener('click', () => setView(btn.dataset.view));
+    });
+
+    async function doSearch() {
+      const q = searchInput.value.trim();
+      if (!q) return;
+      setView('search');
+      viewCount.textContent = 'Searching online...';
+      grid.innerHTML = '';
+      try {
+        const res = await fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        searchResults = data.results || [];
+        visibleTracks = searchResults;
+        renderGrid();
+      } catch (e) {
+        viewCount.textContent = 'Search backend offline';
+      }
+    }
+
+    searchBtn.addEventListener('click', doSearch);
+    searchForm.addEventListener('submit', (e) => { e.preventDefault(); doSearch(); });
+
+    fetch('/radio/tracks.json')
+      .then((r) => r.json())
+      .then((data) => {
+        baseTracks = data;
+        setView('all');
+      });
+  </script>
+</body>
+</html>
