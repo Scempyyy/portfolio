@@ -439,7 +439,10 @@
       <div class="side-group">
         <div class="side-title" style="display:flex;justify-content:space-between;align-items:center;">
           <span>Cloud Playlists</span>
-          <button id="new-pl-btn" type="button" style="background:none;border:none;color:var(--cyan);cursor:pointer;font-size:0.85rem;" title="Create Cloud Playlist"><i class="fa-solid fa-plus"></i></button>
+          <span style="display:flex;gap:8px;">
+            <button id="import-pl-btn" type="button" style="background:none;border:none;color:var(--purple);cursor:pointer;font-size:0.85rem;" title="Import Spotify / YouTube Playlist Link"><i class="fa-solid fa-link"></i></button>
+            <button id="new-pl-btn" type="button" style="background:none;border:none;color:var(--cyan);cursor:pointer;font-size:0.85rem;" title="Create Cloud Playlist"><i class="fa-solid fa-plus"></i></button>
+          </span>
         </div>
         <div id="custom-pl-list"></div>
       </div>
@@ -454,6 +457,7 @@
         <button class="pill-btn" id="search-btn" type="button">SEARCH</button>
         <button class="pill-btn ghost" id="dj-radio-btn" type="button" title="Random Clean Punjabi Radio + DJ Crossfade"><i class="fa-solid fa-radio"></i> PUNJABI RADIO</button>
         <button class="pill-btn ghost active" id="autovibe-btn" type="button" title="AI Auto-Vibe Queue"><i class="fa-solid fa-wand-sparkles"></i> AUTO-VIBE</button>
+        <button class="pill-btn ghost" id="ai-dj-open-btn" type="button" title="Mini Roborabbit AI DJ"><i class="fa-solid fa-robot"></i> AI DJ</button>
         <button class="pill-btn ghost" id="party-open-btn" type="button" title="Listen-Together Party Room & Multi-Device Remote"><i class="fa-solid fa-users"></i> PARTY</button>
         <button class="pill-btn ghost" id="wrapped-open-btn" type="button" title="Listening Wrapped & Stats"><i class="fa-solid fa-chart-simple"></i> WRAPPED</button>
         <button class="pill-btn ghost" id="pan-btn" type="button" title="8D Spatial Audio">8D</button>
@@ -468,6 +472,7 @@
 
       <div class="viz-strip">
         <canvas id="beat-canvas"></canvas>
+        <span id="bpm-badge" style="font-family:'JetBrains Mono',monospace;font-size:0.74rem;padding:4px 9px;border-radius:999px;border:1px solid rgba(168,85,247,0.45);color:#e9d5ff;background:rgba(168,85,247,0.14);flex-shrink:0;">-- BPM</span>
         <div class="bass-quick">
           <span>BASS <b id="bass-quick-lbl">+4dB</b></span>
           <input id="bass-quick" type="range" min="0" max="15" value="4" />
@@ -683,6 +688,25 @@
         <button class="pill-btn ghost remote-cmd" data-cmd="next" type="button"><i class="fa-solid fa-forward-step"></i></button>
         <button class="pill-btn ghost remote-cmd" data-cmd="vfx" type="button">VFX</button>
       </div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:0.74rem;color:var(--cyan);">PARTY QUEUE VOTING (TOP VOTED PLAYS NEXT)</div>
+      <div style="display:flex;gap:6px;">
+        <button class="pill-btn ghost" id="vote-cur-btn" type="button" style="flex:1;justify-content:center;">+ NOMINATE CURRENT TRACK</button>
+      </div>
+      <div id="party-vote-list" style="display:flex;flex-direction:column;gap:5px;max-height:130px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="ai-dj-modal">
+    <div class="modal-card" style="max-width:460px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="color:var(--cyan);font-family:'JetBrains Mono',monospace;"><i class="fa-solid fa-robot"></i> ROBORABBIT AI DJ</strong>
+        <button class="icon-btn" id="ai-dj-close-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="ai-dj-form" style="display:flex;gap:8px;">
+        <input id="ai-dj-input" type="text" placeholder="e.g. gym dhh, late night lofi, sad punjabi..." style="flex:1;background:#05080f;color:var(--text);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:9px 11px;outline:none;" />
+        <button class="pill-btn" type="submit">MIX</button>
+      </form>
+      <div id="ai-dj-reply" style="font-size:0.82rem;color:var(--muted);">Ask for any mood or artist and I'll queue a custom set!</div>
     </div>
   </div>
 
@@ -1000,10 +1024,20 @@
       const midNorm = midEnergy / (16 * 255);
       const highNorm = highEnergy / (26 * 255);
 
-      // Beat transient detection + smooth decay
+      // Beat transient detection + live BPM + smooth decay
       if (isPlaying && bassNorm - prevBass > 0.09 && bassNorm > 0.42) {
         beatPulse = Math.min(1, bassNorm * 1.15);
         vfxHueShift = (vfxHueShift + 28) % 360;
+        const dt = now - (window.__lastBeatMs || 0);
+        if (dt > 320 && dt < 1100) {
+          window.__bpmBuf = window.__bpmBuf || [];
+          window.__bpmBuf.push(60000 / dt);
+          if (window.__bpmBuf.length > 8) window.__bpmBuf.shift();
+          const avgBpm = Math.round(window.__bpmBuf.reduce((a, b) => a + b, 0) / window.__bpmBuf.length);
+          const bpmEl = document.getElementById('bpm-badge');
+          if (bpmEl) bpmEl.textContent = `${avgBpm} BPM`;
+        }
+        if (dt > 320) window.__lastBeatMs = now;
         if (vfxEnabled && vfxCanvas.width > 0) {
           spawnBeatBurst(vfxCanvas.width, vfxCanvas.height, bassNorm);
         }
@@ -1813,16 +1847,32 @@
       decks[activeDeck].playbackRate = playbackRate;
     });
 
+    let sleepFadeInterval = null;
     sleepSelect.addEventListener('change', () => {
       if (sleepTimerId) clearTimeout(sleepTimerId);
+      if (sleepFadeInterval) clearInterval(sleepFadeInterval);
       const mins = Number(sleepSelect.value);
-      sleepLbl.textContent = mins ? `${mins}m` : 'Off';
+      sleepLbl.textContent = mins ? `${mins}m (fade)` : 'Off';
       if (mins > 0) {
+        const fadeMs = Math.min(30000, mins * 60000);
         sleepTimerId = setTimeout(() => {
-          decks[activeDeck].pause();
-          isPlaying = false;
-          playIcon.className = 'fa-solid fa-play';
-        }, mins * 60000);
+          const startVol = Number(volBar.value);
+          const steps = 30;
+          let step = 0;
+          sleepFadeInterval = setInterval(() => {
+            step++;
+            const v = Math.max(0, Math.round(startVol * (1 - step / steps)));
+            volBar.value = String(v);
+            applyVolume();
+            if (step >= steps) {
+              clearInterval(sleepFadeInterval);
+              decks[activeDeck].pause();
+              isPlaying = false;
+              playIcon.className = 'fa-solid fa-play';
+              showToast('Sleep timer faded out');
+            }
+          }, fadeMs / steps);
+        }, Math.max(0, mins * 60000 - fadeMs));
       }
     });
 
@@ -2475,6 +2525,20 @@
               else if (room.cmd.type === 'vfx') vfxBtn.click();
             }
           }
+          const voteEl = document.getElementById('party-vote-list');
+          if (voteEl) {
+            const vq = room.queue || [];
+            voteEl.innerHTML = vq.map((t) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:#05080f;border-radius:6px;font-size:0.75rem;"><span><b>${t.title}</b> <small style="color:var(--muted);">(${t.votes || 1} votes)</small></span><button class="pill-btn ghost vote-up-btn" data-yt="${t.yt}" type="button" style="padding:3px 8px;font-size:0.68rem;">▲ VOTE</button></div>`).join('') || '<div style="color:var(--muted);font-size:0.74rem;">No voted tracks yet.</div>';
+            voteEl.querySelectorAll('.vote-up-btn').forEach((b) => {
+              b.addEventListener('click', async () => {
+                await fetch(`${API_BASE}/api/music/room`, {
+                  method: 'POST', headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ room: partyRoom, action: 'vote_up', device_id: deviceId, device_name: partyDevInput.value || defaultDevName, yt: b.dataset.yt }),
+                });
+                syncPartyRoom(false);
+              });
+            });
+          }
         }
       } catch (_) {}
     }
@@ -2488,11 +2552,76 @@
       }
     }, 15000);
 
-    // #13 Zero-Buffer Pre-Cache + #2 Play Stat + #4 Room Sync on Track Start
+    document.getElementById('vote-cur-btn').addEventListener('click', async () => {
+      if (!currentTrack) return;
+      await fetch(`${API_BASE}/api/music/room`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ room: partyRoom, action: 'vote_add', device_id: deviceId, device_name: partyDevInput.value || defaultDevName, track: currentTrack }),
+      });
+      syncPartyRoom(false);
+      showToast(`Nominated ${currentTrack.title}`);
+    });
+
+    // #14 Paste-Link Playlist Importer
+    document.getElementById('import-pl-btn').addEventListener('click', async () => {
+      const url = prompt('Paste a public Spotify or YouTube playlist link:');
+      if (!url || !url.trim()) return;
+      showToast('Importing playlist...');
+      try {
+        const r = await fetch(`${API_BASE}/api/music/import_url`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: url.trim() }),
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok) { showToast(d.error || 'Import failed'); return; }
+        customPlaylists = d.playlists || customPlaylists;
+        renderCustomPlaylists();
+        viewTitle.textContent = `Cloud // ${d.name}`;
+        visibleTracks = d.tracks;
+        renderGrid();
+        showToast(`Imported "${d.name}" (${d.tracks.length} tracks)`);
+      } catch (_) {
+        showToast('Import failed');
+      }
+    });
+
+    // #11 Mini Roborabbit AI DJ
+    const aiDjModal = document.getElementById('ai-dj-modal');
+    const aiDjReply = document.getElementById('ai-dj-reply');
+    document.getElementById('ai-dj-open-btn').addEventListener('click', () => aiDjModal.classList.add('open'));
+    document.getElementById('ai-dj-close-btn').addEventListener('click', () => aiDjModal.classList.remove('open'));
+    aiDjModal.addEventListener('click', (e) => { if (e.target === aiDjModal) aiDjModal.classList.remove('open'); });
+    document.getElementById('ai-dj-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const promptTxt = document.getElementById('ai-dj-input').value.trim();
+      aiDjReply.textContent = 'Mixing your set...';
+      try {
+        const r = await fetch(`${API_BASE}/api/music/ai_dj`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: promptTxt }),
+        });
+        const d = await r.json();
+        aiDjReply.textContent = d.reply || 'Ready!';
+        if (Array.isArray(d.tracks) && d.tracks.length) {
+          queue.unshift(...d.tracks.slice(1));
+          refreshQueueBadge();
+          playTrack(d.tracks[0], 0, crossfadeSec > 0);
+        }
+      } catch (_) {
+        aiDjReply.textContent = 'Roborabbit AI DJ unreachable.';
+      }
+    });
+
+    // #13 Zero-Buffer Pre-Cache + #2 Play Stat + #2 Discord RPC + #4 Room Sync on Track Start
     window.__onTrackStarted = function (t) {
       fetch(`${API_BASE}/api/music/stats`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ yt: t.yt, title: t.title, artist: t.artist, play: true }),
+      }).catch(() => {});
+
+      fetch(`${API_BASE}/api/music/discord_rpc`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: t.title, artist: t.artist, playing: true }),
       }).catch(() => {});
 
       const list = visibleTracks.length ? visibleTracks : baseTracks;

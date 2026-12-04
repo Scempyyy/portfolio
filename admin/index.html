@@ -276,6 +276,41 @@
           <input id="qd-file" type="file" style="margin-top:6px;font-size:0.72rem;color:#94a3b8;" />
           <div id="qd-list" class="node-desc" style="margin-top:8px;max-height:110px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:0.72rem;"></div>
         </div>
+
+        <div class="node-card active-node" style="cursor:default;">
+          <div class="node-top">
+            <span><i class="fa-solid fa-camera" style="color:var(--cyan)"></i> REMOTE SCREENSHOT</span>
+            <button id="scr-btn" class="badge on" type="button" style="cursor:pointer;border:none;">CAPTURE</button>
+          </div>
+          <img id="scr-img" alt="" style="width:100%;border-radius:6px;margin-top:8px;display:none;border:1px solid rgba(0,245,212,0.25);" />
+        </div>
+
+        <div class="node-card active-node" style="cursor:default;">
+          <div class="node-top">
+            <span><i class="fa-solid fa-microchip" style="color:var(--cyan)"></i> PROCESSES &amp; PORTS</span>
+            <button id="proc-btn" class="badge on" type="button" style="cursor:pointer;border:1px solid var(--cyan);background:transparent;">SCAN</button>
+          </div>
+          <div id="proc-body" class="node-desc" style="max-height:130px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:0.7rem;">Loading...</div>
+        </div>
+
+        <div class="node-card active-node" style="cursor:default;">
+          <div class="node-top">
+            <span><i class="fa-solid fa-clock" style="color:var(--cyan)"></i> AUTO-WAKE &amp; BACKUP</span>
+            <button id="bak-btn" class="badge on" type="button" style="cursor:pointer;border:none;">BACKUP NOW</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:6px;align-items:center;font-size:0.74rem;">
+            <label>Wake:</label><input id="wake-in" type="time" value="08:00" style="background:#05080f;color:#f1f5f9;border:1px solid rgba(255,255,255,0.14);border-radius:6px;padding:3px 6px;" />
+            <button id="sched-save-btn" class="badge on" type="button" style="cursor:pointer;border:none;">ENABLE</button>
+          </div>
+          <div id="bak-status" class="node-desc" style="margin-top:6px;font-family:'JetBrains Mono',monospace;font-size:0.7rem;">Nightly backup @ 03:00</div>
+        </div>
+
+        <div class="node-card active-node" style="cursor:default;">
+          <div class="node-top">
+            <span><i class="fa-solid fa-bell" style="color:var(--cyan)"></i> ALERTS &amp; GUESTBOOK</span>
+          </div>
+          <div id="alerts-body" class="node-desc" style="max-height:120px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:0.7rem;">No alerts.</div>
+        </div>
       </div>
 
       <button class="btn btn-danger" id="logout-btn" type="button">
@@ -432,6 +467,70 @@
       reader.readAsDataURL(f);
     });
 
+    async function loadProcesses() {
+      if (!sessionToken) return;
+      try {
+        const r = await fetch(`${API_BASE}/api/processes`, { headers: { Authorization: `Bearer ${sessionToken}` } });
+        if (!r.ok) return;
+        const d = await r.json();
+        const el = document.getElementById('proc-body');
+        el.innerHTML = '';
+        (d.processes || []).slice(0, 8).forEach((p) => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:2px 0;';
+          row.innerHTML = `<span>${p.name} (${p.cpu}%)</span><button class="badge off" type="button" style="cursor:pointer;border:none;">Kill</button>`;
+          row.querySelector('button').addEventListener('click', async () => {
+            await fetch(`${API_BASE}/api/processes/kill`, {
+              method: 'POST', headers: { Authorization: `Bearer ${sessionToken}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ pid: p.pid }),
+            });
+            loadProcesses();
+          });
+          el.appendChild(row);
+        });
+      } catch (_) {}
+    }
+
+    async function loadAlertsAndGuestbook() {
+      if (!sessionToken) return;
+      try {
+        const [ar, gr] = await Promise.all([
+          fetch(`${API_BASE}/api/alerts`, { headers: { Authorization: `Bearer ${sessionToken}` } }),
+          fetch(`${API_BASE}/api/guestbook`),
+        ]);
+        const ad = ar.ok ? await ar.json() : { alerts: [] };
+        const gd = gr.ok ? await gr.json() : { notes: [] };
+        const aHtml = (ad.alerts || []).slice(0, 4).map((a) => `<div style="color:#f43f5e;">⚠ ${a.msg}</div>`).join('');
+        const gHtml = (gd.notes || []).slice(0, 4).map((n) => `<div>💬 <b>${n.name}:</b> ${n.message}</div>`).join('');
+        document.getElementById('alerts-body').innerHTML = (aHtml + gHtml) || 'No alerts or notes.';
+      } catch (_) {}
+    }
+
+    document.getElementById('scr-btn').addEventListener('click', async () => {
+      if (!sessionToken) return;
+      const r = await fetch(`${API_BASE}/api/screenshot`, { headers: { Authorization: `Bearer ${sessionToken}` } });
+      if (!r.ok) return;
+      const blob = await r.blob();
+      const img = document.getElementById('scr-img');
+      img.src = URL.createObjectURL(blob);
+      img.style.display = 'block';
+    });
+    document.getElementById('proc-btn').addEventListener('click', loadProcesses);
+    document.getElementById('bak-btn').addEventListener('click', async () => {
+      if (!sessionToken) return;
+      const r = await fetch(`${API_BASE}/api/backup`, { method: 'POST', headers: { Authorization: `Bearer ${sessionToken}` } });
+      if (r.ok) document.getElementById('bak-status').textContent = 'Backup saved just now!';
+    });
+    document.getElementById('sched-save-btn').addEventListener('click', async () => {
+      if (!sessionToken) return;
+      const wt = document.getElementById('wake-in').value || '08:00';
+      await fetch(`${API_BASE}/api/power/schedule`, {
+        method: 'POST', headers: { Authorization: `Bearer ${sessionToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ wake_time: wt, enabled: true }),
+      });
+      document.getElementById('bak-status').textContent = `Auto-Wake enabled @ ${wt}`;
+    });
+
     function enterHub() {
       mainShell.classList.remove('login-mode');
       loginView.classList.add('hidden');
@@ -440,6 +539,8 @@
       loadTelemetry();
       loadServices();
       loadQuickDrop();
+      loadProcesses();
+      loadAlertsAndGuestbook();
       setInterval(loadTelemetry, 10000);
     }
 

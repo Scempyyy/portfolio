@@ -733,6 +733,14 @@
 <!-- Click-to-describe Tooltip -->
 <div class="desc-box" id="desc-box"></div>
 
+<!-- 6B. LIVE VISITOR REACTIONS & GUESTBOOK -->
+<div id="scempyy-guestbook" style="position:fixed;left:18px;bottom:52px;z-index:9998;background:rgba(7,11,18,0.92);border:1px solid rgba(168,85,247,0.35);border-radius:10px;padding:8px 10px;display:flex;align-items:center;gap:6px;box-shadow:0 10px 28px rgba(0,0,0,0.55);backdrop-filter:blur(10px);font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#e2e8f0;">
+  <button class="gb-rx" data-e="🔥" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:3px 6px;color:#e2e8f0;cursor:pointer;">🔥 <span id="rx-🔥">0</span></button>
+  <button class="gb-rx" data-e="💜" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:3px 6px;color:#e2e8f0;cursor:pointer;">💜 <span id="rx-💜">0</span></button>
+  <button class="gb-rx" data-e="🎧" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:3px 6px;color:#e2e8f0;cursor:pointer;">🎧 <span id="rx-🎧">0</span></button>
+  <button id="gb-note-btn" style="background:rgba(0,245,212,0.14);border:1px solid rgba(0,245,212,0.35);border-radius:6px;padding:4px 8px;color:#00f5d4;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:0.68rem;">NOTE</button>
+</div>
+
 <!-- 7. SCEMPYY GOOD-VIBE RADIO -->
 <div id="scempyy-radio" style="position:fixed;right:18px;bottom:52px;z-index:9999;background:rgba(7,11,18,0.94);border:1px solid rgba(0,245,212,0.32);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 12px 32px rgba(0,0,0,0.6);backdrop-filter:blur(10px);max-width:390px;font-family:'JetBrains Mono',monospace;">
   <button id="radio-prev-btn" title="Previous Track" style="width:28px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.05);color:#e2e8f0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
@@ -789,6 +797,41 @@
     }
     syncLiveStudio();
     setInterval(syncLiveStudio, 8000);
+
+    async function loadGuestbook() {
+      try {
+        const r = await fetch('https://admin.roborabbit.tech/api/guestbook');
+        if (!r.ok) return;
+        const d = await r.json();
+        Object.entries(d.reactions || {}).forEach(([k, v]) => {
+          const el = document.getElementById(`rx-${k}`);
+          if (el) el.textContent = String(v);
+        });
+      } catch (_) {}
+    }
+    loadGuestbook();
+    document.querySelectorAll('.gb-rx').forEach((b) => {
+      b.addEventListener('click', async () => {
+        try {
+          const r = await fetch('https://admin.roborabbit.tech/api/guestbook', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ emoji: b.dataset.e }),
+          });
+          if (r.ok) loadGuestbook();
+        } catch (_) {}
+      });
+    });
+    document.getElementById('gb-note-btn')?.addEventListener('click', async () => {
+      const name = prompt('Your name:');
+      if (!name) return;
+      const msg = prompt('Leave a short note for Scempyy:');
+      if (!msg) return;
+      await fetch('https://admin.roborabbit.tech/api/guestbook', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, message: msg }),
+      }).catch(() => {});
+      alert('Note sent to Scempyy!');
+    });
   })();
 </script>
 </body>
