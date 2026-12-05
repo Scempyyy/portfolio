@@ -78,8 +78,8 @@
       z-index: 90;
       pointer-events: none;
       opacity: 0;
-      background: radial-gradient(circle at center, rgba(0, 245, 212, 0.9), #04060c 72%);
-      transition: opacity 0.36s ease;
+      background: #04060c;
+      transition: opacity 0.22s ease-in;
     }
     .warp-flash.active { opacity: 1; }
 
@@ -654,6 +654,7 @@
 
     // Three.js WebGL 3D Core + Particle Field + Hyper-Warp
     let warpSpeed = 1;
+    let threeCam = null;
     if (window.THREE) {
       const canvas = document.getElementById('vfx-canvas');
       const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -663,6 +664,7 @@
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
       camera.position.z = 16;
+      threeCam = camera;
 
       // Central wireframe core + dual gyro rings
       const coreGroup = new THREE.Group();
@@ -739,16 +741,28 @@
       animate();
     }
 
-    // Hyper-warp transition on portal click
+    // Cinematic 3D Hyper-Jump transition on portal click
     const flash = document.getElementById('warp-flash');
+    let warping = false;
     document.querySelectorAll('a[data-warp]').forEach((a) => {
       a.addEventListener('click', (e) => {
         e.preventDefault();
+        if (warping) return;
+        warping = true;
         playClick();
         const dest = a.getAttribute('data-warp');
-        warpSpeed = 16;
-        flash.classList.add('active');
-        setTimeout(() => { window.location.href = dest; }, 320);
+        warpSpeed = 34;
+
+        if (window.gsap) {
+          gsap.to(a, { scale: 1.06, boxShadow: '0 0 60px rgba(0, 245, 212, 0.55)', duration: 0.22, ease: 'power2.out' });
+          gsap.to('.hub-shell', { scale: 1.14, opacity: 0, filter: 'blur(12px)', duration: 0.48, delay: 0.06, ease: 'power3.in' });
+          if (threeCam) {
+            gsap.to(threeCam.position, { z: -6, duration: 0.55, ease: 'power3.in' });
+            gsap.to(threeCam, { fov: 108, duration: 0.55, ease: 'power3.in', onUpdate: () => threeCam.updateProjectionMatrix() });
+          }
+        }
+        setTimeout(() => flash.classList.add('active'), 360);
+        setTimeout(() => { window.location.href = dest; }, 560);
       });
     });
   </script>
