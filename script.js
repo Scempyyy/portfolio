@@ -6,8 +6,8 @@
 
 // ===== 1. TACTICAL AUDIO SYSTEM =====
 const soundSrc = {
-  ui: 'assets/sounds/ui-click.mp3',
-  back: 'assets/sounds/back-click.mp3'
+  ui: '/assets/sounds/ui-click.mp3',
+  back: '/assets/sounds/back-click.mp3'
 };
 const soundPools = { ui: [], back: [] };
 let muted = false;
@@ -844,7 +844,7 @@ function executeTerminalCommand(cmd) {
     case 'cv':
     case 'resume':
       printTerm('>> Opening Curriculum Vitae PDF...');
-      window.open('assets/Pranav_Sharma_CV.pdf', '_blank');
+      window.open('/assets/Pranav_Sharma_CV.pdf', '_blank');
       break;
 
     case 'clear':
@@ -1111,7 +1111,7 @@ document.querySelectorAll('[data-desc]').forEach(el => {
 
   async function syncRemoteState() {
     try {
-      const res = await fetch('https://admin.roborabbit.tech/api/radio/state');
+      const res = await fetch('https://scempyy-cloud-backend.onrender.com/api/radio/state');
       if (!res.ok) return;
       const st = await res.json();
       const changed = st.updated_at !== radioState.updated_at;
@@ -1150,7 +1150,7 @@ document.querySelectorAll('[data-desc]').forEach(el => {
     } catch (e) {}
   }
 
-  fetch('radio/tracks.json')
+  fetch('/radio/tracks.json')
     .then(r => r.json())
     .then(data => {
       tracks = data;
