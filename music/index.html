@@ -1786,9 +1786,12 @@
         if (data) lyricsCache[key] = data;
       }
       if (!currentTrack || currentTrack.yt !== t.yt) return;
+      const srcBadge = (data && data.source)
+        ? `<div style="font-size:0.72rem;color:var(--muted);margin-bottom:10px;padding:6px 10px;border-radius:8px;background:rgba(0,245,212,0.06);border:1px solid rgba(0,245,212,0.2);">Source: <b style="color:var(--cyan);">${data.source}</b>${data.sourceUrl ? ` • <a href="${data.sourceUrl}" target="_blank" rel="noopener" style="color:#fcd34d;">Verify / Fix lyrics ↗</a>` : ''}</div>`
+        : '';
       if (data && data.syncedLyrics) {
         parsedLyrics = parseLRC(data.syncedLyrics);
-        lyricsBody.innerHTML = '';
+        lyricsBody.innerHTML = srcBadge;
         parsedLyrics.forEach((item, idx) => {
           const div = document.createElement('div');
           div.className = 'lyric-line';
@@ -1802,9 +1805,9 @@
           lyricsBody.appendChild(div);
         });
       } else if (data && data.plainLyrics) {
-        lyricsBody.innerHTML = data.plainLyrics.split('\n').filter(Boolean).map((l) => `<div class="lyric-line active">${l}</div>`).join('');
+        lyricsBody.innerHTML = srcBadge + data.plainLyrics.split('\n').filter(Boolean).map((l) => `<div class="lyric-line active">${l}</div>`).join('');
       } else {
-        lyricsBody.innerHTML = '<div class="lyric-line active">No lyrics found for this track.</div>';
+        lyricsBody.innerHTML = '<div class="lyric-line active">No lyrics found on LRCLIB, Lyrics.ovh, or Lyrist for this track.</div>';
       }
     }
 
