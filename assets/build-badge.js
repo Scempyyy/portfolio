@@ -6,7 +6,7 @@
   Object.assign(badge.style, {
     position: 'fixed',
     bottom: '12px',
-    left: '12px',
+    right: '12px',
     zIndex: '9999',
     padding: '6px 12px',
     borderRadius: '999px',

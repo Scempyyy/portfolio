@@ -445,6 +445,7 @@
       e.preventDefault();
       loginAlert.className = 'alert';
       loginBtn.disabled = true;
+      loginBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AUTHENTICATING...';
       const username = document.getElementById('username').value.trim();
       const password = document.getElementById('password').value;
 
@@ -464,16 +465,19 @@
         }
         if (!res.ok || !data.token) {
           loginBtn.disabled = false;
+          loginBtn.innerHTML = '<i class="fa-solid fa-lock"></i> AUTHENTICATE';
           showAlert(loginAlert, data.error || 'Authentication failed.', 'err');
           return;
         }
         sessionToken = data.token;
         sessionStorage.setItem(TOKEN_KEY, sessionToken);
         loginForm.reset();
+        loginBtn.innerHTML = '<i class="fa-solid fa-lock"></i> AUTHENTICATE';
         enterPanel();
       } catch (err) {
         loginBtn.disabled = false;
-        showAlert(loginAlert, 'Laptop is offline or unreachable.', 'err');
+        loginBtn.innerHTML = '<i class="fa-solid fa-lock"></i> AUTHENTICATE';
+        showAlert(loginAlert, 'Auth backend unreachable (waking cloud server, retry in 10s).', 'err');
       }
     });
 
