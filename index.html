@@ -799,18 +799,24 @@
       });
     });
 
-    window.addEventListener('pageshow', () => {
+    window.addEventListener('pageshow', (e) => {
       warping = false;
       warpSpeed = 1;
+      flash.style.transition = 'none';
       flash.classList.remove('active');
-      if (window.gsap) {
-        gsap.killTweensOf('.hub-shell, .hero-portal, .portal-card');
-        gsap.set('.hub-shell, .hero-portal, .portal-card', { clearProps: 'all' });
-      }
+      void flash.offsetWidth;
+      flash.style.transition = '';
       if (threeCam) {
         threeCam.position.z = 16;
         threeCam.fov = 60;
         threeCam.updateProjectionMatrix();
+      }
+      if (window.gsap) {
+        gsap.killTweensOf('.hub-shell, .hero-portal, .portal-card');
+        gsap.set('.hub-shell, .hero-portal, .portal-card', { clearProps: 'all' });
+        if (e.persisted && !isMobile) {
+          gsap.fromTo('.hub-shell', { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.35, ease: 'power2.out', clearProps: 'all' });
+        }
       }
     });
 
