@@ -2143,14 +2143,25 @@
       }
     });
 
-    document.addEventListener('keydown', (e) => {
-      if (e.repeat) return;
+    const isEditableActive = () => {
       const ae = document.activeElement;
-      const isTextInput = ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || (ae.tagName === 'INPUT' && !['range', 'checkbox', 'button'].includes(ae.type)));
-      if (isTextInput) return;
+      return Boolean(ae && (ae.isContentEditable || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || (ae.tagName === 'INPUT' && !['range', 'checkbox', 'button'].includes(ae.type))));
+    };
+
+    window.addEventListener('keyup', (e) => {
+      if ((e.code === 'Space' || e.key === ' ') && !isEditableActive()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (isEditableActive()) return;
       if (e.code === 'Space' || e.key === ' ') {
         e.preventDefault();
         e.stopPropagation();
+        const ae = document.activeElement;
         if (ae && ae !== document.body && typeof ae.blur === 'function') ae.blur();
         playBtn.click();
       }
