@@ -765,6 +765,21 @@
         setTimeout(() => { window.location.href = dest; }, 560);
       });
     });
+
+    window.addEventListener('pageshow', () => {
+      warping = false;
+      warpSpeed = 1;
+      flash.classList.remove('active');
+      if (window.gsap) {
+        gsap.killTweensOf('.hub-shell, .hero-portal, .portal-card');
+        gsap.set('.hub-shell, .hero-portal, .portal-card', { clearProps: 'all' });
+      }
+      if (threeCam) {
+        threeCam.position.z = 16;
+        threeCam.fov = 60;
+        threeCam.updateProjectionMatrix();
+      }
+    });
   </script>
   <script src="/assets/build-badge.js" defer></script>
 </body>
