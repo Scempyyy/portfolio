@@ -77,4 +77,11 @@
     .catch(() => {
       label.textContent = 'BUILD: OFFLINE';
     });
+
+  if (!document.querySelector('script[src="/assets/site-hud.js"]')) {
+    const hs = document.createElement('script');
+    hs.src = '/assets/site-hud.js';
+    hs.defer = true;
+    document.body.appendChild(hs);
+  }
 })();

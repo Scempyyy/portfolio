@@ -187,6 +187,8 @@
         <input class="url-input" id="url-input" type="text" placeholder="Search DuckDuckGo or enter any URL (e.g. wikipedia.org)..." autocomplete="off" />
         <button class="go-btn" type="submit">GO</button>
       </form>
+      <button class="icon-btn" id="btn-bm" title="Bookmark current page"><i class="fa-regular fa-star"></i></button>
+      <button class="icon-btn" id="btn-hist" title="History"><i class="fa-solid fa-clock-rotate-left"></i></button>
       <button class="icon-btn" id="btn-ext" title="Open directly in new tab"><i class="fa-solid fa-up-right-from-square"></i></button>
     </div>
   </header>
@@ -289,8 +291,56 @@
         t.idx = t.history.length - 1;
       }
       try { t.title = q || new URL(url).hostname; } catch (_) { t.title = url; }
+      try {
+        const hist = JSON.parse(localStorage.getItem('scempyy_browser_hist') || '[]').filter((h) => h.url !== url);
+        hist.unshift({ title: t.title, url, ts: Date.now() });
+        localStorage.setItem('scempyy_browser_hist', JSON.stringify(hist.slice(0, 25)));
+      } catch (_) {}
       syncView();
     }
+
+    function renderSavedBookmarks() {
+      const box = document.querySelector('.bookmarks');
+      if (!box) return;
+      box.querySelectorAll('.custom-bm').forEach((e) => e.remove());
+      const saved = JSON.parse(localStorage.getItem('scempyy_browser_bm') || '[]');
+      saved.forEach((b) => {
+        const chip = document.createElement('button');
+        chip.className = 'bm-chip custom-bm';
+        chip.textContent = `★ ${b.title}`;
+        chip.onclick = () => navigate(b.url);
+        box.appendChild(chip);
+      });
+    }
+    renderSavedBookmarks();
+
+    document.getElementById('btn-bm').addEventListener('click', () => {
+      const t = activeTab();
+      if (t.idx < 0) return;
+      const cur = t.history[t.idx];
+      const saved = JSON.parse(localStorage.getItem('scempyy_browser_bm') || '[]').filter((b) => b.url !== cur.url);
+      saved.unshift({ title: t.title, url: cur.url });
+      localStorage.setItem('scempyy_browser_bm', JSON.stringify(saved.slice(0, 12)));
+      renderSavedBookmarks();
+    });
+
+    document.getElementById('btn-hist').addEventListener('click', () => {
+      const t = activeTab();
+      t.idx = -1; t.title = 'History';
+      syncView();
+      const box = document.querySelector('.bookmarks');
+      if (!box) return;
+      const hist = JSON.parse(localStorage.getItem('scempyy_browser_hist') || '[]');
+      box.querySelectorAll('.hist-bm').forEach((e) => e.remove());
+      hist.slice(0, 8).forEach((h) => {
+        const chip = document.createElement('button');
+        chip.className = 'bm-chip hist-bm';
+        chip.style.borderColor = 'rgba(139,92,246,0.45)';
+        chip.textContent = `🕒 ${h.title}`;
+        chip.onclick = () => navigate(h.url);
+        box.appendChild(chip);
+      });
+    });
 
     document.getElementById('url-form').addEventListener('submit', (e) => {
       e.preventDefault();

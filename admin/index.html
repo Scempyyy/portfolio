@@ -325,6 +325,27 @@
           </div>
           <div id="blog-body" class="node-desc" style="max-height:190px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:0.7rem;line-height:1.45;">Loading browser logs...</div>
         </div>
+
+        <div class="node-card active-node" style="cursor:default;grid-column:1/-1;">
+          <div class="node-top">
+            <span><i class="fa-solid fa-earth-asia" style="color:var(--cyan)"></i> VISITOR &amp; GEO ANALYTICS</span>
+            <button id="vis-ref-btn" class="badge on" type="button" style="cursor:pointer;border:none;">REFRESH</button>
+          </div>
+          <div id="vis-body" class="node-desc" style="max-height:160px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:0.7rem;line-height:1.45;">Loading visitors...</div>
+        </div>
+
+        <div class="node-card active-node" style="cursor:default;grid-column:1/-1;">
+          <div class="node-top">
+            <span><i class="fa-solid fa-bell-concierge" style="color:#fcd34d"></i> LOGIN ALERT WEBHOOK &amp; 24/7 KEEP-ALIVE</span>
+            <a class="badge on" href="https://uptimerobot.com/" target="_blank" rel="noopener" style="text-decoration:none;">UPTIMEROBOT ↗</a>
+          </div>
+          <div class="node-desc" style="font-size:0.74rem;margin-bottom:6px;">Monitor URL: <code style="color:var(--cyan);">https://scempyy-cloud-backend.onrender.com/api/health</code></div>
+          <div style="display:flex;gap:6px;">
+            <input id="wh-in" type="url" placeholder="Discord/Slack https://... webhook URL" style="flex:1;background:#05080f;color:#f1f5f9;border:1px solid rgba(255,255,255,0.14);border-radius:6px;padding:6px 8px;font-size:0.74rem;" />
+            <button id="wh-save-btn" class="badge on" type="button" style="cursor:pointer;border:none;">SAVE &amp; TEST</button>
+          </div>
+          <div id="wh-msg" class="node-desc" style="margin-top:4px;font-size:0.7rem;color:var(--cyan);"></div>
+        </div>
       </div>
 
       <button class="btn btn-danger" id="logout-btn" type="button">
@@ -527,9 +548,24 @@
       } catch (_) {}
     }
 
+    async function loadVisitorAnalytics() {
+      if (!sessionToken) return;
+      try {
+        const r = await fetch(`${API_BASE}/api/analytics`, { headers: { Authorization: `Bearer ${sessionToken}` } });
+        if (!r.ok) return;
+        const d = await r.json();
+        const rows = (d.visitors || []).slice(0, 30).map((v) => {
+          const t = (v.ts || '').replace('T', ' ').replace('Z', '');
+          return `<div style="padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.05);">[${t}] <b style="color:var(--cyan);">${v.ip}</b> (${v.country || 'UNK'}) → <b>${v.path}</b></div>`;
+        }).join('');
+        document.getElementById('vis-body').innerHTML = rows || 'No visitor hits logged yet.';
+      } catch (_) {}
+    }
+
     async function loadAlertsAndGuestbook() {
       if (!sessionToken) return;
       loadBrowserLogs();
+      loadVisitorAnalytics();
       try {
         const [ar, gr] = await Promise.all([
           fetch(`${API_BASE}/api/alerts`, { headers: { Authorization: `Bearer ${sessionToken}` } }),
@@ -538,11 +574,29 @@
         const ad = ar.ok ? await ar.json() : { alerts: [] };
         const gd = gr.ok ? await gr.json() : { notes: [] };
         const aHtml = (ad.alerts || []).slice(0, 4).map((a) => `<div style="color:#f43f5e;">⚠ ${a.msg}</div>`).join('');
-        const gHtml = (gd.notes || []).slice(0, 4).map((n) => `<div>💬 <b>${n.name}:</b> ${n.message}</div>`).join('');
-        document.getElementById('alerts-body').innerHTML = (aHtml + gHtml) || 'No alerts or notes.';
+        const box = document.getElementById('alerts-body');
+        box.innerHTML = aHtml;
+        (gd.notes || []).slice(0, 6).forEach((n, idx) => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;';
+          row.innerHTML = `<span>💬 <b>${n.name}:</b> ${n.message}</span><button type="button" style="background:none;border:none;color:#f43f5e;cursor:pointer;font-weight:700;">✕</button>`;
+          row.querySelector('button').onclick = async () => {
+            await fetch(`${API_BASE}/api/guestbook/delete`, { method: 'POST', headers: { Authorization: `Bearer ${sessionToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ index: idx }) });
+            loadAlertsAndGuestbook();
+          };
+          box.appendChild(row);
+        });
+        if (!aHtml && !(gd.notes || []).length) box.textContent = 'No alerts or notes.';
       } catch (_) {}
     }
 
+    document.getElementById('vis-ref-btn').addEventListener('click', loadVisitorAnalytics);
+    document.getElementById('wh-save-btn').addEventListener('click', async () => {
+      if (!sessionToken) return;
+      const url = document.getElementById('wh-in').value.trim();
+      const r = await fetch(`${API_BASE}/api/alerts/webhook`, { method: 'POST', headers: { Authorization: `Bearer ${sessionToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+      document.getElementById('wh-msg').textContent = r.ok ? 'Webhook saved & test alert sent!' : 'Invalid webhook URL (must be https://)';
+    });
     document.getElementById('blog-ref-btn').addEventListener('click', loadBrowserLogs);
     document.getElementById('blog-clr-btn').addEventListener('click', async () => {
       if (!sessionToken) return;

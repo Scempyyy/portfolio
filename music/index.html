@@ -580,7 +580,12 @@
         <div style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--cyan);letter-spacing:1.2px;">LIVE SYNCED LYRICS</div>
         <div id="lyrics-track-title" style="font-size:1.15rem;font-weight:700;margin-top:2px;">No track playing</div>
       </div>
-      <button class="pill-btn ghost" id="lyrics-close-btn" type="button"><i class="fa-solid fa-xmark"></i> CLOSE</button>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="pill-btn ghost" id="lyr-off-minus" type="button" title="Delay lyrics -0.5s">-0.5s</button>
+        <span id="lyr-off-lbl" style="font-family:'JetBrains Mono',monospace;font-size:0.74rem;color:var(--cyan);min-width:42px;text-align:center;">0.0s</span>
+        <button class="pill-btn ghost" id="lyr-off-plus" type="button" title="Advance lyrics +0.5s">+0.5s</button>
+        <button class="pill-btn ghost" id="lyrics-close-btn" type="button"><i class="fa-solid fa-xmark"></i> CLOSE</button>
+      </div>
     </div>
     <div class="lyrics-body" id="lyrics-body">
       <div class="lyric-line active">Play any song to load live synced lyrics.</div>
@@ -1811,11 +1816,23 @@
       }
     }
 
+    let lyricOffsetSec = 0;
+    const lyrOffLbl = document.getElementById('lyr-off-lbl');
+    document.getElementById('lyr-off-minus')?.addEventListener('click', () => {
+      lyricOffsetSec = Math.round((lyricOffsetSec - 0.5) * 10) / 10;
+      if (lyrOffLbl) lyrOffLbl.textContent = `${lyricOffsetSec > 0 ? '+' : ''}${lyricOffsetSec.toFixed(1)}s`;
+    });
+    document.getElementById('lyr-off-plus')?.addEventListener('click', () => {
+      lyricOffsetSec = Math.round((lyricOffsetSec + 0.5) * 10) / 10;
+      if (lyrOffLbl) lyrOffLbl.textContent = `${lyricOffsetSec > 0 ? '+' : ''}${lyricOffsetSec.toFixed(1)}s`;
+    });
+
     function syncLyrics(curSec) {
       if (!parsedLyrics.length) return;
+      const adjSec = curSec + lyricOffsetSec;
       let idx = -1;
       for (let i = 0; i < parsedLyrics.length; i++) {
-        if (curSec >= parsedLyrics[i].sec) idx = i;
+        if (adjSec >= parsedLyrics[i].sec) idx = i;
         else break;
       }
       if (idx !== lastLyricIdx) {
@@ -1860,6 +1877,7 @@
       if (spicetifyBg) spicetifyBg.style.backgroundImage = `url("${thumbUrl}")`;
       isPlaying = true;
       playIcon.className = 'fa-solid fa-pause';
+      try { localStorage.setItem('scempyy_now_playing', JSON.stringify({ title: t.title, artist: t.artist, playing: true, ts: Date.now() })); } catch (_) {}
       renderGrid();
       saveSharedState(startSec);
       loadLyrics(t);
@@ -2138,11 +2156,23 @@
     });
 
     let sleepFadeInterval = null;
+    let sleepCountdownId = null;
     sleepSelect.addEventListener('change', () => {
       if (sleepTimerId) clearTimeout(sleepTimerId);
       if (sleepFadeInterval) clearInterval(sleepFadeInterval);
+      if (sleepCountdownId) clearInterval(sleepCountdownId);
       const mins = Number(sleepSelect.value);
-      sleepLbl.textContent = mins ? `${mins}m (fade)` : 'Off';
+      if (!mins) { sleepLbl.textContent = 'Off'; return; }
+      const endMs = Date.now() + mins * 60000;
+      const tickSleep = () => {
+        const left = Math.max(0, Math.ceil((endMs - Date.now()) / 1000));
+        const m = String(Math.floor(left / 60)).padStart(2, '0');
+        const s = String(left % 60).padStart(2, '0');
+        sleepLbl.textContent = `${m}:${s}`;
+        if (left <= 0 && sleepCountdownId) clearInterval(sleepCountdownId);
+      };
+      tickSleep();
+      sleepCountdownId = setInterval(tickSleep, 1000);
       if (mins > 0) {
         const fadeMs = Math.min(30000, mins * 60000);
         sleepTimerId = setTimeout(() => {
@@ -2159,6 +2189,7 @@
               decks[activeDeck].pause();
               isPlaying = false;
               playIcon.className = 'fa-solid fa-play';
+              sleepLbl.textContent = 'Off';
               showToast('Sleep timer faded out');
             }
           }, fadeMs / steps);

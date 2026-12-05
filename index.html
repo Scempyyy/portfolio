@@ -574,20 +574,29 @@
     </main>
 
     <footer class="hud-bottom">
-      <span>SCEMPYY.ME // WEBGL VFX ENGINE</span>
+      <span>SCEMPYY.ME // WEBGL VFX ENGINE • CTRL+K</span>
       <div class="quick-pills">
         <a class="quick-pill" href="/about/">About</a>
         <a class="quick-pill" href="/admin/">Admin</a>
         <a class="quick-pill" href="/music/">Music</a>
+        <button type="button" class="quick-pill" id="open-gb-btn" style="cursor:pointer;">Guestbook</button>
       </div>
     </footer>
   </div>
 
-  <div class="modal-backdrop" id="browser-modal">
-    <div class="modal-box">
-      <h3><i class="fa-solid fa-globe"></i> IN-SITE BROWSER</h3>
-      <p>The sandboxed <strong>scempyy.me</strong> web browser workspace is queued next. Stay tuned—it will launch right from this portal.</p>
-      <button class="modal-close" id="close-browser-modal">CLOSE</button>
+  <div class="modal-backdrop" id="guestbook-modal">
+    <div class="modal-box" style="text-align:left;border-color:rgba(0,245,212,0.4);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="color:var(--cyan);font-size:1.4rem;"><i class="fa-solid fa-comments"></i> GUESTBOOK</h3>
+        <button class="modal-close" id="close-gb-modal" style="margin:0;padding:5px 12px;">✕</button>
+      </div>
+      <div id="hub-gb-rx" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;"></div>
+      <div id="hub-gb-list" style="margin-top:12px;max-height:140px;overflow-y:auto;font-size:0.88rem;color:#cbd5e1;display:flex;flex-direction:column;gap:6px;"></div>
+      <form id="hub-gb-form" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
+        <input id="hub-gb-name" type="text" placeholder="Your name..." maxlength="30" required style="padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#050811;color:#fff;" />
+        <input id="hub-gb-msg" type="text" placeholder="Leave a note for Scempyy..." maxlength="160" required style="padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#050811;color:#fff;" />
+        <button class="modal-close" type="submit" style="margin-top:4px;">POST NOTE</button>
+      </form>
     </div>
   </div>
 
@@ -732,6 +741,14 @@
 
       const animate = () => {
         requestAnimationFrame(animate);
+        let beatScale = 1;
+        try {
+          const np = JSON.parse(localStorage.getItem('scempyy_now_playing') || 'null');
+          if (np && np.playing && (Date.now() - (np.ts || 0)) < 7200000) {
+            beatScale = 1 + Math.abs(Math.sin(Date.now() * 0.006)) * 0.14;
+          }
+        } catch (_) {}
+        coreGroup.scale.set(beatScale, beatScale, beatScale);
         coreGroup.rotation.y += 0.0035 * warpSpeed;
         coreGroup.rotation.x += 0.0018 * warpSpeed;
         ring1.rotation.z += 0.006 * warpSpeed;
@@ -795,6 +812,42 @@
         threeCam.fov = 60;
         threeCam.updateProjectionMatrix();
       }
+    });
+
+    // Hub Guestbook Wall
+    const gbModal = document.getElementById('guestbook-modal');
+    const GB_API = 'https://scempyy-cloud-backend.onrender.com/api/guestbook';
+    async function loadHubGuestbook() {
+      try {
+        const d = await (await fetch(GB_API)).json();
+        const rxBox = document.getElementById('hub-gb-rx');
+        rxBox.innerHTML = '';
+        Object.entries(d.reactions || { '🔥': 0, '💜': 0, '🎧': 0, '🚀': 0 }).forEach(([em, cnt]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'quick-pill';
+          b.style.cursor = 'pointer';
+          b.textContent = `${em} ${cnt}`;
+          b.onclick = async () => {
+            await fetch(GB_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reaction: em }) });
+            loadHubGuestbook();
+          };
+          rxBox.appendChild(b);
+        });
+        document.getElementById('hub-gb-list').innerHTML = (d.notes || []).slice(0, 8).map((n) => `<div><b style="color:var(--cyan);">${n.name}:</b> ${n.message}</div>`).join('') || '<div>No notes yet — say hi!</div>';
+      } catch (_) {}
+    }
+    document.getElementById('open-gb-btn').addEventListener('click', () => { playClick(); gbModal.classList.add('open'); loadHubGuestbook(); });
+    document.getElementById('close-gb-modal').addEventListener('click', () => gbModal.classList.remove('open'));
+    gbModal.addEventListener('click', (e) => { if (e.target === gbModal) gbModal.classList.remove('open'); });
+    document.getElementById('hub-gb-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('hub-gb-name').value.trim();
+      const message = document.getElementById('hub-gb-msg').value.trim();
+      if (!name || !message) return;
+      await fetch(GB_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, message }) });
+      document.getElementById('hub-gb-msg').value = '';
+      loadHubGuestbook();
     });
   </script>
   <script src="/assets/build-badge.js" defer></script>
