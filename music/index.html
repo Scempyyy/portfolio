@@ -1868,6 +1868,26 @@
       document.getElementById('ab-btn')?.classList.remove('active');
       if (typeof window.__onTrackStarted === 'function') window.__onTrackStarted(t);
 
+      // Pre-warm next 4 tracks in background so Next/Autoplay starts instantly
+      try {
+        const up = [];
+        queue.slice(0, 3).forEach((qItem) => { if (qItem && qItem.yt) up.push(qItem.yt); });
+        const curIdx = visibleTracks.findIndex((x) => x.yt === t.yt);
+        if (curIdx >= 0) {
+          for (let k = 1; k <= 3; k++) {
+            const nxt = visibleTracks[(curIdx + k) % visibleTracks.length];
+            if (nxt && nxt.yt && !up.includes(nxt.yt)) up.push(nxt.yt);
+          }
+        }
+        if (up.length) {
+          fetch(`${API_BASE}/api/music/precache`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ yts: up.slice(0, 4) }),
+          }).catch(() => {});
+        }
+      } catch (_) {}
+
       const streamUrl = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(t.yt)}`;
       const outIdx = activeDeck;
       const canCrossfade = Boolean(useCrossfade && crossfadeSec > 0 && !useFallbackYT && !decks[outIdx].paused && deckGains[outIdx] && deckGains[1 - outIdx]);
