@@ -896,7 +896,8 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AC();
       analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 128;
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.35;
 
       bassFilter = audioCtx.createBiquadFilter();
       bassFilter.type = 'lowshelf';
@@ -1003,7 +1004,7 @@
       }
     };
 
-    const freqData = new Uint8Array(64);
+    const freqData = new Uint8Array(256);
     const peakCaps = new Float32Array(48);
     const shockwaves = [];
     const burstParticles = [];
@@ -1059,23 +1060,20 @@
       if (analyser && isPlaying && !useFallbackYT) {
         analyser.getByteFrequencyData(freqData);
       } else if (isPlaying) {
-        for (let i = 0; i < 64; i++) {
-          freqData[i] = Math.max(20, Math.floor(110 + 95 * Math.sin(now * 0.007 + i * 0.42) + 40 * Math.cos(now * 0.013 - i * 0.2)));
+        for (let i = 0; i < 128; i++) {
+          freqData[i] = Math.max(12, Math.floor(95 + 85 * Math.sin(now * 0.008 + i * 0.35) + 45 * Math.cos(now * 0.015 - i * 0.2)));
         }
       } else {
-        freqData.fill(4);
+        freqData.fill(0);
       }
 
-      for (let i = 0; i < 48; i++) {
-        const v = freqData[i] || 0;
-        if (i < 6) bassEnergy += v;
-        else if (i < 22) midEnergy += v;
-        else highEnergy += v;
-      }
-      const bassNorm = bassEnergy / (6 * 255);
-      const midNorm = midEnergy / (16 * 255);
-      const highNorm = highEnergy / (26 * 255);
-      bassAvg = bassAvg * 0.92 + bassNorm * 0.08;
+      for (let i = 0; i <= 3; i++) bassEnergy += (freqData[i] || 0);
+      for (let i = 4; i <= 30; i++) midEnergy += (freqData[i] || 0);
+      for (let i = 31; i <= 128; i++) highEnergy += (freqData[i] || 0);
+      const bassNorm = bassEnergy / (4 * 255);
+      const midNorm = midEnergy / (27 * 255);
+      const highNorm = highEnergy / (98 * 255);
+      bassAvg = bassAvg * 0.90 + bassNorm * 0.10;
 
       // Adaptive Beat transient detection + live BPM + smooth decay
       const dt = now - (window.__lastBeatMs || 0);
