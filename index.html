@@ -621,13 +621,18 @@
     });
 
     document.querySelectorAll('.tilt-node').forEach((node) => {
+      const resetTilt = () => {
+        if (ring) ring.classList.remove('hovered');
+        node.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s, box-shadow 0.24s';
+        node.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
+      };
       node.addEventListener('pointerenter', () => {
         if (ring) ring.classList.add('hovered');
+        node.style.transition = 'transform 0.08s ease-out, border-color 0.24s, box-shadow 0.24s';
       });
-      node.addEventListener('pointerleave', () => {
-        if (ring) ring.classList.remove('hovered');
-        node.style.transform = '';
-      });
+      node.addEventListener('pointerleave', resetTilt);
+      node.addEventListener('mouseleave', resetTilt);
+      node.addEventListener('pointercancel', resetTilt);
       node.addEventListener('pointermove', (e) => {
         const r = node.getBoundingClientRect();
         const x = e.clientX - r.left;
@@ -636,7 +641,7 @@
         node.style.setProperty('--my', y + 'px');
         const rx = ((y / r.height) - 0.5) * -8;
         const ry = ((x / r.width) - 0.5) * 8;
-        node.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(6px)`;
+        node.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(6px)`;
       });
     });
 
@@ -656,9 +661,9 @@
 
     // GSAP Entrance
     if (window.gsap) {
-      gsap.from('.hud-top', { y: -24, opacity: 0, duration: 0.7, ease: 'power3.out' });
-      gsap.from('.hero-portal', { scale: 0.9, y: 24, opacity: 0, duration: 0.85, delay: 0.1, ease: 'power3.out' });
-      gsap.from('.portal-card', { y: 26, opacity: 0, duration: 0.65, stagger: 0.08, delay: 0.25, ease: 'power3.out' });
+      gsap.from('.hud-top', { y: -24, opacity: 0, duration: 0.7, ease: 'power3.out', clearProps: 'transform' });
+      gsap.from('.hero-portal', { scale: 0.9, y: 24, opacity: 0, duration: 0.85, delay: 0.1, ease: 'power3.out', clearProps: 'transform' });
+      gsap.from('.portal-card', { y: 26, opacity: 0, duration: 0.65, stagger: 0.08, delay: 0.25, ease: 'power3.out', clearProps: 'transform' });
     }
 
     // Three.js WebGL 3D Core + Particle Field + Hyper-Warp
