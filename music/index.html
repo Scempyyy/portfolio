@@ -2058,10 +2058,13 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.repeat) return;
-      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
-      if (e.code === 'Space') {
+      const ae = document.activeElement;
+      const isTextInput = ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || (ae.tagName === 'INPUT' && !['range', 'checkbox', 'button'].includes(ae.type)));
+      if (isTextInput) return;
+      if (e.code === 'Space' || e.key === ' ') {
         e.preventDefault();
-        if (document.activeElement?.tagName === 'BUTTON') document.activeElement.blur();
+        e.stopPropagation();
+        if (ae && ae !== document.body && typeof ae.blur === 'function') ae.blur();
         playBtn.click();
       }
       else if (e.key === 'm' || e.key === 'M') muteBtn.click();
@@ -2072,7 +2075,7 @@
       else if (e.shiftKey && e.key === 'ArrowLeft') prevBtn.click();
       else if (e.key === 'ArrowRight' && decks[activeDeck].duration) decks[activeDeck].currentTime += 5;
       else if (e.key === 'ArrowLeft' && decks[activeDeck].duration) decks[activeDeck].currentTime = Math.max(0, decks[activeDeck].currentTime - 5);
-    });
+    }, true);
 
     document.querySelectorAll('.nav-item').forEach((btn) => {
       btn.addEventListener('click', () => setView(btn.dataset.view));
