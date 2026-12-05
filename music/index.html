@@ -1257,6 +1257,82 @@
         vctx.fill();
       }
 
+      // Guitar / Midrange Harmonic Strings (280Hz-2.8kHz)
+      if (isPlaying && midNorm > 0.12) {
+        vctx.save();
+        for (let s = 0; s < 4; s++) {
+          const baseY = vh * (0.28 + s * 0.14);
+          const amp = midNorm * (24 + s * 8) * (1 + beatPulse * 0.5);
+          vctx.beginPath();
+          for (let x = 0; x <= vw; x += 24) {
+            const wave = Math.sin((x / vw) * Math.PI * (2 + s) + now * (0.008 + s * 0.002)) * Math.sin((x / vw) * Math.PI) * amp;
+            if (x === 0) vctx.moveTo(x, baseY + wave);
+            else vctx.lineTo(x, baseY + wave);
+          }
+          vctx.strokeStyle = `hsla(${(280 + s * 28 + vfxHueShift) % 360}, 95%, 68%, ${(0.14 + midNorm * 0.35).toFixed(2)})`;
+          vctx.lineWidth = 1.4 + midNorm * 1.6;
+          vctx.stroke();
+        }
+        vctx.restore();
+      }
+
+      // High-Freq Hi-Hat / Synth Shimmer Sparks (2.8kHz-12kHz)
+      if (isPlaying && highNorm > 0.18) {
+        const sparkCount = Math.min(14, Math.floor(highNorm * 28));
+        vctx.save();
+        for (let k = 0; k < sparkCount; k++) {
+          const sx = ((Math.sin(now * 0.017 + k * 91.3) * 0.5 + 0.5) * vw);
+          const sy = ((Math.cos(now * 0.023 + k * 47.7) * 0.5 + 0.5) * vh * 0.75);
+          const sr = 2 + highNorm * 7;
+          vctx.strokeStyle = `hsla(${(185 + k * 14 + vfxHueShift) % 360}, 100%, 82%, ${(0.35 + highNorm * 0.6).toFixed(2)})`;
+          vctx.lineWidth = 1.4;
+          vctx.beginPath();
+          vctx.moveTo(sx - sr, sy); vctx.lineTo(sx + sr, sy);
+          vctx.moveTo(sx, sy - sr); vctx.lineTo(sx, sy + sr);
+          vctx.stroke();
+        }
+        vctx.restore();
+      }
+
+      // Tempo-Aware Lofi Bokeh (slow) vs Hyper Speed-Lines (fast)
+      const bpmBuf = window.__bpmBuf || [];
+      const curBpm = bpmBuf.length ? (bpmBuf.reduce((a, b) => a + b, 0) / bpmBuf.length) : 100;
+      const isFast = isPlaying && (curBpm >= 108 || (bassNorm + highNorm) > 0.72);
+      if (isPlaying && !isFast) {
+        // Warm Lofi Bokeh Orbs
+        vctx.save();
+        for (let b = 0; b < 8; b++) {
+          const bx = vw * (0.1 + ((b * 0.13 + Math.sin(now * 0.00025 + b) * 0.05) % 0.85));
+          const by = vh * (0.18 + ((b * 0.11 + Math.cos(now * 0.0003 + b * 2) * 0.06) % 0.68));
+          const br = 24 + b * 6 + midNorm * 26;
+          const bg = vctx.createRadialGradient(bx, by, 2, bx, by, br);
+          bg.addColorStop(0, `hsla(${(32 + b * 24) % 360}, 90%, 66%, ${(0.08 + midNorm * 0.14).toFixed(3)})`);
+          bg.addColorStop(1, 'transparent');
+          vctx.fillStyle = bg;
+          vctx.beginPath();
+          vctx.arc(bx, by, br, 0, Math.PI * 2);
+          vctx.fill();
+        }
+        vctx.restore();
+      } else if (isFast && beatPulse > 0.45) {
+        // Fast Tempo / Drop Radial Speed-Lines
+        const cx = isZen ? vw * 0.5 : vw * 0.56;
+        const cy = isZen ? vh * 0.42 : vh * 0.46;
+        vctx.save();
+        for (let r = 0; r < 16; r++) {
+          const ang = (r / 16) * Math.PI * 2 + now * 0.002;
+          const r1 = Math.min(vw, vh) * 0.25;
+          const r2 = Math.max(vw, vh) * (0.48 + beatPulse * 0.25);
+          vctx.beginPath();
+          vctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+          vctx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
+          vctx.strokeStyle = `hsla(${(170 + r * 12 + vfxHueShift) % 360}, 100%, 72%, ${(beatPulse * 0.35).toFixed(2)})`;
+          vctx.lineWidth = 1.6;
+          vctx.stroke();
+        }
+        vctx.restore();
+      }
+
       // Shockwave Rings on Bass Hits
       for (let i = shockwaves.length - 1; i >= 0; i--) {
         const sw = shockwaves[i];
