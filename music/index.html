@@ -2208,7 +2208,7 @@
       viewCount.textContent = 'Searching songs & singers...';
       grid.innerHTML = '';
 
-      // Find matching singers from local catalog + query itself
+      // Find matching singers from local catalog first (no fake singer pill from raw query)
       const ql = q.toLowerCase();
       const artistMap = new Map();
       [...baseTracks, ...punjabiDjTracks, ...maaEmotionalTracks].forEach((t) => {
@@ -2217,14 +2217,18 @@
           artistMap.set(a.toLowerCase(), { name: a, thumb: t.thumb || `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg` });
         }
       });
-      if (!artistMap.has(ql)) {
-        artistMap.set(ql, { name: q, thumb: '' });
-      }
 
-      if (artistResultsEl) {
+      const renderArtistPills = () => {
+        if (!artistResultsEl) return;
+        const list = Array.from(artistMap.values()).slice(0, 6);
+        if (!list.length) {
+          artistResultsEl.style.display = 'none';
+          artistResultsEl.innerHTML = '';
+          return;
+        }
         artistResultsEl.style.display = 'flex';
         artistResultsEl.innerHTML = '';
-        Array.from(artistMap.values()).slice(0, 6).forEach((art) => {
+        list.forEach((art) => {
           const pill = document.createElement('div');
           pill.style.cssText = 'display:flex;align-items:center;gap:10px;background:rgba(14,22,38,0.92);border:1px solid rgba(168,85,247,0.4);border-radius:999px;padding:6px 14px 6px 8px;cursor:pointer;';
           const imgHtml = art.thumb
@@ -2234,12 +2238,20 @@
           pill.addEventListener('click', () => openArtistProfile(art.name));
           artistResultsEl.appendChild(pill);
         });
-      }
+      };
+      renderArtistPills();
 
       try {
         const res = await fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q)}`);
         const data = await res.json();
         searchResults = data.results || [];
+        searchResults.forEach((t) => {
+          const a = (t.artist || '').trim();
+          if (a && a.toLowerCase().includes(ql) && !artistMap.has(a.toLowerCase())) {
+            artistMap.set(a.toLowerCase(), { name: a, thumb: t.thumb || '' });
+          }
+        });
+        renderArtistPills();
         visibleTracks = searchResults;
         renderGrid();
       } catch (e) {
