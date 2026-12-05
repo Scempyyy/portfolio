@@ -504,10 +504,8 @@
 
     logoutBtn.addEventListener('click', () => doLogout(true));
 
-    if (sessionToken && document.referrer.startsWith('https://scempyy.me/admin')) {
+    if (sessionToken) {
       enterPanel();
-    } else {
-      sessionToken = null;
     }
   </script>
 </body>
