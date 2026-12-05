@@ -514,6 +514,10 @@
         const d = await r.json();
         const el = document.getElementById('proc-body');
         el.innerHTML = '';
+        if (!(d.processes || []).length) {
+          el.textContent = 'Running in 24/7 Cloud Mode (check Server Control for live node).';
+          return;
+        }
         (d.processes || []).slice(0, 8).forEach((p) => {
           const row = document.createElement('div');
           row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:2px 0;';

@@ -194,6 +194,7 @@
   </header>
 
   <main class="viewport">
+    <div id="load-bar" style="position:absolute;top:0;left:0;height:3px;width:0%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);z-index:5;transition:width 0.25s ease,opacity 0.2s;"></div>
     <iframe id="web-frame" sandbox="allow-forms allow-scripts allow-same-origin allow-popups"></iframe>
     <div class="home-screen" id="home-screen">
       <div class="home-title">SCEMPYY // BROWSER</div>
@@ -268,14 +269,20 @@
       const t = activeTab();
       btnBack.disabled = t.idx <= 0;
       btnFwd.disabled = t.idx >= t.history.length - 1;
+      const lb = document.getElementById('load-bar');
       if (t.idx < 0) {
         homeScreen.classList.remove('hidden');
         frame.src = 'about:blank';
         urlInput.value = '';
+        if (lb) { lb.style.opacity = '0'; lb.style.width = '0%'; }
       } else {
         homeScreen.classList.add('hidden');
         const cur = t.history[t.idx];
         urlInput.value = cur.q || cur.url;
+        if (lb) { lb.style.opacity = '1'; lb.style.width = '68%'; }
+        frame.onload = () => {
+          if (lb) { lb.style.width = '100%'; setTimeout(() => { lb.style.opacity = '0'; lb.style.width = '0%'; }, 220); }
+        };
         frame.src = `${PROXY_BASE}?url=${encodeURIComponent(cur.url)}&q=${encodeURIComponent(cur.q || '')}`;
       }
       renderTabs();
