@@ -293,9 +293,15 @@
     </section>
   </main>
 
-  <script src="/admin/relay.js"></script>
   <script>
-    let API_BASE = window.getAdminApiBase();
+    const HOME_API = 'https://admin.roborabbit.tech', CLOUD_API = 'https://scempyy-cloud-backend.onrender.com', RELAY_KEY = 'scempyy_admin_base';
+    const getAdminApiBase = () => sessionStorage.getItem(RELAY_KEY) || HOME_API;
+    const resolveAdminApiBase = async () => {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 2500);
+      try { const r = await fetch(`${HOME_API}/api/health`, { signal: c.signal, cache: 'no-store' }); clearTimeout(t); if (r.ok) { sessionStorage.setItem(RELAY_KEY, HOME_API); return HOME_API; } } catch (_) { clearTimeout(t); }
+      sessionStorage.setItem(RELAY_KEY, CLOUD_API); return CLOUD_API;
+    };
+    let API_BASE = getAdminApiBase();
     const TOKEN_KEY = 'scempyy_admin_tok';
     let sessionToken = sessionStorage.getItem(TOKEN_KEY) || null;
     let cooldownTimer = null;
@@ -461,7 +467,7 @@
       const username = document.getElementById('username').value.trim();
       const password = document.getElementById('password').value;
       try {
-        API_BASE = await window.resolveAdminApiBase();
+        API_BASE = await resolveAdminApiBase();
         const res = await fetch(`${API_BASE}/api/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

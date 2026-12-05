@@ -282,10 +282,17 @@
     </section>
   </main>
 
-  <script src="/admin/relay.js"></script>
   <script>
-    let API_BASE = window.getAdminApiBase();
-    let WS_BASE = window.getAdminWsBase();
+    const HOME_API = 'https://admin.roborabbit.tech', CLOUD_API = 'https://scempyy-cloud-backend.onrender.com', RELAY_KEY = 'scempyy_admin_base';
+    const getAdminApiBase = () => sessionStorage.getItem(RELAY_KEY) || HOME_API;
+    const getAdminWsBase = () => getAdminApiBase().replace(/^https:/, 'wss:');
+    const resolveAdminApiBase = async () => {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 2500);
+      try { const r = await fetch(`${HOME_API}/api/health`, { signal: c.signal, cache: 'no-store' }); clearTimeout(t); if (r.ok) { sessionStorage.setItem(RELAY_KEY, HOME_API); return HOME_API; } } catch (_) { clearTimeout(t); }
+      sessionStorage.setItem(RELAY_KEY, CLOUD_API); return CLOUD_API;
+    };
+    let API_BASE = getAdminApiBase();
+    let WS_BASE = getAdminWsBase();
     const TOKEN_KEY = 'scempyy_admin_tok';
     let sessionToken = sessionStorage.getItem(TOKEN_KEY) || null;
     let cooldownTimer = null;
@@ -485,8 +492,8 @@
       const password = document.getElementById('password').value;
 
       try {
-        API_BASE = await window.resolveAdminApiBase();
-        WS_BASE = window.getAdminWsBase();
+        API_BASE = await resolveAdminApiBase();
+        WS_BASE = getAdminWsBase();
         const res = await fetch(`${API_BASE}/api/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
