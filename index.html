@@ -523,17 +523,17 @@
           <div class="card-foot"><span>OPEN PLAYER</span><i class="fa-solid fa-chevron-right"></i></div>
         </a>
 
-        <button type="button" id="browser-portal" class="portal-card tilt-node" data-accent="amber" style="text-align:left;">
+        <a href="/browser/" class="portal-card tilt-node" data-warp="/browser/" data-accent="amber">
           <div class="card-top">
             <div class="card-icon"><i class="fa-solid fa-globe"></i></div>
-            <span class="card-badge soon">COMING SOON</span>
+            <span class="card-badge" style="border-color:rgba(245,158,11,0.45);color:#fcd34d;">LIVE</span>
           </div>
           <div>
             <div class="card-title">WEB BROWSER</div>
-            <div class="card-desc">Sandboxed in-site browser workspace inside scempyy.me.</div>
+            <div class="card-desc">Multi-tab in-site web browser routed through your cloud proxy.</div>
           </div>
-          <div class="card-foot" style="color:#fcd34d;"><span>IN DEVELOPMENT</span><i class="fa-solid fa-hourglass-half"></i></div>
-        </button>
+          <div class="card-foot" style="color:#fcd34d;"><span>OPEN BROWSER</span><i class="fa-solid fa-chevron-right"></i></div>
+        </a>
 
         <a href="/admin/radio/" class="portal-card tilt-node" data-warp="/admin/radio/" data-accent="rose">
           <div class="card-top">
@@ -643,20 +643,6 @@
         const ry = ((x / r.width) - 0.5) * 8;
         node.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(6px)`;
       });
-    });
-
-    // Browser Coming Soon modal
-    const browserModal = document.getElementById('browser-modal');
-    document.getElementById('browser-portal').addEventListener('click', () => {
-      playClick();
-      browserModal.classList.add('open');
-    });
-    document.getElementById('close-browser-modal').addEventListener('click', () => {
-      playClick();
-      browserModal.classList.remove('open');
-    });
-    browserModal.addEventListener('click', (e) => {
-      if (e.target === browserModal) browserModal.classList.remove('open');
     });
 
     // GSAP Entrance

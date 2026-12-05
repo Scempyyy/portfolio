@@ -314,6 +314,17 @@
           </div>
           <div id="alerts-body" class="node-desc" style="max-height:120px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:0.7rem;">No alerts.</div>
         </div>
+
+        <div class="node-card active-node" style="cursor:default;grid-column:1/-1;">
+          <div class="node-top">
+            <span><i class="fa-solid fa-globe" style="color:#fcd34d"></i> BROWSER ACTIVITY LOGS (IP · QUERY · URL · STATUS)</span>
+            <div style="display:flex;gap:6px;">
+              <button id="blog-ref-btn" class="badge on" type="button" style="cursor:pointer;border:none;">REFRESH</button>
+              <button id="blog-clr-btn" class="badge off" type="button" style="cursor:pointer;border:none;">CLEAR</button>
+            </div>
+          </div>
+          <div id="blog-body" class="node-desc" style="max-height:190px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:0.7rem;line-height:1.45;">Loading browser logs...</div>
+        </div>
       </div>
 
       <button class="btn btn-danger" id="logout-btn" type="button">
@@ -498,8 +509,27 @@
       } catch (_) {}
     }
 
+    async function loadBrowserLogs() {
+      if (!sessionToken) return;
+      try {
+        const r = await fetch(`${API_BASE}/api/browser/logs`, { headers: { Authorization: `Bearer ${sessionToken}` } });
+        if (!r.ok) return;
+        const d = await r.json();
+        const rows = (d.logs || []).slice(0, 40).map((l) => {
+          const t = (l.ts || '').replace('T', ' ').replace('Z', '');
+          const act = (l.action || 'nav').toUpperCase();
+          const q = (l.query || l.url || '').replace(/</g, '&lt;');
+          const st = (l.status || '').replace(/</g, '&lt;');
+          const ua = (l.ua || '').slice(0, 45).replace(/</g, '&lt;');
+          return `<div style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);">[${t}] <b style="color:#00f5d4;">${l.ip}</b> · <b style="color:#fcd34d;">${act}</b>: ${q} <span style="color:#94a3b8;">(${st} · ${ua})</span></div>`;
+        }).join('');
+        document.getElementById('blog-body').innerHTML = rows || 'No browser activity logged yet.';
+      } catch (_) {}
+    }
+
     async function loadAlertsAndGuestbook() {
       if (!sessionToken) return;
+      loadBrowserLogs();
       try {
         const [ar, gr] = await Promise.all([
           fetch(`${API_BASE}/api/alerts`, { headers: { Authorization: `Bearer ${sessionToken}` } }),
@@ -512,6 +542,13 @@
         document.getElementById('alerts-body').innerHTML = (aHtml + gHtml) || 'No alerts or notes.';
       } catch (_) {}
     }
+
+    document.getElementById('blog-ref-btn').addEventListener('click', loadBrowserLogs);
+    document.getElementById('blog-clr-btn').addEventListener('click', async () => {
+      if (!sessionToken) return;
+      await fetch(`${API_BASE}/api/browser/logs/clear`, { method: 'POST', headers: { Authorization: `Bearer ${sessionToken}` } });
+      loadBrowserLogs();
+    });
 
     document.getElementById('scr-btn').addEventListener('click', async () => {
       if (!sessionToken) return;
