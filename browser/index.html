@@ -125,7 +125,7 @@
       width: 100%;
       height: 100%;
       border: none;
-      background: #ffffff;
+      background: #050811;
     }
     .home-screen {
       position: absolute;
@@ -136,8 +136,14 @@
       justify-content: center;
       gap: 20px;
       padding: 24px;
-      background: radial-gradient(circle at 50% 35%, rgba(0, 245, 212, 0.12), #050811 65%);
+      background-color: #050811;
+      background-image:
+        radial-gradient(circle at 50% 30%, rgba(0, 245, 212, 0.08), transparent 55%),
+        linear-gradient(rgba(0, 245, 212, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 245, 212, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
       text-align: center;
+      z-index: 2;
     }
     .home-screen.hidden { display: none; }
     .home-title {
