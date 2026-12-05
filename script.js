@@ -130,7 +130,9 @@ setTimeout(typeTick, 600);
 
 // ===== 4. CYBER CANVAS PARTICLES =====
 const cyberCanvas = document.getElementById('cyber-canvas');
-if (cyberCanvas) {
+const isMobilePerf = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+if (cyberCanvas && isMobilePerf) cyberCanvas.style.display = 'none';
+if (cyberCanvas && !isMobilePerf) {
   const ctx = cyberCanvas.getContext('2d');
   let width, height;
   let particles = [];

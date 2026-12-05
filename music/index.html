@@ -1047,7 +1047,8 @@
       requestAnimationFrame(drawVisualizer);
       const now = Date.now();
       const isZen = document.body.classList.contains('zen-mode');
-      const runVfx = vfxEnabled || isZen;
+      const isMobileViz = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+      const runVfx = (vfxEnabled || isZen) && !isMobileViz;
       const w = canvas.width = canvas.clientWidth || 300;
       const h = canvas.height = canvas.clientHeight || 62;
       cctx.clearRect(0, 0, w, h);

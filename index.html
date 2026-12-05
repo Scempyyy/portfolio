@@ -608,54 +608,65 @@
     clickAudio.volume = 0.25;
     const playClick = () => { try { clickAudio.currentTime = 0; clickAudio.play().catch(() => {}); } catch (_) {} };
 
-    // Magnetic Cursor + 3D Card Tilt + Spotlight
+    const isMobile = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+    if (isMobile) {
+      const vc = document.getElementById('vfx-canvas');
+      if (vc) vc.style.display = 'none';
+      document.querySelectorAll('.scanlines').forEach((el) => { el.style.display = 'none'; });
+    }
+
+    // Magnetic Cursor + 3D Card Tilt + Spotlight (desktop only)
     const ring = document.getElementById('cursor-ring');
     let mouseX = 0, mouseY = 0;
-    window.addEventListener('pointermove', (e) => {
-      mouseX = (e.clientX / window.innerWidth) * 2 - 1;
-      mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
-      if (ring) {
-        ring.style.left = e.clientX + 'px';
-        ring.style.top = e.clientY + 'px';
-      }
-    });
+    if (!isMobile) {
+      window.addEventListener('pointermove', (e) => {
+        mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+        mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+        if (ring) {
+          ring.style.left = e.clientX + 'px';
+          ring.style.top = e.clientY + 'px';
+        }
+      });
+    }
 
-    document.querySelectorAll('.tilt-node').forEach((node) => {
-      const resetTilt = () => {
-        if (ring) ring.classList.remove('hovered');
-        node.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s, box-shadow 0.24s';
-        node.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
-      };
-      node.addEventListener('pointerenter', () => {
-        if (ring) ring.classList.add('hovered');
-        node.style.transition = 'transform 0.08s ease-out, border-color 0.24s, box-shadow 0.24s';
+    if (!isMobile) {
+      document.querySelectorAll('.tilt-node').forEach((node) => {
+        const resetTilt = () => {
+          if (ring) ring.classList.remove('hovered');
+          node.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s, box-shadow 0.24s';
+          node.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
+        };
+        node.addEventListener('pointerenter', () => {
+          if (ring) ring.classList.add('hovered');
+          node.style.transition = 'transform 0.08s ease-out, border-color 0.24s, box-shadow 0.24s';
+        });
+        node.addEventListener('pointerleave', resetTilt);
+        node.addEventListener('mouseleave', resetTilt);
+        node.addEventListener('pointercancel', resetTilt);
+        node.addEventListener('pointermove', (e) => {
+          const r = node.getBoundingClientRect();
+          const x = e.clientX - r.left;
+          const y = e.clientY - r.top;
+          node.style.setProperty('--mx', x + 'px');
+          node.style.setProperty('--my', y + 'px');
+          const rx = ((y / r.height) - 0.5) * -8;
+          const ry = ((x / r.width) - 0.5) * 8;
+          node.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(6px)`;
+        });
       });
-      node.addEventListener('pointerleave', resetTilt);
-      node.addEventListener('mouseleave', resetTilt);
-      node.addEventListener('pointercancel', resetTilt);
-      node.addEventListener('pointermove', (e) => {
-        const r = node.getBoundingClientRect();
-        const x = e.clientX - r.left;
-        const y = e.clientY - r.top;
-        node.style.setProperty('--mx', x + 'px');
-        node.style.setProperty('--my', y + 'px');
-        const rx = ((y / r.height) - 0.5) * -8;
-        const ry = ((x / r.width) - 0.5) * 8;
-        node.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(6px)`;
-      });
-    });
+    }
 
     // GSAP Entrance
-    if (window.gsap) {
+    if (window.gsap && !isMobile) {
       gsap.from('.hud-top', { y: -24, opacity: 0, duration: 0.7, ease: 'power3.out', clearProps: 'transform' });
       gsap.from('.hero-portal', { scale: 0.9, y: 24, opacity: 0, duration: 0.85, delay: 0.1, ease: 'power3.out', clearProps: 'transform' });
       gsap.from('.portal-card', { y: 26, opacity: 0, duration: 0.65, stagger: 0.08, delay: 0.25, ease: 'power3.out', clearProps: 'transform' });
     }
 
-    // Three.js WebGL 3D Core + Particle Field + Hyper-Warp
+    // Three.js WebGL 3D Core + Particle Field + Hyper-Warp (desktop only)
     let warpSpeed = 1;
     let threeCam = null;
-    if (window.THREE) {
+    if (window.THREE && !isMobile) {
       const canvas = document.getElementById('vfx-canvas');
       const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -751,6 +762,11 @@
         warping = true;
         playClick();
         const dest = a.getAttribute('data-warp');
+        if (isMobile) {
+          flash.classList.add('active');
+          setTimeout(() => { window.location.href = dest; }, 120);
+          return;
+        }
         warpSpeed = 34;
 
         if (window.gsap) {
