@@ -2854,5 +2854,383 @@
     "duration": 217,
     "hookStart": 12,
     "hookEnd": 59
+  },
+  {
+    "id": "himachali_09",
+    "title": "Kinnauri Nati",
+    "artist": "Pahadi Nati DJ",
+    "vibes": [
+      "himachali",
+      "party",
+      "dance"
+    ],
+    "yt": "FUes-V_cBoI",
+    "duration": 796,
+    "hookStart": 287,
+    "hookEnd": 350
+  },
+  {
+    "id": "himachali_07",
+    "title": "Laagi Chhooti",
+    "artist": "Hansraj Raghuwanshi",
+    "vibes": [
+      "himachali",
+      "party",
+      "dance"
+    ],
+    "yt": "qxA6t_os9eY",
+    "duration": 291,
+    "hookStart": 231,
+    "hookEnd": 279
+  },
+  {
+    "id": "himachali_02",
+    "title": "Kullvi Nati DJ Mix",
+    "artist": "Himachali Folk DJ",
+    "vibes": [
+      "himachali",
+      "party",
+      "dance"
+    ],
+    "yt": "66Y7VvxoUO8",
+    "duration": 626,
+    "hookStart": 42,
+    "hookEnd": 80
+  },
+  {
+    "id": "rajasthani_01",
+    "title": "Chaudhary",
+    "artist": "Mame Khan & Amit Trivedi",
+    "vibes": [
+      "rajasthani",
+      "party",
+      "dance"
+    ],
+    "yt": "1gukvtH_a3I",
+    "duration": 421,
+    "hookStart": 362,
+    "hookEnd": 404
+  },
+  {
+    "id": "himachali_04",
+    "title": "Rohru Jaana Meri Aamie",
+    "artist": "Kuldeep Sharma",
+    "vibes": [
+      "himachali",
+      "party",
+      "dance"
+    ],
+    "yt": "iEaxxfS_5SA",
+    "duration": 163,
+    "hookStart": 12,
+    "hookEnd": 61
+  },
+  {
+    "id": "rajasthani_02",
+    "title": "Ghoomar",
+    "artist": "Shreya Ghoshal & Swaroop Khan",
+    "vibes": [
+      "rajasthani",
+      "party",
+      "dance"
+    ],
+    "yt": "CU1tFtk_NFY",
+    "duration": 276,
+    "hookStart": 50,
+    "hookEnd": 110
+  },
+  {
+    "id": "himachali_13",
+    "title": "Bholenath Ji",
+    "artist": "Hansraj Raghuwanshi",
+    "vibes": [
+      "himachali",
+      "party",
+      "dance"
+    ],
+    "yt": "gaJR15qWTDA",
+    "duration": 439,
+    "hookStart": 286,
+    "hookEnd": 356
+  },
+  {
+    "id": "himachali_10",
+    "title": "Mandi Ri Nati",
+    "artist": "Himachali Nati",
+    "vibes": [
+      "himachali",
+      "party",
+      "dance"
+    ],
+    "yt": "bZnaXzir5Tk",
+    "duration": 214,
+    "hookStart": 51,
+    "hookEnd": 99
+  },
+  {
+    "id": "himachali_06",
+    "title": "Mera Baba Ji",
+    "artist": "Hansraj Raghuwanshi",
+    "vibes": [
+      "himachali",
+      "party",
+      "dance"
+    ],
+    "yt": "-zb9UAIdRvg",
+    "duration": 327,
+    "hookStart": 149,
+    "hookEnd": 216
+  },
+  {
+    "id": "himachali_05",
+    "title": "Chamba Kitni Duur",
+    "artist": "Mohit Chauhan",
+    "vibes": [
+      "himachali",
+      "party",
+      "dance"
+    ],
+    "yt": "ohz9mrCATUI",
+    "duration": 237,
+    "hookStart": 130,
+    "hookEnd": 200
+  },
+  {
+    "id": "himachali_03",
+    "title": "Sirmauri Nati",
+    "artist": "Vicky Chauhan",
+    "vibes": [
+      "himachali",
+      "party",
+      "dance"
+    ],
+    "yt": "mrPpBWCKvNQ",
+    "duration": 665,
+    "hookStart": 371,
+    "hookEnd": 439
+  },
+  {
+    "id": "himachali_08",
+    "title": "Shimla Waliye",
+    "artist": "AC Bhardwaj",
+    "vibes": [
+      "himachali",
+      "party",
+      "dance"
+    ],
+    "yt": "Z9Tb0sFqnLY",
+    "duration": 279,
+    "hookStart": 110,
+    "hookEnd": 179
+  },
+  {
+    "id": "himachali_11",
+    "title": "Banku De Chacha",
+    "artist": "Kuldeep Sharma",
+    "vibes": [
+      "himachali",
+      "party",
+      "dance"
+    ],
+    "yt": "nsVC6N8tJPg",
+    "duration": 230,
+    "hookStart": 110,
+    "hookEnd": 178
+  },
+  {
+    "id": "himachali_14",
+    "title": "Chamba Aana",
+    "artist": "Pahadi Folk",
+    "vibes": [
+      "himachali",
+      "party",
+      "dance"
+    ],
+    "yt": "ohz9mrCATUI",
+    "duration": 237,
+    "hookStart": 130,
+    "hookEnd": 200
+  },
+  {
+    "id": "himachali_01",
+    "title": "Nonstop Pahadi Nati",
+    "artist": "Kuldeep Sharma",
+    "vibes": [
+      "himachali",
+      "party",
+      "dance"
+    ],
+    "yt": "fXCpxZmBXIQ",
+    "duration": 1318,
+    "hookStart": 1178,
+    "hookEnd": 1216
+  },
+  {
+    "id": "rajasthani_03",
+    "title": "Pallu Latke",
+    "artist": "Rajasthani DJ",
+    "vibes": [
+      "rajasthani",
+      "party",
+      "dance"
+    ],
+    "yt": "tPllhZJPxLY",
+    "duration": 332,
+    "hookStart": 32,
+    "hookEnd": 100
+  },
+  {
+    "id": "rajasthani_04",
+    "title": "Kesariya Balam",
+    "artist": "Mame Khan",
+    "vibes": [
+      "rajasthani",
+      "party",
+      "dance"
+    ],
+    "yt": "IEQ9Vj8lPa4",
+    "duration": 358,
+    "hookStart": 67,
+    "hookEnd": 136
+  },
+  {
+    "id": "rajasthani_05",
+    "title": "Gorbandh",
+    "artist": "Ila Arun & Rajasthani Folk",
+    "vibes": [
+      "rajasthani",
+      "party",
+      "dance"
+    ],
+    "yt": "F6lHmCgfckQ",
+    "duration": 267,
+    "hookStart": 12,
+    "hookEnd": 80
+  },
+  {
+    "id": "rajasthani_06",
+    "title": "Morni Baga Ma Bole",
+    "artist": "Ila Arun",
+    "vibes": [
+      "rajasthani",
+      "party",
+      "dance"
+    ],
+    "yt": "o2eWttRahRY",
+    "duration": 213,
+    "hookStart": 30,
+    "hookEnd": 98
+  },
+  {
+    "id": "rajasthani_09",
+    "title": "Chirmi",
+    "artist": "Rajasthani Folk DJ",
+    "vibes": [
+      "rajasthani",
+      "party",
+      "dance"
+    ],
+    "yt": "QQ6tSmMo3Wo",
+    "duration": 402,
+    "hookStart": 249,
+    "hookEnd": 318
+  },
+  {
+    "id": "rajasthani_14",
+    "title": "Nimbooda",
+    "artist": "Karsan Sagathia & Kavita Krishnamurthy",
+    "vibes": [
+      "rajasthani",
+      "party",
+      "dance"
+    ],
+    "yt": "YLsIl0G0qlM",
+    "duration": 361,
+    "hookStart": 14,
+    "hookEnd": 52
+  },
+  {
+    "id": "rajasthani_08",
+    "title": "Holiya Mein Ude Re Gulal",
+    "artist": "Ila Arun & Rajasthani DJ",
+    "vibes": [
+      "rajasthani",
+      "party",
+      "dance"
+    ],
+    "yt": "Lty26Sf0OXQ",
+    "duration": 271,
+    "hookStart": 22,
+    "hookEnd": 89
+  },
+  {
+    "id": "rajasthani_07",
+    "title": "Banna Re",
+    "artist": "Swaroop Khan",
+    "vibes": [
+      "rajasthani",
+      "party",
+      "dance"
+    ],
+    "yt": "0DsOYY6am3Q",
+    "duration": 149,
+    "hookStart": 12,
+    "hookEnd": 66
+  },
+  {
+    "id": "rajasthani_13",
+    "title": "Rangeelo Maro Dholna",
+    "artist": "Shubha Mudgal",
+    "vibes": [
+      "rajasthani",
+      "party",
+      "dance"
+    ],
+    "yt": "2bp7zdzWj3Y",
+    "duration": 293,
+    "hookStart": 12,
+    "hookEnd": 79
+  },
+  {
+    "id": "rajasthani_12",
+    "title": "Banjara Rajasthani Mix",
+    "artist": "Mame Khan",
+    "vibes": [
+      "rajasthani",
+      "party",
+      "dance"
+    ],
+    "yt": "IrGSOQ60j2o",
+    "duration": 221,
+    "hookStart": 127,
+    "hookEnd": 178
+  },
+  {
+    "id": "rajasthani_10",
+    "title": "Dholida Dhol",
+    "artist": "Rajasthani DJ",
+    "vibes": [
+      "rajasthani",
+      "party",
+      "dance"
+    ],
+    "yt": "rz1hAo3Hiy4",
+    "duration": 230,
+    "hookStart": 12,
+    "hookEnd": 80
+  },
+  {
+    "id": "rajasthani_11",
+    "title": "Kalyo Kud Padyo Mela Mein",
+    "artist": "Rajasthani DJ",
+    "vibes": [
+      "rajasthani",
+      "party",
+      "dance"
+    ],
+    "yt": "ABTiXsmc1HI",
+    "duration": 417,
+    "hookStart": 12,
+    "hookEnd": 71
   }
 ]

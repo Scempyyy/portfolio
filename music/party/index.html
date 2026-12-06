@@ -1249,6 +1249,8 @@
     const LANG_DEFS = [
       { id: 'hindi', label: 'HINDI' },
       { id: 'punjabi', label: 'PUNJABI' },
+      { id: 'himachali', label: 'HIMACHALI / NATI' },
+      { id: 'rajasthani', label: 'RAJASTHANI' },
       { id: 'dhh', label: 'DESI HIP-HOP' },
       { id: 'chill', label: 'CHILL / LOFI' },
       { id: 'shaadi', label: 'BOLLYWOOD & SHAADI' },
@@ -1257,16 +1259,21 @@
 
     function trackLangMatch(t, langs) {
       if (langs.has('all')) return true;
-      const s = `${t.title} ${t.artist} ${t.album || ''} ${t.mood || ''}`.toLowerCase();
+      const vibes = (t.vibes || []).join(' ').toLowerCase();
+      const s = `${t.title} ${t.artist} ${t.album || ''} ${t.mood || ''} ${vibes}`.toLowerCase();
+      const isH = vibes.includes('himachali') || /nati|pahadi|himachali|kuldeep sharma|hansraj raghuwanshi|vicky chauhan|chamba|shimla|rohru|kullvi|sirmauri|kinnauri/.test(s);
+      const isR = vibes.includes('rajasthani') || /rajasthani|ghoomar|chaudhary|kesariya balam|mame khan|pallu latke|gorbandh|chirmi|nimbooda|banna re|ila arun|zingaat|holiya mein/.test(s);
       const isP = /punjabi|sidhu|karan aujla|diljit|ap dhillon|shubh|parmish|gurlez|jass|ammy|guru randhawa|babbu|bohemia|jazzy|sukhbir/.test(s);
       const isD = /raftaar|krsna|kr\$na|divine|seedhe|emiway|mc stan|badshah|honey singh|ikka|raga|king|karma/.test(s);
       const isC = /lofi|chill|emotional|sad|maa|arijit|atif|jubin|darshan|b praak|ankit/.test(s);
       const isS = /sangeet|wedding|shaadi|dhol|bhangra|mehendi|baraat|badshah|honey singh|diljit|sukhbir|neha kakkar|mika/.test(s);
+      if (langs.has('himachali') && isH) return true;
+      if (langs.has('rajasthani') && isR) return true;
       if (langs.has('punjabi') && isP) return true;
       if (langs.has('dhh') && isD) return true;
       if (langs.has('chill') && isC) return true;
       if (langs.has('shaadi') && isS) return true;
-      if (langs.has('hindi') && !isP) return true;
+      if (langs.has('hindi') && !isP && !isH && !isR) return true;
       return false;
     }
 
@@ -1917,6 +1924,8 @@
       const lists = [
         { name: 'PUNJABI PARTY SONGS', langs: new Set(['punjabi']) },
         { name: 'HINDI DANCE SONGS', langs: new Set(['hindi']) },
+        { name: 'HIMACHALI & NATI PARTY', langs: new Set(['himachali']) },
+        { name: 'RAJASTHANI FOLK & DJ', langs: new Set(['rajasthani']) },
         { name: 'HINDI DESI HIP-HOP SONGS', langs: new Set(['dhh']) },
         { name: 'CHILL & LOFI AFTER-HOURS', langs: new Set(['chill']) },
         { name: 'SANGEET & WEDDING MIX', langs: new Set(['hindi', 'punjabi']) },
