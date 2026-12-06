@@ -1245,10 +1245,20 @@
 
     function isDanceBanger(t) {
       if (isSlowOrSad(t)) return false;
+      const s = `${t.title} ${t.artist}`.toLowerCase();
+      // Exclude mid-tempo / chill-groove tracks when user wants pure high-BPM bangers
+      if (/pasoori|kesariya|raataan|maan meri|tu hai kahan|husn|obsessed|softly|excuses|cheques|heer|kahani suno|nadaniyaan|akhiyaan gulaab|ishq|chaleya|apna bana le|zaalima/.test(s)) return false;
       const vibes = (t.vibes || []).join(' ').toLowerCase();
       if (/punjabi-dj|party|club|dance|bhangra/.test(vibes)) return true;
+      return /diljit|sidhu moose|karan aujla|ap dhillon|shubh|badshah|honey singh|yo yo|raftaar|divine|guru randhawa|harrdy sandhu|jazzy b|sukhbir|daler mehndi|mika singh|neha kakkar|parmish|jass manak|gurlez|ammy virk|bohemia|sukhe|imran khan|dr zeus|ikky|intense|dj|remix|bhangra|dhol|party|dance|club|bass|tauba|brown munde|amplifier|patiala|kala chashma|kar gayi chull|bom diggy|lahore|high rated|suit suit|3 peg|so high|levels|lalkara|born to shine|goat|lover|5 taara|laembadgini|tareefan|dj waley|proper patola|saturday|abhi toh party|badtameez|balam pichkari|nashe si|ghungroo|dilliwaali|london thumakda|gal ban|tunak|mundian|rubicon|hookah bar|desi kalakaar|blue eyes|angreji beat|brown rang|dope shope|swag se|aankh marey|garmi|muqabla|illegal weapon|naagin|bijlee|gallan goodiyaan|subha hone|chammak challo|sheila|dil chori|sadi gali|morni banke/.test(s);
+    }
+
+    function getBpmTier(t) {
       const s = `${t.title} ${t.artist}`.toLowerCase();
-      return /diljit|sidhu moose|karan aujla|ap dhillon|shubh|badshah|honey singh|yo yo|raftaar|divine|guru randhawa|harrdy sandhu|jazzy b|sukhbir|daler mehndi|mika singh|neha kakkar|parmish|jass manak|gurlez|ammy virk|bohemia|sukhe|imran khan|dr zeus|ikky|intense|dj|remix|bhangra|dhol|party|dance|club|bass|tauba|brown munde|excuses|amplifier|patiala|kala chashma|kar gayi chull|bom diggy|lahore|high rated|suit suit|3 peg|so high|levels|softly|making memories|admirin|cheques|still rollin|elevated|lalkara|born to shine|goat|lover|5 taara|laembadgini|tareefan|dj waley|proper patola|saturday|abhi toh party|badtameez|balam pichkari|nashe si|ghungroo|dilliwaali|london thumakda|gal ban|tunak|mundian|rubicon|hookah bar|desi kalakaar|blue eyes|angreji beat|brown rang|dope shope|swag se|aankh marey|garmi|muqabla|illegal weapon|naagin|bijlee/.test(s);
+      if (/tunak|mundian|kala chashma|3 peg|patiala|5 taara|dhol|bhangra|dj waley|saturday|abhi toh party|badtameez|balam pichkari|garmi|aankh marey|kar gayi chull|bom diggy|london thumakda|gal ban|hookah bar|angreji beat|brown rang|dope shope|blue eyes|illegal weapon|tauba|lalkara|born to shine|goat|levels|proper patola|subha hone|chammak|sheila|dil chori|sadi gali|morni banke|gallan goodiyaan|naagin|bijlee|high rated|lahore|suit suit|remix|dj|club/.test(s)) return 3;
+      const vibes = (t.vibes || []).join(' ').toLowerCase();
+      if (/punjabi-dj|dhh/.test(vibes)) return 2;
+      return 1;
     }
 
     function buildPreviewSet() {
@@ -1261,16 +1271,18 @@
           const allDance = pool.filter(isDanceBanger);
           list = danceOnly.length ? [...danceOnly, ...allDance.filter((t) => !danceOnly.includes(t))] : allDance;
         }
+        list = [...list].sort((a, b) => (getBpmTier(b) - getBpmTier(a)) || (Math.random() - 0.5));
       } else if (selectedEnergy === 'peak') {
         const noSlow = list.filter((t) => !isSlowOrSad(t));
         if (noSlow.length >= 15) list = noSlow;
+        list = [...list].sort(() => Math.random() - 0.5);
+      } else {
+        list = [...list].sort(() => Math.random() - 0.5);
       }
       if (selectedArtists.size) {
         const fav = list.filter((t) => [...selectedArtists].some((a) => (t.artist || '').toLowerCase().includes(a.toLowerCase())));
-        const rest = list.filter((t) => !fav.includes(t)).sort(() => Math.random() - 0.5);
-        list = [...fav.sort(() => Math.random() - 0.5), ...rest];
-      } else {
-        list = [...list].sort(() => Math.random() - 0.5);
+        const rest = list.filter((t) => !fav.includes(t));
+        list = [...fav, ...rest];
       }
       setQueue = list.slice(0, 30);
       renderPreviewList();
