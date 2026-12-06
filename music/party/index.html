@@ -307,6 +307,7 @@
         if (curVibe === 'all') return true;
         const hay = `${t.title} ${t.artist} ${(t.vibes || []).join(' ')}`.toLowerCase();
         if (curVibe === 'punjabi') return hay.includes('punjab') || hay.includes('karan') || hay.includes('diljit') || hay.includes('sidhu') || hay.includes('shubh');
+        if (curVibe === 'hindi') return hay.includes('hindi') || hay.includes('arijit') || hay.includes('bollywood') || hay.includes('pritam') || hay.includes('atif') || hay.includes('love') || hay.includes('romantic');
         if (curVibe === 'dhh') return hay.includes('seedhe') || hay.includes('kr$na') || hay.includes('raftaar') || hay.includes('divine') || hay.includes('dhh') || hay.includes('rap');
         if (curVibe === 'chill') return hay.includes('lofi') || hay.includes('chill') || hay.includes('sad') || hay.includes('maa');
         return true;
