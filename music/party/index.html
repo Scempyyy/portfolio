@@ -3,21 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#080808" />
-  <title>SCEMPYY PARTY · The aux, handled</title>
+  <meta name="theme-color" content="#070707" />
+  <title>NAUX · The aux, handled</title>
   <link rel="icon" href="/assets/favicon.jpg" type="image/jpeg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="/assets/fonts/fonts.css" />
-  <link rel="stylesheet" href="/assets/fa/all.min.css" />
   <style>
     :root {
       --bg: #070707;
-      --card: #0e0e0e;
+      --card: #0b0b0b;
       --lime: #c8ff00;
       --text: #ffffff;
-      --muted: rgba(255, 255, 255, 0.52);
+      --muted: rgba(255, 255, 255, 0.48);
       --border: rgba(255, 255, 255, 0.14);
       --beat: 0;
     }
@@ -53,7 +52,7 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Step 1: NAUX-style Intro Splash */
+    /* SPLASH */
     #splash-view {
       position: relative;
       z-index: 2;
@@ -75,7 +74,6 @@
     .splash-tag {
       font-size: clamp(28px, 3vw, 48px);
       color: rgba(255, 255, 255, 0.6);
-      letter-spacing: 0.025em;
       line-height: 1.05;
     }
     .splash-sub {
@@ -84,7 +82,6 @@
       font-size: clamp(26px, 2.6vw, 42px);
       color: var(--lime);
       line-height: 1.2;
-      letter-spacing: 0.025em;
       animation: 0.5s ease-out both splash-line;
     }
     .splash-desc {
@@ -97,226 +94,545 @@
     .splash-desc a { color: inherit; text-decoration: underline; }
     .splash-desc a:hover { color: rgba(255, 255, 255, 0.6); }
 
-    /* Top Header */
+    /* TOP BAR */
     .topbar {
       position: relative;
-      z-index: 2;
-      max-width: 920px;
+      z-index: 3;
+      max-width: 960px;
       margin: 0 auto;
-      padding: 18px 18px 0;
+      padding: 18px 24px 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
     .brand-link {
-      font-size: 1.8rem;
+      font-size: 1.55rem;
       color: var(--lime);
       text-decoration: none;
-    }
-    .top-actions { display: flex; gap: 10px; align-items: center; }
-    .ghost-btn {
-      padding: 7px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: rgba(255,255,255,0.78);
-      font-family: inherit;
-      font-size: 0.88rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      cursor: pointer;
-      text-decoration: none;
-    }
-    .ghost-btn:hover { border-color: var(--lime); color: var(--lime); }
-
-    /* Step 2 & 3 Containers */
-    .wrap {
-      position: relative;
-      z-index: 2;
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 24px 18px 80px;
-      display: flex;
-      flex-direction: column;
-      gap: 26px;
-    }
-    .sec-h { font-size: clamp(2rem, 5vw, 3.1rem); color: #fff; }
-    .sec-p { color: var(--muted); font-size: 1rem; margin-top: 6px; }
-    .lbl {
-      font-size: 0.82rem;
-      text-transform: uppercase;
-      letter-spacing: 0.14em;
-      color: var(--muted);
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .opt-card {
-      text-align: left;
-      padding: 16px 18px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: #fff;
-      cursor: pointer;
-      transition: border-color 0.18s, background 0.18s;
-      font-family: inherit;
-    }
-    .opt-card:hover { border-color: rgba(204, 255, 0, 0.45); }
-    .opt-card.active {
-      border-color: var(--lime);
-      background: rgba(204, 255, 0, 0.08);
-    }
-    .opt-title { font-family: 'Anton', 'Oswald', sans-serif; font-size: 1.25rem; text-transform: uppercase; letter-spacing: 0.03em; }
-    .opt-card.active .opt-title { color: var(--lime); }
-    .opt-sub { font-size: 0.9rem; color: var(--muted); margin-top: 3px; }
-
-    .lang-pills { display: flex; flex-wrap: wrap; gap: 10px; }
-    .lang-pill {
-      padding: 9px 18px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: #fff;
-      font-family: 'Anton', 'Oswald', sans-serif;
-      font-size: 1rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
       cursor: pointer;
     }
-    .lang-pill.active {
-      background: var(--lime);
-      color: #080808;
-      border-color: var(--lime);
-    }
-
-    .lime-cta {
-      width: 100%;
-      padding: 16px 24px;
-      border-radius: 12px;
-      border: none;
-      background: var(--lime);
-      color: #080808;
+    .top-right { display: flex; align-items: center; gap: 12px; }
+    .step-counter {
       font-family: 'Anton', 'Oswald', sans-serif;
       font-size: 1.45rem;
-      font-weight: 700;
+      color: rgba(255,255,255,0.45);
+      letter-spacing: 0.04em;
+    }
+    .circle-x {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: rgba(255,255,255,0.7);
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .circle-x:hover { border-color: var(--lime); color: var(--lime); }
+    .text-nav-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: rgba(255,255,255,0.65);
+      padding: 6px 14px;
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 0.85rem;
       letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .text-nav-btn:hover { border-color: var(--lime); color: var(--lime); }
+
+    /* FUNNEL & PREVIEW CONTAINER */
+    .funnel-wrap {
+      position: relative;
+      z-index: 2;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 24px 120px;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      color: rgba(255,255,255,0.55);
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 1.05rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .back-link:hover { color: #fff; }
+    .step-h {
+      font-size: clamp(3rem, 7vw, 5.2rem);
+      color: #fff;
+      line-height: 0.95;
+      letter-spacing: -0.01em;
+    }
+    .step-sub-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .step-sub {
+      color: var(--muted);
+      font-size: 1rem;
+    }
+    .shaadi-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(90deg, #ffb703, #fb8500);
+      color: #1a0900;
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(251, 133, 0, 0.35);
+    }
+    .lime-outline-pill {
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--lime);
+      background: rgba(200, 255, 0, 0.08);
+      color: var(--lime);
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 0.95rem;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
       cursor: pointer;
     }
-    .lime-cta:hover { filter: brightness(1.06); }
+    .lime-outline-pill:hover { background: var(--lime); color: #070707; }
 
-    /* Step 3: Live Now Playing */
-    .now-card {
-      padding: 24px;
+    /* GRIDS & CARDS */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+    .naux-card {
+      text-align: left;
+      padding: 24px 26px;
       border-radius: 16px;
       border: 1px solid var(--border);
       background: var(--card);
+      color: #fff;
+      cursor: pointer;
+      transition: border-color 0.16s, background 0.16s, transform 0.12s;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      justify-content: space-between;
+      min-height: 112px;
     }
-    .now-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-    .now-art {
-      width: 104px;
-      height: 104px;
-      border-radius: 12px;
-      object-fit: cover;
-      border: 1px solid var(--border);
-      transform: scale(calc(1 + var(--beat) * 0.06));
-      transition: transform 0.08s ease-out;
+    .naux-card:hover { border-color: rgba(255,255,255,0.38); }
+    .naux-card.active {
+      border-color: var(--lime);
+      background: rgba(200, 255, 0, 0.08);
     }
-    .now-title { font-size: clamp(1.9rem, 4.5vw, 2.9rem); color: #fff; }
-    .now-artist { font-size: 1.1rem; color: var(--muted); margin-top: 4px; }
-    .now-badge {
-      display: inline-block;
-      margin-top: 8px;
+    .naux-card.big { min-height: 168px; padding: 26px; }
+    .card-title {
       font-family: 'Anton', 'Oswald', sans-serif;
-      font-size: 0.95rem;
-      letter-spacing: 0.08em;
+      font-size: clamp(1.55rem, 2.5vw, 2.2rem);
       text-transform: uppercase;
-      color: var(--lime);
+      line-height: 1;
+      letter-spacing: 0.02em;
     }
-    .prog-track {
-      height: 4px;
-      background: rgba(255,255,255,0.12);
-      border-radius: 999px;
-      overflow: hidden;
+    .naux-card.active .card-title { color: var(--lime); }
+    .card-sub {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      color: var(--muted);
     }
-    .prog-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--lime);
-      transition: width 0.25s linear;
+    .kind-group { margin-top: 24px; }
+    .kind-lbl {
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 1.05rem;
+      letter-spacing: 0.06em;
+      color: rgba(255,255,255,0.45);
+      text-transform: uppercase;
     }
-    .dj-btns { display: flex; flex-wrap: wrap; gap: 10px; }
-    .dj-btn {
-      padding: 11px 20px;
-      border-radius: 10px;
+
+    /* GUEST LIST PILLS */
+    .artist-search {
+      margin-top: 22px;
+      width: 100%;
+      max-width: 360px;
+      padding: 12px 16px;
+      border-radius: 12px;
       border: 1px solid var(--border);
-      background: rgba(255,255,255,0.04);
+      background: var(--card);
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .artist-search:focus { border-color: var(--lime); }
+    .artist-cloud {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .artist-pill {
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
       color: #fff;
       font-family: 'Anton', 'Oswald', sans-serif;
-      font-size: 1.08rem;
-      letter-spacing: 0.06em;
+      font-size: 1.02rem;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
       cursor: pointer;
     }
-    .dj-btn.lime { background: var(--lime); color: #080808; border-color: var(--lime); }
-    .dj-btn.active { border-color: var(--lime); color: var(--lime); }
+    .artist-pill.active {
+      background: var(--lime);
+      color: #070707;
+      border-color: var(--lime);
+    }
 
-    .search-row { display: flex; gap: 8px; }
-    .search-in {
-      flex: 1;
-      padding: 11px 14px;
+    /* FLOATING NEXT BUTTON */
+    .next-float {
+      position: fixed;
+      right: 36px;
+      bottom: 28px;
+      z-index: 20;
+      padding: 16px 38px;
+      border-radius: 16px;
+      border: none;
+      background: var(--lime);
+      color: #070707;
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 1.85rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 36px rgba(200, 255, 0, 0.28);
+    }
+    .next-float:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* TONIGHT'S SET (PREVIEW) */
+    .set-list { margin-top: 22px; display: flex; flex-direction: column; }
+    .set-row {
+      display: grid;
+      grid-template-columns: 38px 1fr 90px 88px 42px;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .set-idx {
+      font-size: 0.9rem;
+      color: rgba(255,255,255,0.38);
+      text-align: center;
+    }
+    .set-title {
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 1.35rem;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .set-artist { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    .energy-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 18px;
+    }
+    .energy-bars span {
+      width: 4px;
+      border-radius: 2px;
+      background: rgba(255,255,255,0.16);
+    }
+    .energy-bars span.on { background: var(--lime); }
+    .set-win { font-size: 0.88rem; color: rgba(255,255,255,0.6); text-align: right; font-variant-numeric: tabular-nums; }
+    .set-del {
+      width: 36px;
+      height: 36px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #080808;
-      color: #fff;
-      font-family: inherit;
-      font-size: 1rem;
-      outline: none;
+      background: transparent;
+      color: rgba(255,255,255,0.6);
+      cursor: pointer;
     }
-    .search-in:focus { border-color: var(--lime); }
-    .q-list { display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto; }
-    .q-item {
+    .set-del:hover { border-color: #f43f5e; color: #f43f5e; }
+    .approve-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      padding: 14px 24px 20px;
+      background: linear-gradient(to top, #070707 65%, transparent);
+    }
+    .approve-btn {
+      display: block;
+      width: 100%;
+      max-width: 912px;
+      margin: 0 auto;
+      padding: 16px;
+      border-radius: 18px;
+      border: none;
+      background: var(--lime);
+      color: #070707;
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 2.3rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    /* LIVE DUAL-DECK PLAYER */
+    #player-view {
+      position: relative;
+      z-index: 2;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 32px 26px;
+    }
+    .deck-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .vibe-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.03);
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 0.92rem;
+      letter-spacing: 0.05em;
+      color: rgba(255,255,255,0.75);
+      cursor: pointer;
+    }
+    .vibe-chip span { color: var(--lime); }
+    .timer-pill {
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--lime);
+      background: rgba(200, 255, 0, 0.08);
+      color: var(--lime);
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+    .deck-stage {
+      position: relative;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.6fr 0.9fr;
+      align-items: center;
+      gap: 40px;
+      padding: 20px 0;
+      cursor: pointer;
+    }
+    .deck-lbl {
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 1.35rem;
+      color: rgba(255,255,255,0.45);
+      letter-spacing: 0.04em;
+    }
+    .deck-lbl.live .dot { color: var(--lime); }
+    .deck-title {
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: clamp(3.2rem, 8.5vw, 7.2rem);
+      color: #fff;
+      line-height: 0.94;
+      margin-top: 6px;
+      word-break: break-word;
+    }
+    .deck-stage.paused .deck-title,
+    .deck-stage.paused .deck-artist,
+    .deck-stage.paused .deck-next { opacity: 0.35; }
+    .deck-artist {
+      font-size: clamp(1.1rem, 2vw, 1.7rem);
+      color: rgba(255,255,255,0.55);
+      margin-top: 8px;
+      font-weight: 500;
+    }
+    .wave-wrap {
+      position: relative;
+      margin-top: 34px;
+      padding-top: 26px;
+      max-width: 640px;
+      cursor: pointer;
+    }
+    .wave-markers {
+      position: relative;
+      height: 22px;
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 1rem;
+      color: var(--lime);
+      letter-spacing: 0.04em;
+    }
+    .wave-marker {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    .wave-bars {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 70px;
+    }
+    .wave-bar {
+      flex: 1;
+      background: rgba(255,255,255,0.22);
+      border-radius: 3px;
+      transition: background 0.12s;
+    }
+    .wave-bar.played { background: var(--lime); }
+    .wave-bar.in-hook { background: rgba(255,255,255,0.42); }
+    .wave-bar.in-hook.played { background: var(--lime); }
+    .deck-next { text-align: left; }
+    .deck-next-title {
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: clamp(2rem, 4vw, 3.6rem);
+      color: rgba(255,255,255,0.38);
+      line-height: 0.96;
+      margin-top: 6px;
+    }
+    .deck-next-artist { font-size: 1.05rem; color: rgba(255,255,255,0.3); margin-top: 6px; }
+
+    /* PAUSED STAMP */
+    .paused-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .paused-stamp {
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: clamp(5rem, 13vw, 11rem);
+      color: rgba(200, 255, 0, 0.12);
+      -webkit-text-stroke: 3px var(--lime);
+      transform: rotate(-6deg);
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 40px rgba(200, 255, 0, 0.25);
+    }
+    .paused-hint {
+      margin-top: 10px;
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 1.25rem;
+      letter-spacing: 0.05em;
+      color: rgba(255,255,255,0.65);
+    }
+
+    /* PLAYER FOOTER */
+    .agent-strip {
+      border-top: 1px solid rgba(255,255,255,0.12);
+      padding: 14px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .agent-msg {
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 1.2rem;
+      letter-spacing: 0.04em;
+      color: rgba(255,255,255,0.78);
+    }
+    .agent-msg b { color: var(--lime); font-weight: 400; margin-right: 10px; }
+    .strip-btns { display: flex; gap: 10px; }
+    .strip-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: rgba(255,255,255,0.68);
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 0.88rem;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+    .strip-btn.lime { border-color: var(--lime); color: var(--lime); }
+    .deck-controls { display: flex; gap: 14px; }
+    .deck-cta {
+      flex: 1;
+      padding: 15px 20px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: #fff;
+      font-family: 'Anton', 'Oswald', sans-serif;
+      font-size: 1.9rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .deck-cta.lime { background: var(--lime); color: #070707; border-color: var(--lime); }
+
+    /* MODAL */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.82);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      background: #101010;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+    }
+    .modal-results { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+    .modal-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 12px 14px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: rgba(255,255,255,0.02);
+      background: #070707;
     }
-    .q-item.cur { border-color: var(--lime); background: rgba(204, 255, 0, 0.06); }
-    .mini-act {
-      padding: 5px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--lime);
-      font-family: 'Anton', 'Oswald', sans-serif;
-      font-size: 0.82rem;
-      letter-spacing: 0.06em;
-      cursor: pointer;
-    }
-    .mini-act.del { color: #f43f5e; border-color: rgba(244, 63, 94, 0.4); }
 
-    @media (max-width: 680px) {
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    @media (max-width: 780px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .deck-stage { grid-template-columns: 1fr; gap: 20px; }
+      .set-row { grid-template-columns: 28px 1fr 68px 36px; }
+      .energy-bars { display: none; }
     }
   </style>
 </head>
@@ -324,7 +640,7 @@
   <div class="lime-glow"></div>
   <div id="yt-party-fb" tabindex="-1" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;pointer-events:none;"></div>
 
-  <!-- STEP 1: NAUX SPLASH -->
+  <!-- SPLASH -->
   <section id="splash-view">
     <div class="font-display splash-logo">NAUX</div>
     <div class="font-display splash-tag">THE AUX, HANDLED.</div>
@@ -335,137 +651,220 @@
     </p>
   </section>
 
-  <!-- HEADER (Steps 2, 3, Songs) -->
+  <!-- SHARED TOPBAR FOR FUNNEL / PREVIEW / SONGS -->
   <header class="topbar hidden" id="main-topbar">
-    <a class="font-display brand-link" href="#room" id="hdr-home-btn">NAUX // SCEMPYY</a>
-    <div class="top-actions">
-      <button class="ghost-btn" id="hdr-songs-btn">SONG LISTS</button>
-      <a class="ghost-btn" href="/music/">MUSIC STUDIO</a>
-      <a class="ghost-btn" href="/">HUB</a>
+    <a class="font-display brand-link" id="hdr-home-btn">NAUX</a>
+    <div class="top-right">
+      <button class="text-nav-btn" id="hdr-songs-btn">SONG LISTS</button>
+      <a class="text-nav-btn" href="/music/">STUDIO</a>
+      <span class="step-counter" id="hdr-step">1 / 5</span>
+      <button class="circle-x" id="hdr-reset-btn" title="Reset">✕</button>
     </div>
   </header>
 
-  <!-- STEP 2: ROOM BUILDER -->
-  <main class="wrap hidden" id="room-view">
-    <div>
-      <h1 class="font-display sec-h">WHAT ARE WE PLAYING?</h1>
-      <p class="sec-p">Pick every language the room wants. Every song starts at the drop.</p>
-    </div>
-
-    <div>
-      <div class="lbl">1. Languages</div>
-      <div class="lang-pills" id="lang-pills">
-        <button class="lang-pill active" data-lang="hindi">HINDI</button>
-        <button class="lang-pill active" data-lang="punjabi">PUNJABI</button>
-        <button class="lang-pill" data-lang="dhh">DESI HIP-HOP</button>
-        <button class="lang-pill" data-lang="chill">CHILL / LOFI</button>
+  <!-- 5-STEP FUNNEL -->
+  <main class="funnel-wrap hidden" id="funnel-view">
+    <!-- STEP 1: LANGUAGES -->
+    <section id="step-1">
+      <h1 class="font-display step-h">WHAT ARE WE PLAYING?</h1>
+      <div class="step-sub-row">
+        <p class="step-sub">Pick every language the room wants.</p>
+        <button class="shaadi-pill" id="shaadi-btn">🌼 HAVING A SHAADI? →</button>
       </div>
-    </div>
+      <div class="grid-2" id="lang-grid"></div>
+      <button class="next-float" id="step1-next">NEXT →</button>
+    </section>
 
-    <div>
-      <div class="lbl">2. What's the room?</div>
-      <div class="grid-3" id="room-cards">
-        <button class="opt-card active" data-room="sangeet">
-          <div class="opt-title">SANGEET</div>
-          <div class="opt-sub">Dhol, ghodi, nonstop bangers.</div>
+    <!-- STEP 2: WHAT KIND? -->
+    <section id="step-2" class="hidden">
+      <button class="back-link" data-back="1">← BACK</button>
+      <h1 class="font-display step-h">WHAT KIND?</h1>
+      <p class="step-sub" style="margin-top:10px;">Optional. Skip a language to take anything in it.</p>
+      <div id="kind-groups"></div>
+      <button class="next-float" id="step2-next">NEXT →</button>
+    </section>
+
+    <!-- STEP 3: GUEST LIST -->
+    <section id="step-3" class="hidden">
+      <button class="back-link" data-back="2">← BACK</button>
+      <h1 class="font-display step-h">WHO'S ON THE GUEST LIST?</h1>
+      <div class="step-sub-row">
+        <p class="step-sub">Optional. Pick the artists you love: most of the set will be theirs.</p>
+        <button class="lime-outline-pill" id="skip-artists-btn">SKIP · SURPRISE ME →</button>
+      </div>
+      <input class="artist-search" id="artist-search" type="text" placeholder="Find any artist" />
+      <div class="artist-cloud" id="artist-cloud"></div>
+      <button class="next-float" id="step3-next">NEXT →</button>
+    </section>
+
+    <!-- STEP 4: WHERE IN THE NIGHT -->
+    <section id="step-4" class="hidden">
+      <button class="back-link" data-back="3">← BACK</button>
+      <h1 class="font-display step-h">WHERE IN THE NIGHT ARE WE?</h1>
+      <div class="grid-2" id="energy-grid">
+        <button class="naux-card big" data-energy="bangers">
+          <div class="card-title">ONLY BANGERS</div>
+          <div class="card-sub">High energy only, no slow songs</div>
         </button>
-        <button class="opt-card" data-room="house">
-          <div class="opt-title">HOUSE PARTY</div>
-          <div class="opt-sub">Dressed up. Punjabi and Hindi.</div>
+        <button class="naux-card big" data-energy="warmup">
+          <div class="card-title">WARMING UP</div>
+          <div class="card-sub">People arriving, building slowly</div>
         </button>
-        <button class="opt-card" data-room="after">
-          <div class="opt-title">AFTER-PARTY</div>
-          <div class="opt-sub">2 AM. Room 204. Still going.</div>
+        <button class="naux-card big active" data-energy="peak">
+          <div class="card-title">PEAK</div>
+          <div class="card-sub">Full room, dancefloor energy</div>
+        </button>
+        <button class="naux-card big" data-energy="winding">
+          <div class="card-title">WINDING DOWN</div>
+          <div class="card-sub">Late, easing off</div>
         </button>
       </div>
-    </div>
+    </section>
 
-    <div>
-      <div class="lbl">3. Energy</div>
-      <div class="grid-3" id="energy-cards">
-        <button class="opt-card" data-energy="warmup">
-          <div class="opt-title">WARMING UP</div>
-          <div class="opt-sub">Sangeet, birthdays, office parties</div>
+    <!-- STEP 5: HOW MANY PEOPLE -->
+    <section id="step-5" class="hidden">
+      <button class="back-link" data-back="4">← BACK</button>
+      <h1 class="font-display step-h">HOW MANY PEOPLE?</h1>
+      <div class="grid-3" id="crowd-grid">
+        <button class="naux-card big" data-crowd="4-6">
+          <div class="card-title">4-6</div>
+          <div class="card-sub">Music you can talk over</div>
         </button>
-        <button class="opt-card active" data-energy="peak">
-          <div class="opt-title">PEAK</div>
-          <div class="opt-sub">Full room, dancefloor energy</div>
+        <button class="naux-card big" data-crowd="10-20">
+          <div class="card-title">10-20</div>
+          <div class="card-sub">A proper party</div>
         </button>
-        <button class="opt-card" data-energy="bangers">
-          <div class="opt-title">ONLY BANGERS</div>
-          <div class="opt-sub">High energy only, no slow songs</div>
+        <button class="naux-card big active" data-crowd="20+">
+          <div class="card-title">20+</div>
+          <div class="card-sub">A dancefloor</div>
         </button>
       </div>
-    </div>
-
-    <button class="lime-cta" id="build-set-btn">PLUG IN. PICK THE VIBE. PARTY.</button>
+    </section>
   </main>
 
-  <!-- STEP 3: LIVE NOW PLAYING DJ CONSOLE -->
-  <main class="wrap hidden" id="player-view">
-    <div class="now-card">
-      <div class="now-row">
-        <img id="now-art" class="now-art" src="/assets/favicon.jpg" alt="" />
-        <div style="flex:1;min-width:220px;">
-          <div id="now-title" class="font-display now-title">LOADING SET...</div>
-          <div id="now-artist" class="now-artist">—</div>
-          <div id="now-status" class="now-badge">DROPPING AT THE HOOK</div>
+  <!-- TONIGHT'S SET (PREVIEW) -->
+  <main class="funnel-wrap hidden" id="preview-view">
+    <h1 class="font-display step-h">TONIGHT'S SET</h1>
+    <div class="step-sub-row">
+      <p class="step-sub">The first 30 songs · more keep coming all night, same vibe</p>
+      <button class="lime-outline-pill" id="request-song-btn">Missing a song? Request it</button>
+    </div>
+    <div class="set-list" id="preview-list"></div>
+    <div class="approve-dock">
+      <button class="approve-btn" id="approve-play-btn">APPROVE &amp; PLAY</button>
+    </div>
+  </main>
+
+  <!-- LIVE DUAL-DECK PLAYER -->
+  <section class="hidden" id="player-view">
+    <div class="deck-topbar">
+      <a class="font-display brand-link" id="plr-home-btn">NAUX</a>
+      <button class="vibe-chip" id="vibe-change-btn">
+        <b id="vibe-summary" style="font-weight:400;">PUNJABI · PARTY · PEAK · 20+</b>
+        <span>CHANGE</span>
+      </button>
+      <div class="top-right">
+        <div class="timer-pill" id="deck-timer">▶ 0:00 / 3:00</div>
+        <button class="circle-x" id="plr-back-set-btn" title="Back to Tonight's Set">✕</button>
+      </div>
+    </div>
+
+    <div class="deck-stage" id="deck-stage">
+      <div>
+        <div class="deck-lbl live"><span id="active-deck-name">DECK A</span> <span class="dot">●</span> LIVE</div>
+        <div class="deck-title" id="live-title">READY</div>
+        <div class="deck-artist" id="live-artist">Press play to drop into the hook</div>
+        <div class="wave-wrap" id="wave-wrap">
+          <div class="wave-markers">
+            <span class="wave-marker" id="in-marker" style="left:22%;">IN 0:32</span>
+            <span class="wave-marker" id="out-marker" style="left:64%;">OUT 1:17</span>
+          </div>
+          <div class="wave-bars" id="wave-bars"></div>
         </div>
       </div>
 
-      <div class="prog-track"><div id="prog-fill" class="prog-fill"></div></div>
+      <div class="deck-next">
+        <div class="deck-lbl"><span id="cue-deck-name">DECK B</span> ○ CUEING</div>
+        <div class="deck-next-title" id="next-title">—</div>
+        <div class="deck-next-artist" id="next-artist">—</div>
+      </div>
 
-      <div class="dj-btns">
-        <button class="dj-btn lime" id="play-pause-btn">PAUSE</button>
-        <button class="dj-btn" id="skip-btn">SKIP</button>
-        <button class="dj-btn" id="play-full-btn">PLAY FULL</button>
-        <button class="dj-btn" id="new-set-btn">NEW SET</button>
-        <button class="dj-btn" id="retune-btn">CHANGE THE VIBE</button>
+      <div class="paused-overlay hidden" id="paused-overlay">
+        <div class="paused-stamp">PAUSED</div>
+        <div class="paused-hint" id="paused-hint">AT 0:00 · SPACE OR TAP TO RESUME</div>
       </div>
     </div>
 
-    <div class="now-card">
-      <div class="lbl" style="margin:0;">CHOOSE THE NEXT SONG</div>
-      <form class="search-row" id="song-search-form">
-        <input class="search-in" id="song-search-in" type="text" placeholder="Search a song or artist..." />
-        <button class="dj-btn lime" type="submit" style="padding:10px 18px;">SEARCH</button>
-      </form>
-      <div class="q-list" id="search-results" style="display:none;"></div>
-    </div>
-
-    <div class="now-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div class="lbl" style="margin:0;">UP NEXT IN THIS SET</div>
-        <span id="set-count" style="font-size:0.85rem;color:var(--lime);font-weight:700;">0 SONGS</span>
-      </div>
-      <div class="q-list" id="queue-list"></div>
-    </div>
-  </main>
-
-  <!-- SONG LISTS VIEW (/songs parity) -->
-  <main class="wrap hidden" id="songs-view">
     <div>
-      <h1 class="font-display sec-h">PARTY SONG LISTS</h1>
-      <p class="sec-p">The songs in your library, by language and mood. Every song starts at its best part. Pick a list and play it as a set.</p>
+      <div class="agent-strip">
+        <div class="agent-msg"><b>AGENT</b> <span id="agent-status">DROPPING STRAIGHT INTO THE HOOK</span></div>
+        <div class="strip-btns">
+          <button class="strip-btn" id="remove-next-btn">✕ REMOVE NEXT</button>
+          <button class="strip-btn lime" id="play-next-btn">▶ PLAY NEXT</button>
+        </div>
+      </div>
+      <div class="deck-controls" style="margin-top:14px;">
+        <button class="deck-cta lime hidden" id="resume-cta">▶ RESUME</button>
+        <button class="deck-cta lime" id="skip-cta">SKIP</button>
+        <button class="deck-cta" id="play-full-cta">PLAY FULL</button>
+      </div>
     </div>
+  </section>
+
+  <!-- SONG LISTS -->
+  <main class="funnel-wrap hidden" id="songs-view">
+    <h1 class="font-display step-h">PARTY SONG LISTS</h1>
+    <p class="step-sub" style="margin-top:10px;">Tap any list to build a set and drop straight into the hook.</p>
     <div class="grid-2" id="song-lists-grid"></div>
   </main>
 
+  <!-- REQUEST / PLAY NEXT MODAL -->
+  <div class="modal-bg hidden" id="search-modal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div class="font-display" style="font-size:1.7rem;color:var(--lime);" id="modal-title">PLAY NEXT</div>
+        <button class="circle-x" id="modal-close-btn">✕</button>
+      </div>
+      <form id="song-search-form" style="display:flex;gap:10px;">
+        <input class="artist-search" id="song-search-in" style="margin-top:0;max-width:none;flex:1;" type="text" placeholder="Search a song or artist..." />
+        <button class="lime-outline-pill" type="submit">SEARCH</button>
+      </form>
+      <div class="modal-results" id="search-results"></div>
+    </div>
+  </div>
+
   <script>
     const API_BASE = 'https://scempyy-cloud-backend.onrender.com';
-    const decks = [new Audio(), new Audio()];
-    decks.forEach((d) => { d.crossOrigin = 'anonymous'; d.preload = 'auto'; });
-    let activeDeck = 0;
+    const SPLASH_LINES = [
+      'No more “bhai, ek gaana laga de”.',
+      'Every song starts at the drop.',
+      'Plug in. Pick the vibe. Party.',
+      'No boring intros. No dead air.',
+      "Your party's DJ just walked in.",
+      'From sangeet to after-party, sorted.'
+    ];
+    document.getElementById('splash-line').textContent = SPLASH_LINES[Math.floor(Math.random() * SPLASH_LINES.length)];
+
     let pool = [];
     let setQueue = [];
-    let curIdx = -1;
+    let curIdx = 0;
+    let activeDeck = 'A';
+    const decks = { A: new Audio(), B: new Audio() };
+    decks.A.crossOrigin = 'anonymous';
+    decks.B.crossOrigin = 'anonymous';
+
     let isPlaying = false;
     let playFullThisTrack = false;
-    let selectedLangs = new Set(['hindi', 'punjabi']);
-    let selectedRoom = 'sangeet';
+    let currentStep = 1;
+    let selectedLangs = new Set(['punjabi']);
+    let selectedKinds = new Set(['party']);
+    let selectedArtists = new Set();
     let selectedEnergy = 'peak';
-    let timerId = null;
+    let selectedCrowd = '20+';
+    let modalMode = 'next';
+    let splashDone = false;
     let beatPhase = 0;
+    let timerId = null;
 
     let ytFb = null, ytReady = false, useYT = false;
     window.onYouTubeIframeAPIReady = () => {
@@ -485,187 +884,388 @@
 
     const splashView = document.getElementById('splash-view');
     const mainTopbar = document.getElementById('main-topbar');
-    const roomView = document.getElementById('room-view');
+    const funnelView = document.getElementById('funnel-view');
+    const previewView = document.getElementById('preview-view');
     const playerView = document.getElementById('player-view');
     const songsView = document.getElementById('songs-view');
 
-    const SPLASH_LINES = [
-      'No more “bhai, ek gaana laga de”.',
-      'Every song starts at the drop.',
-      'Plug in. Pick the vibe. Party.',
-      'No boring intros. No dead air.',
-      "Your party's DJ just walked in.",
-      'From sangeet to after-party, sorted.'
-    ];
-    document.getElementById('splash-line').textContent = SPLASH_LINES[Math.floor(Math.random() * SPLASH_LINES.length)];
-    let splashDone = false;
-
-    function showView(v) {
+    function showScreen(name) {
       splashDone = true;
       splashView.classList.add('hidden');
-      mainTopbar.classList.remove('hidden');
-      roomView.classList.toggle('hidden', v !== 'room');
-      playerView.classList.toggle('hidden', v !== 'player');
-      songsView.classList.toggle('hidden', v !== 'songs');
+      mainTopbar.classList.toggle('hidden', name === 'player');
+      funnelView.classList.toggle('hidden', name !== 'funnel');
+      previewView.classList.toggle('hidden', name !== 'preview');
+      playerView.classList.toggle('hidden', name !== 'player');
+      songsView.classList.toggle('hidden', name !== 'songs');
+      document.getElementById('hdr-step').textContent = name === 'funnel' ? `${currentStep} / 5` : name === 'preview' ? '← CHANGE ANSWERS' : 'LISTS';
     }
 
-    setTimeout(() => { if (!splashDone) showView('room'); }, 2400);
-    document.getElementById('splash-songs-link').onclick = (e) => { e.preventDefault(); e.stopPropagation(); showView('songs'); };
-    splashView.onclick = () => showView('room');
-    document.getElementById('hdr-home-btn').onclick = (e) => { e.preventDefault(); showView('room'); };
-    document.getElementById('hdr-songs-btn').onclick = () => showView('songs');
-    document.getElementById('new-set-btn').onclick = () => showView('room');
-    document.getElementById('retune-btn').onclick = () => showView('room');
+    function goStep(n) {
+      currentStep = n;
+      for (let i = 1; i <= 5; i++) document.getElementById(`step-${i}`).classList.toggle('hidden', i !== n);
+      if (n === 2) renderKinds();
+      if (n === 3) renderArtists();
+      showScreen('funnel');
+    }
 
-    document.querySelectorAll('#lang-pills .lang-pill').forEach((b) => {
+    setTimeout(() => { if (!splashDone) goStep(1); }, 2200);
+    splashView.onclick = () => goStep(1);
+    document.getElementById('splash-songs-link').onclick = (e) => { e.preventDefault(); e.stopPropagation(); showScreen('songs'); };
+    document.getElementById('hdr-home-btn').onclick = () => goStep(1);
+    document.getElementById('hdr-songs-btn').onclick = () => showScreen('songs');
+    document.getElementById('hdr-reset-btn').onclick = () => { if (currentStep > 1 || !previewView.classList.contains('hidden')) goStep(1); else showScreen('songs'); };
+    document.getElementById('hdr-step').onclick = () => { if (!previewView.classList.contains('hidden')) goStep(5); };
+    document.getElementById('plr-home-btn').onclick = () => goStep(1);
+    document.getElementById('vibe-change-btn').onclick = () => goStep(1);
+    document.getElementById('plr-back-set-btn').onclick = () => showScreen('preview');
+    document.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => goStep(Number(b.dataset.back)); });
+
+    const LANG_DEFS = [
+      { id: 'hindi', label: 'HINDI' },
+      { id: 'punjabi', label: 'PUNJABI' },
+      { id: 'dhh', label: 'DESI HIP-HOP' },
+      { id: 'chill', label: 'CHILL / LOFI' },
+      { id: 'english', label: 'ENGLISH / POP' },
+      { id: 'all', label: 'ALL PARTY MIX' }
+    ];
+
+    function trackLangMatch(t, langs) {
+      if (langs.has('all')) return true;
+      const s = `${t.title} ${t.artist} ${t.album || ''} ${t.mood || ''}`.toLowerCase();
+      const isP = /punjabi|sidhu|karan aujla|diljit|ap dhillon|shubh|parmish|gurlez|jass|ammy|guru randhawa|babbu|bohemia|jazzy|sukhbir/.test(s);
+      const isD = /raftaar|krsna|kr\$na|divine|seedhe|emiway|mc stan|badshah|honey singh|ikka|raga|king|karma/.test(s);
+      const isC = /lofi|chill|emotional|sad|maa|arijit|atif|jubin|darshan|b praak|ankit/.test(s);
+      const isE = /english|drake|weeknd|travis|post malone|dua|ed sheeran|bieber/.test(s);
+      if (langs.has('punjabi') && isP) return true;
+      if (langs.has('dhh') && isD) return true;
+      if (langs.has('chill') && isC) return true;
+      if (langs.has('english') && isE) return true;
+      if (langs.has('hindi') && !isP && !isE) return true;
+      return false;
+    }
+
+    function renderLangGrid() {
+      const g = document.getElementById('lang-grid');
+      g.innerHTML = '';
+      LANG_DEFS.forEach((ld) => {
+        const cnt = pool.filter((t) => trackLangMatch(t, new Set([ld.id]))).length;
+        const btn = document.createElement('button');
+        btn.className = `naux-card ${selectedLangs.has(ld.id) ? 'active' : ''}`;
+        btn.innerHTML = `<div class="card-title">${ld.label}</div><div class="card-sub">${cnt} songs ready</div>`;
+        btn.onclick = () => {
+          if (selectedLangs.has(ld.id) && selectedLangs.size > 1) selectedLangs.delete(ld.id);
+          else selectedLangs.add(ld.id);
+          renderLangGrid();
+        };
+        g.appendChild(btn);
+      });
+    }
+
+    document.getElementById('step1-next').onclick = () => goStep(2);
+    document.getElementById('shaadi-btn').onclick = () => {
+      selectedLangs = new Set(['hindi', 'punjabi']);
+      selectedKinds = new Set(['wedding', 'party']);
+      selectedEnergy = 'peak';
+      selectedCrowd = '20+';
+      buildPreviewSet();
+    };
+
+    function renderKinds() {
+      const box = document.getElementById('kind-groups');
+      box.innerHTML = '';
+      const kinds = [
+        { id: 'party', label: 'PARTY' },
+        { id: 'wedding', label: 'WEDDING' },
+        { id: 'sad', label: 'SAD' },
+        { id: 'gym', label: 'GYM / WORKOUT' }
+      ];
+      [...selectedLangs].slice(0, 3).forEach((lg) => {
+        const grp = document.createElement('div');
+        grp.className = 'kind-group';
+        grp.innerHTML = `<div class="kind-lbl">${lg}</div><div class="grid-4"></div>`;
+        const grid = grp.querySelector('.grid-4');
+        const langCount = Math.max(12, pool.filter((t) => trackLangMatch(t, new Set([lg]))).length);
+        kinds.forEach((k, idx) => {
+          const btn = document.createElement('button');
+          btn.className = `naux-card ${selectedKinds.has(k.id) ? 'active' : ''}`;
+          const est = Math.max(8, Math.round(langCount * [0.65, 0.35, 0.2, 0.4][idx]));
+          btn.innerHTML = `<div class="card-title">${k.label}</div><div class="card-sub">${est} ready</div>`;
+          btn.onclick = () => {
+            if (selectedKinds.has(k.id)) selectedKinds.delete(k.id); else selectedKinds.add(k.id);
+            renderKinds();
+          };
+          grid.appendChild(btn);
+        });
+        box.appendChild(grp);
+      });
+    }
+    document.getElementById('step2-next').onclick = () => goStep(3);
+
+    function renderArtists() {
+      const q = document.getElementById('artist-search').value.trim().toLowerCase();
+      const counts = {};
+      pool.filter((t) => trackLangMatch(t, selectedLangs)).forEach((t) => {
+        const a = (t.artist || '').split(',')[0].trim();
+        if (a && a.length > 2) counts[a] = (counts[a] || 0) + 1;
+      });
+      const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([a]) => a).filter((a) => !q || a.toLowerCase().includes(q)).slice(0, 32);
+      const cloud = document.getElementById('artist-cloud');
+      cloud.innerHTML = '';
+      top.forEach((a) => {
+        const pill = document.createElement('button');
+        pill.className = `artist-pill ${selectedArtists.has(a) ? 'active' : ''}`;
+        pill.textContent = a;
+        pill.onclick = () => {
+          if (selectedArtists.has(a)) selectedArtists.delete(a); else selectedArtists.add(a);
+          renderArtists();
+        };
+        cloud.appendChild(pill);
+      });
+    }
+    document.getElementById('artist-search').oninput = renderArtists;
+    document.getElementById('skip-artists-btn').onclick = () => { selectedArtists.clear(); goStep(4); };
+    document.getElementById('step3-next').onclick = () => goStep(4);
+
+    document.querySelectorAll('#energy-grid .naux-card').forEach((b) => {
       b.onclick = () => {
-        const l = b.dataset.lang;
-        if (selectedLangs.has(l) && selectedLangs.size > 1) { selectedLangs.delete(l); b.classList.remove('active'); }
-        else { selectedLangs.add(l); b.classList.add('active'); }
-      };
-    });
-    document.querySelectorAll('#room-cards .opt-card').forEach((b) => {
-      b.onclick = () => {
-        document.querySelectorAll('#room-cards .opt-card').forEach((x) => x.classList.remove('active'));
-        b.classList.add('active');
-        selectedRoom = b.dataset.room;
-      };
-    });
-    document.querySelectorAll('#energy-cards .opt-card').forEach((b) => {
-      b.onclick = () => {
-        document.querySelectorAll('#energy-cards .opt-card').forEach((x) => x.classList.remove('active'));
+        document.querySelectorAll('#energy-grid .naux-card').forEach((x) => x.classList.remove('active'));
         b.classList.add('active');
         selectedEnergy = b.dataset.energy;
+        goStep(5);
+      };
+    });
+    document.querySelectorAll('#crowd-grid .naux-card').forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll('#crowd-grid .naux-card').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        selectedCrowd = b.dataset.crowd;
+        buildPreviewSet();
       };
     });
 
     const ENERGY_CFG = {
       warmup: { start: 20, win: 65 },
       peak: { start: 32, win: 45 },
-      bangers: { start: 42, win: 30 },
+      bangers: { start: 40, win: 30 },
+      winding: { start: 18, win: 75 }
     };
 
-    function filterTracks(langs) {
-      const matched = pool.filter((t) => {
-        const hay = `${t.title} ${t.artist} ${(t.vibes || []).join(' ')}`.toLowerCase();
-        if (langs.has('punjabi') && (hay.includes('punjab') || hay.includes('karan') || hay.includes('diljit') || hay.includes('sidhu') || hay.includes('shubh'))) return true;
-        if (langs.has('dhh') && (hay.includes('seedhe') || hay.includes('kr$na') || hay.includes('raftaar') || hay.includes('divine') || hay.includes('dhh') || hay.includes('rap'))) return true;
-        if (langs.has('chill') && (hay.includes('lofi') || hay.includes('chill') || hay.includes('sad') || hay.includes('maa'))) return true;
-        if (langs.has('hindi') && (hay.includes('hindi') || hay.includes('arijit') || hay.includes('bollywood') || hay.includes('pritam') || hay.includes('atif') || hay.includes('love') || hay.includes('romantic'))) return true;
-        return false;
-      });
-      return matched.length >= 6 ? matched : [...pool];
+    function fmtSec(s) {
+      const sec = Math.max(0, Math.floor(s || 0));
+      return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
     }
 
-    function renderQueue() {
-      const el = document.getElementById('queue-list');
-      document.getElementById('set-count').textContent = `${setQueue.length} SONGS`;
-      el.innerHTML = '';
+    function buildPreviewSet() {
+      let list = pool.filter((t) => trackLangMatch(t, selectedLangs));
+      if (!list.length) list = [...pool];
+      if (selectedArtists.size) {
+        const fav = list.filter((t) => [...selectedArtists].some((a) => (t.artist || '').toLowerCase().includes(a.toLowerCase())));
+        const rest = list.filter((t) => !fav.includes(t)).sort(() => Math.random() - 0.5);
+        list = [...fav.sort(() => Math.random() - 0.5), ...rest];
+      } else {
+        list = [...list].sort(() => Math.random() - 0.5);
+      }
+      setQueue = list.slice(0, 30);
+      renderPreviewList();
+      showScreen('preview');
+    }
+
+    function renderPreviewList() {
+      const cfg = ENERGY_CFG[selectedEnergy] || ENERGY_CFG.peak;
+      const box = document.getElementById('preview-list');
+      box.innerHTML = '';
       setQueue.forEach((t, i) => {
+        const lvl = selectedEnergy === 'bangers' ? 9 : selectedEnergy === 'peak' ? 8 : selectedEnergy === 'warmup' ? 5 : 4;
+        const bars = Array.from({ length: 10 }, (_, bi) => `<span class="${bi < lvl ? 'on' : ''}" style="height:${6 + bi * 1.2}px;"></span>`).join('');
         const row = document.createElement('div');
-        row.className = 'q-item' + (i === curIdx ? ' cur' : '');
-        row.innerHTML = `<div style="min-width:0;flex:1;"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.title}</div><div style="font-size:0.82rem;color:var(--muted);">${t.artist}</div></div><div style="display:flex;gap:6px;">${i === curIdx + 1 ? '<button class="mini-act del">REMOVE NEXT</button>' : ''}<button class="mini-act go">${i === curIdx ? 'PLAYING' : 'PLAY'}</button></div>`;
-        row.querySelector('.go').onclick = () => playAt(i);
-        const del = row.querySelector('.del');
-        if (del) del.onclick = (e) => { e.stopPropagation(); setQueue.splice(i, 1); renderQueue(); };
-        el.appendChild(row);
+        row.className = 'set-row';
+        row.innerHTML = `
+          <div class="set-idx">${i + 1}</div>
+          <div style="min-width:0;"><div class="set-title">${t.title}</div><div class="set-artist">${t.artist}</div></div>
+          <div class="energy-bars">${bars}</div>
+          <div class="set-win">${fmtSec(cfg.start)}-${fmtSec(cfg.start + cfg.win)}</div>
+          <button class="set-del" title="Remove">✕</button>
+        `;
+        row.querySelector('.set-del').onclick = () => {
+          setQueue.splice(i, 1);
+          renderPreviewList();
+        };
+        box.appendChild(row);
       });
+    }
+
+    document.getElementById('approve-play-btn').onclick = () => {
+      if (!setQueue.length) return;
+      showScreen('player');
+      playAt(0);
+    };
+
+    function buildWaveBars() {
+      const wb = document.getElementById('wave-bars');
+      wb.innerHTML = '';
+      for (let i = 0; i < 52; i++) {
+        const b = document.createElement('div');
+        b.className = 'wave-bar';
+        const h = 18 + Math.abs(Math.sin(i * 0.45) * 34 + Math.cos(i * 0.9) * 16);
+        b.style.height = `${Math.round(h)}px`;
+        wb.appendChild(b);
+      }
+    }
+    buildWaveBars();
+
+    function updateDeckUI(track, cfg) {
+      document.getElementById('vibe-summary').textContent = `${[...selectedLangs].join('/').toUpperCase()} · ${selectedEnergy.toUpperCase()} · ${selectedCrowd}`;
+      document.getElementById('active-deck-name').textContent = `DECK ${activeDeck}`;
+      document.getElementById('cue-deck-name').textContent = `DECK ${activeDeck === 'A' ? 'B' : 'A'}`;
+      document.getElementById('live-title').textContent = track.title;
+      document.getElementById('live-artist').textContent = track.artist;
+      const nxt = setQueue[curIdx + 1];
+      document.getElementById('next-title').textContent = nxt ? nxt.title : 'END OF SET';
+      document.getElementById('next-artist').textContent = nxt ? nxt.artist : 'Add more songs';
+      document.getElementById('in-marker').textContent = `IN ${fmtSec(cfg.start)}`;
+      document.getElementById('out-marker').textContent = `OUT ${fmtSec(cfg.start + cfg.win)}`;
+      document.getElementById('agent-status').textContent = playFullThisTrack
+        ? 'PLAYING FULL TRACK THROUGH TO THE END'
+        : `DROPPING AT ${fmtSec(cfg.start)} · MIX IN ${cfg.win}S`;
+    }
+
+    function setPausedUI(paused, posSec) {
+      document.getElementById('deck-stage').classList.toggle('paused', paused);
+      document.getElementById('paused-overlay').classList.toggle('hidden', !paused);
+      document.getElementById('paused-hint').textContent = `AT ${fmtSec(posSec)} · SPACE OR TAP TO RESUME`;
+      document.getElementById('resume-cta').classList.toggle('hidden', !paused);
+      document.getElementById('skip-cta').classList.toggle('hidden', paused);
+      document.getElementById('play-full-cta').classList.toggle('hidden', paused);
+      if (paused) document.getElementById('agent-status').textContent = `PAUSED AT ${fmtSec(posSec)}. RESUME PICKS UP EXACTLY HERE`;
     }
 
     function playAt(idx) {
       if (!setQueue.length) return;
       curIdx = ((idx % setQueue.length) + setQueue.length) % setQueue.length;
-      const t = setQueue[curIdx];
       playFullThisTrack = false;
-      const pfBtn = document.getElementById('play-full-btn');
-      pfBtn.textContent = 'PLAY FULL';
-      pfBtn.classList.remove('active');
+      document.getElementById('play-full-cta').textContent = 'PLAY FULL';
+      document.getElementById('play-full-cta').classList.remove('lime');
 
+      const track = setQueue[curIdx];
       const cfg = ENERGY_CFG[selectedEnergy] || ENERGY_CFG.peak;
-      document.getElementById('now-title').textContent = t.title;
-      document.getElementById('now-artist').textContent = t.artist;
-      document.getElementById('now-art').src = t.thumb || `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg`;
-      document.getElementById('now-status').textContent = `DROPPING AT ${cfg.start}s • MIX IN ${cfg.win}s`;
-      isPlaying = true;
-      document.getElementById('play-pause-btn').textContent = 'PAUSE';
-      try { localStorage.setItem('scempyy_now_playing', JSON.stringify({ title: t.title, artist: t.artist, playing: true, ts: Date.now() })); } catch (_) {}
-      renderQueue();
+      const prevDeck = decks[activeDeck];
+      activeDeck = activeDeck === 'A' ? 'B' : 'A';
+      const nextDeck = decks[activeDeck];
 
-      const up = [1, 2, 3].map((k) => setQueue[(curIdx + k) % setQueue.length]?.yt).filter(Boolean);
-      if (up.length) fetch(`${API_BASE}/api/music/precache`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ yts: up }) }).catch(() => {});
+      updateDeckUI(track, cfg);
+      setPausedUI(false, cfg.start);
+      clearInterval(timerId);
 
-      const oldA = decks[activeDeck];
-      activeDeck = 1 - activeDeck;
-      const newA = decks[activeDeck];
+      const streamSrc = `${API_BASE}/api/radio/stream?id=${encodeURIComponent(track.id)}`;
       useYT = false;
-      newA.volume = 0;
-      newA.src = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(t.yt)}`;
-      newA.onloadedmetadata = () => {
-        if (cfg.start > 0 && newA.duration > cfg.start + 15) newA.currentTime = cfg.start;
-      };
-      newA.onended = () => skipNext();
-      newA.onerror = () => {
-        if (ytReady && ytFb) { useYT = true; ytFb.loadVideoById({ videoId: t.yt, startSeconds: cfg.start }); }
-        else skipNext();
-      };
-      newA.play().then(() => {
-        let step = 0;
-        const cf = setInterval(() => {
-          step++;
-          newA.volume = Math.min(1, step / 18);
-          oldA.volume = Math.max(0, 1 - step / 18);
-          if (step >= 18) { oldA.pause(); clearInterval(cf); }
-        }, 120);
-      }).catch(() => {});
+      if (ytFb && ytReady) try { ytFb.stopVideo(); } catch (_) {}
 
-      if (timerId) clearInterval(timerId);
-      const startedAt = Date.now();
+      nextDeck.src = streamSrc;
+      nextDeck.volume = 0;
+      nextDeck.onloadedmetadata = () => {
+        const dur = nextDeck.duration || 180;
+        if (dur > cfg.start + 15) nextDeck.currentTime = cfg.start;
+      };
+      nextDeck.play().then(() => {
+        isPlaying = true;
+        let step = 0;
+        const fade = setInterval(() => {
+          step++;
+          const r = step / 15;
+          nextDeck.volume = Math.min(1, r);
+          prevDeck.volume = Math.max(0, 1 - r);
+          if (step >= 15) { clearInterval(fade); prevDeck.pause(); }
+        }, 120);
+      }).catch(() => {
+        if (ytReady && ytFb && track.id) {
+          useYT = true;
+          isPlaying = true;
+          ytFb.loadVideoById({ videoId: track.id, startSeconds: cfg.start });
+        }
+      });
+
       timerId = setInterval(() => {
         if (!isPlaying) return;
-        const elapsed = (Date.now() - startedAt) / 1000;
-        if (!playFullThisTrack) {
-          document.getElementById('prog-fill').style.width = Math.min(100, (elapsed / cfg.win) * 100) + '%';
-          if (elapsed >= cfg.win) skipNext();
-        } else if (newA.duration) {
-          document.getElementById('prog-fill').style.width = ((newA.currentTime / newA.duration) * 100) + '%';
-        }
+        const pos = useYT && ytFb ? (ytFb.getCurrentTime ? ytFb.getCurrentTime() : 0) : nextDeck.currentTime;
+        const dur = useYT && ytFb ? (ytFb.getDuration ? ytFb.getDuration() : 180) : (nextDeck.duration || 180);
+        document.getElementById('deck-timer').textContent = `▶ ${fmtSec(pos)} / ${fmtSec(dur)}`;
+        const pct = dur ? pos / dur : 0;
+        const bars = document.querySelectorAll('#wave-bars .wave-bar');
+        bars.forEach((b, bi) => {
+          const bp = bi / bars.length;
+          b.classList.toggle('played', bp <= pct);
+          b.classList.toggle('in-hook', bp >= 0.22 && bp <= 0.64);
+        });
+        if (!playFullThisTrack && pos >= cfg.start + cfg.win) skipNext();
       }, 250);
     }
 
     function skipNext() { playAt(curIdx + 1); }
 
-    document.getElementById('build-set-btn').onclick = () => {
-      setQueue = filterTracks(selectedLangs).sort(() => Math.random() - 0.5).slice(0, 30);
-      showView('player');
-      playAt(0);
-    };
-    document.getElementById('skip-btn').onclick = skipNext;
-    document.getElementById('play-full-btn').onclick = () => {
-      playFullThisTrack = true;
-      const b = document.getElementById('play-full-btn');
-      b.textContent = 'PLAYING FULL';
-      b.classList.add('active');
-      document.getElementById('now-status').textContent = 'THIS ONE PLAYS IN FULL';
-    };
-    document.getElementById('play-pause-btn').onclick = () => {
+    function togglePause() {
       const a = decks[activeDeck];
+      const pos = useYT && ytFb ? (ytFb.getCurrentTime ? ytFb.getCurrentTime() : 0) : a.currentTime;
       if (isPlaying) {
         if (useYT && ytFb) ytFb.pauseVideo(); else a.pause();
         isPlaying = false;
-        document.getElementById('play-pause-btn').textContent = 'RESUME';
+        setPausedUI(true, pos);
       } else {
         if (useYT && ytFb) ytFb.playVideo(); else a.play().catch(() => {});
         isPlaying = true;
-        document.getElementById('play-pause-btn').textContent = 'PAUSE';
+        setPausedUI(false, pos);
+      }
+    }
+
+    document.getElementById('deck-stage').onclick = (e) => {
+      if (e.target.closest('#wave-wrap')) return;
+      togglePause();
+    };
+    document.getElementById('wave-wrap').onclick = (e) => {
+      e.stopPropagation();
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const a = decks[activeDeck];
+      const dur = useYT && ytFb ? (ytFb.getDuration ? ytFb.getDuration() : 180) : (a.duration || 180);
+      const t = ratio * dur;
+      if (useYT && ytFb) ytFb.seekTo(t, true); else a.currentTime = t;
+    };
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !playerView.classList.contains('hidden') && document.getElementById('search-modal').classList.contains('hidden')) {
+        e.preventDefault();
+        togglePause();
+      }
+    });
+
+    document.getElementById('resume-cta').onclick = togglePause;
+    document.getElementById('skip-cta').onclick = skipNext;
+    document.getElementById('play-full-cta').onclick = () => {
+      playFullThisTrack = true;
+      document.getElementById('play-full-cta').textContent = 'PLAYING FULL';
+      document.getElementById('play-full-cta').classList.add('lime');
+      document.getElementById('agent-status').textContent = 'PLAYING FULL TRACK THROUGH TO THE END';
+    };
+    document.getElementById('remove-next-btn').onclick = () => {
+      if (setQueue.length > 1) {
+        setQueue.splice((curIdx + 1) % setQueue.length, 1);
+        updateDeckUI(setQueue[curIdx], ENERGY_CFG[selectedEnergy] || ENERGY_CFG.peak);
       }
     };
+
+    function openSearchModal(mode) {
+      modalMode = mode;
+      document.getElementById('modal-title').textContent = mode === 'request' ? 'MISSING A SONG? REQUEST IT' : 'PLAY NEXT';
+      document.getElementById('search-modal').classList.remove('hidden');
+      document.getElementById('song-search-in').focus();
+    }
+    document.getElementById('play-next-btn').onclick = () => openSearchModal('next');
+    document.getElementById('request-song-btn').onclick = () => openSearchModal('request');
+    document.getElementById('modal-close-btn').onclick = () => document.getElementById('search-modal').classList.add('hidden');
 
     document.getElementById('song-search-form').onsubmit = async (e) => {
       e.preventDefault();
       const q = document.getElementById('song-search-in').value.trim();
       if (!q) return;
       const box = document.getElementById('search-results');
-      box.style.display = 'flex';
       box.innerHTML = '<div style="color:var(--muted);font-size:0.9rem;">Searching library...</div>';
       let matches = pool.filter((t) => `${t.title} ${t.artist}`.toLowerCase().includes(q.toLowerCase())).slice(0, 6);
       if (matches.length < 3) {
@@ -675,15 +1275,19 @@
         } catch (_) {}
       }
       box.innerHTML = '';
-      matches.slice(0, 6).forEach((t) => {
+      matches.slice(0, 8).forEach((t) => {
         const row = document.createElement('div');
-        row.className = 'q-item';
-        row.innerHTML = `<div style="min-width:0;flex:1;"><b>${t.title}</b><div style="font-size:0.8rem;color:var(--muted);">${t.artist}</div></div><button class="mini-act">PLAY NEXT</button>`;
+        row.className = 'modal-row';
+        row.innerHTML = `<div style="min-width:0;flex:1;"><div style="font-weight:600;">${t.title}</div><div style="font-size:0.82rem;color:var(--muted);">${t.artist}</div></div><button class="lime-outline-pill">${modalMode === 'request' ? 'ADD' : 'PLAY NEXT'}</button>`;
         row.querySelector('button').onclick = () => {
-          setQueue.splice(curIdx + 1, 0, t);
-          renderQueue();
-          box.style.display = 'none';
-          document.getElementById('song-search-in').value = '';
+          if (modalMode === 'request') {
+            setQueue.unshift(t);
+            renderPreviewList();
+          } else {
+            setQueue.splice(curIdx + 1, 0, t);
+            updateDeckUI(setQueue[curIdx], ENERGY_CFG[selectedEnergy] || ENERGY_CFG.peak);
+          }
+          document.getElementById('search-modal').classList.add('hidden');
         };
         box.appendChild(row);
       });
@@ -696,18 +1300,18 @@
         { name: 'HINDI DESI HIP-HOP SONGS', langs: new Set(['dhh']) },
         { name: 'CHILL & LOFI AFTER-HOURS', langs: new Set(['chill']) },
         { name: 'SANGEET & WEDDING MIX', langs: new Set(['hindi', 'punjabi']) },
-        { name: 'ALL PARTY BANGERS', langs: new Set(['hindi', 'punjabi', 'dhh', 'chill']) },
+        { name: 'ALL PARTY BANGERS', langs: new Set(['all']) }
       ];
       const g = document.getElementById('song-lists-grid');
       g.innerHTML = '';
       lists.forEach((l) => {
-        const tracks = filterTracks(l.langs);
+        const tracks = pool.filter((t) => trackLangMatch(t, l.langs));
         const card = document.createElement('button');
-        card.className = 'opt-card';
-        card.innerHTML = `<div class="opt-title">${l.name}</div><div class="opt-sub">${tracks.length} songs</div>`;
+        card.className = 'naux-card';
+        card.innerHTML = `<div class="card-title">${l.name}</div><div class="card-sub">${tracks.length} songs</div>`;
         card.onclick = () => {
           setQueue = [...tracks].sort(() => Math.random() - 0.5).slice(0, 30);
-          showView('player');
+          showScreen('player');
           playAt(0);
         };
         g.appendChild(card);
@@ -723,9 +1327,10 @@
     Promise.all([
       fetch('/radio/tracks.json').then((r) => r.json()).catch(() => []),
       fetch('/radio/clean_punjabi.json').then((r) => r.json()).catch(() => []),
-      fetch('/radio/maa_emotional.json').then((r) => r.json()).catch(() => []),
+      fetch('/radio/maa_emotional.json').then((r) => r.json()).catch(() => [])
     ]).then(([a, b, c]) => {
       pool = [...a, ...b, ...c];
+      renderLangGrid();
       renderSongLists();
     });
   </script>
