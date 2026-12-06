@@ -811,6 +811,9 @@
       <div class="agent-strip">
         <div class="agent-msg"><b>MIXER</b> <span id="agent-status">DROPPING STRAIGHT INTO THE HOOK</span></div>
         <div class="strip-btns">
+          <button class="strip-btn lime" id="bass-boost-btn">BASS +4DB</button>
+          <button class="strip-btn" id="sweep-fx-btn">FILTER DROP</button>
+          <button class="strip-btn" id="dj-horn-btn">AIRHORN</button>
           <button class="strip-btn" id="remove-next-btn">✕ REMOVE NEXT</button>
           <button class="strip-btn lime" id="play-next-btn">▶ PLAY NEXT</button>
         </div>
@@ -866,7 +869,12 @@
     DECK_KEYS.forEach((dk) => { decks[dk].crossOrigin = 'anonymous'; decks[dk].preload = 'auto'; });
     let audioCtx = null;
     const deckGains = { A: null, B: null, C: null, D: null };
-    const crossfadeSec = 4.5;
+    const deckHPFs = { A: null, B: null, C: null, D: null };
+    let masterBass = null;
+    let masterComp = null;
+    let masterAnalyser = null;
+    let bassBoostOn = true;
+    const crossfadeSec = 5.0;
     let useFallbackYT = false;
 
     function makeEqualPowerCurve(fromVal, toVal, steps = 64) {
@@ -887,12 +895,36 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       audioCtx = new AC();
+      masterBass = audioCtx.createBiquadFilter();
+      masterBass.type = 'lowshelf';
+      masterBass.frequency.value = 85;
+      masterBass.gain.value = bassBoostOn ? 4.2 : 0;
+
+      masterComp = audioCtx.createDynamicsCompressor();
+      masterComp.threshold.value = -12;
+      masterComp.knee.value = 12;
+      masterComp.ratio.value = 4;
+      masterComp.attack.value = 0.003;
+      masterComp.release.value = 0.18;
+
+      masterAnalyser = audioCtx.createAnalyser();
+      masterAnalyser.fftSize = 64;
+
+      masterBass.connect(masterComp);
+      masterComp.connect(masterAnalyser);
+      masterAnalyser.connect(audioCtx.destination);
+
       DECK_KEYS.forEach((dk) => {
         const src = audioCtx.createMediaElementSource(decks[dk]);
+        const hpf = audioCtx.createBiquadFilter();
+        hpf.type = 'highpass';
+        hpf.frequency.value = 20;
         const g = audioCtx.createGain();
         g.gain.value = dk === activeDeck ? 1 : 0;
-        src.connect(g);
-        g.connect(audioCtx.destination);
+        src.connect(hpf);
+        hpf.connect(g);
+        g.connect(masterBass);
+        deckHPFs[dk] = hpf;
         deckGains[dk] = g;
       });
     }
@@ -1427,15 +1459,27 @@
           faded = true;
           consecutiveErrors = 0;
           const t0 = audioCtx.currentTime;
-          document.getElementById('agent-status').textContent = `CROSSFADING (${crossfadeSec}S) INTO ${track.title.toUpperCase()}`;
+          document.getElementById('agent-status').textContent = `EQ BASS-SWAP MIX (${crossfadeSec}S) → ${track.title.toUpperCase()}`;
           deckGains[nextKey].gain.cancelScheduledValues(t0);
           deckGains[prevKey].gain.cancelScheduledValues(t0);
           deckGains[nextKey].gain.setValueAtTime(0.0001, t0);
           deckGains[nextKey].gain.linearRampToValueAtTime(1, t0 + crossfadeSec);
           deckGains[prevKey].gain.setValueAtTime(Math.max(0.0001, deckGains[prevKey].gain.value || 1), t0);
           deckGains[prevKey].gain.linearRampToValueAtTime(0.0001, t0 + crossfadeSec);
+
+          if (deckHPFs[nextKey] && deckHPFs[prevKey]) {
+            deckHPFs[nextKey].frequency.cancelScheduledValues(t0);
+            deckHPFs[prevKey].frequency.cancelScheduledValues(t0);
+            deckHPFs[nextKey].frequency.setValueAtTime(280, t0);
+            deckHPFs[nextKey].frequency.setValueAtTime(280, t0 + crossfadeSec * 0.42);
+            deckHPFs[nextKey].frequency.exponentialRampToValueAtTime(20, t0 + crossfadeSec * 0.52);
+            deckHPFs[prevKey].frequency.setValueAtTime(20, t0);
+            deckHPFs[prevKey].frequency.exponentialRampToValueAtTime(480, t0 + crossfadeSec * 0.85);
+          }
+
           fadeId = setTimeout(() => {
             prevAudio.pause();
+            if (deckHPFs[prevKey] && audioCtx) deckHPFs[prevKey].frequency.setValueAtTime(20, audioCtx.currentTime);
             if (tok === playToken) preloadNextThree(curIdx, null);
           }, crossfadeSec * 1000 + 80);
         };
@@ -1445,6 +1489,10 @@
         if (deckGains[nextKey] && audioCtx) {
           deckGains[nextKey].gain.cancelScheduledValues(audioCtx.currentTime);
           deckGains[nextKey].gain.setValueAtTime(1, audioCtx.currentTime);
+        }
+        if (deckHPFs[nextKey] && audioCtx) {
+          deckHPFs[nextKey].frequency.cancelScheduledValues(audioCtx.currentTime);
+          deckHPFs[nextKey].frequency.setValueAtTime(20, audioCtx.currentTime);
         }
         audio.onplaying = () => {
           if (tok !== playToken) return;
@@ -1613,11 +1661,61 @@
       });
     }
 
+    document.getElementById('bass-boost-btn').onclick = () => {
+      initPartyAudioGraph();
+      bassBoostOn = !bassBoostOn;
+      document.getElementById('bass-boost-btn').classList.toggle('lime', bassBoostOn);
+      if (masterBass && audioCtx) {
+        masterBass.gain.setTargetAtTime(bassBoostOn ? 4.2 : 0, audioCtx.currentTime, 0.05);
+      }
+    };
+
+    document.getElementById('sweep-fx-btn').onclick = () => {
+      initPartyAudioGraph();
+      const hpf = deckHPFs[activeDeck];
+      if (!hpf || !audioCtx) return;
+      const t0 = audioCtx.currentTime;
+      hpf.frequency.cancelScheduledValues(t0);
+      hpf.frequency.setValueAtTime(20, t0);
+      hpf.frequency.exponentialRampToValueAtTime(1400, t0 + 0.9);
+      hpf.frequency.setValueAtTime(1400, t0 + 1.05);
+      hpf.frequency.exponentialRampToValueAtTime(20, t0 + 1.25);
+      document.getElementById('agent-status').textContent = 'LIVE FILTER SWEEP → BASS SLAM!';
+    };
+
+    document.getElementById('dj-horn-btn').onclick = () => {
+      initPartyAudioGraph();
+      if (!audioCtx) return;
+      const t0 = audioCtx.currentTime;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.32, t0 + 0.04);
+      g.gain.setValueAtTime(0.32, t0 + 0.28);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.72);
+      g.connect(masterComp || audioCtx.destination);
+      [392, 493.88, 587.33].forEach((freq) => {
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, t0);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.94, t0 + 0.7);
+        osc.connect(g);
+        osc.start(t0);
+        osc.stop(t0 + 0.74);
+      });
+    };
+
+    const freqBuf = new Uint8Array(32);
     setInterval(() => {
       if (!isPlaying) { document.documentElement.style.setProperty('--beat', '0'); return; }
-      beatPhase += 0.28;
-      document.documentElement.style.setProperty('--beat', (Math.sin(beatPhase) * 0.5 + 0.5).toFixed(2));
-    }, 60);
+      if (masterAnalyser && !useFallbackYT) {
+        masterAnalyser.getByteFrequencyData(freqBuf);
+        const bassAvg = (freqBuf[0] + freqBuf[1] + freqBuf[2] + freqBuf[3]) / (4 * 255);
+        document.documentElement.style.setProperty('--beat', Math.min(1, bassAvg * 1.25).toFixed(2));
+      } else {
+        beatPhase += 0.28;
+        document.documentElement.style.setProperty('--beat', (Math.sin(beatPhase) * 0.5 + 0.5).toFixed(2));
+      }
+    }, 50);
 
     Promise.all([
       fetch('/radio/tracks.json').then((r) => r.json()).catch(() => []),
