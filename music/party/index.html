@@ -223,7 +223,7 @@
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
-    .naux-card {
+    .party-card {
       text-align: left;
       padding: 24px 26px;
       border-radius: 16px;
@@ -237,12 +237,12 @@
       justify-content: space-between;
       min-height: 112px;
     }
-    .naux-card:hover { border-color: rgba(255,255,255,0.38); }
-    .naux-card.active {
+    .party-card:hover { border-color: rgba(255,255,255,0.38); }
+    .party-card.active {
       border-color: var(--lime);
       background: rgba(200, 255, 0, 0.08);
     }
-    .naux-card.big { min-height: 168px; padding: 26px; }
+    .party-card.big { min-height: 168px; padding: 26px; }
     .card-title {
       font-family: 'Anton', 'Oswald', sans-serif;
       font-size: clamp(1.55rem, 2.5vw, 2.2rem);
@@ -250,7 +250,7 @@
       line-height: 1;
       letter-spacing: 0.02em;
     }
-    .naux-card.active .card-title { color: var(--lime); }
+    .party-card.active .card-title { color: var(--lime); }
     .card-sub {
       margin-top: 10px;
       font-size: 0.92rem;
@@ -651,8 +651,8 @@
 <body>
   <div class="lime-glow"></div>
   <div aria-hidden="true" style="position:fixed;bottom:0;left:0;width:320px;height:180px;opacity:0;pointer-events:none;z-index:-1;overflow:hidden;">
-    <div id="naux-deck-A"></div>
-    <div id="naux-deck-B"></div>
+    <div id="party-deck-A"></div>
+    <div id="party-deck-B"></div>
   </div>
 
   <!-- SPLASH -->
@@ -717,19 +717,19 @@
       <button class="back-link" data-back="3">← BACK</button>
       <h1 class="font-display step-h">WHERE IN THE NIGHT ARE WE?</h1>
       <div class="grid-2" id="energy-grid">
-        <button class="naux-card big" data-energy="bangers">
+        <button class="party-card big" data-energy="bangers">
           <div class="card-title">ONLY BANGERS</div>
           <div class="card-sub">High energy only, no slow songs</div>
         </button>
-        <button class="naux-card big" data-energy="warmup">
+        <button class="party-card big" data-energy="warmup">
           <div class="card-title">WARMING UP</div>
           <div class="card-sub">People arriving, building slowly</div>
         </button>
-        <button class="naux-card big active" data-energy="peak">
+        <button class="party-card big active" data-energy="peak">
           <div class="card-title">PEAK</div>
           <div class="card-sub">Full room, dancefloor energy</div>
         </button>
-        <button class="naux-card big" data-energy="winding">
+        <button class="party-card big" data-energy="winding">
           <div class="card-title">WINDING DOWN</div>
           <div class="card-sub">Late, easing off</div>
         </button>
@@ -741,15 +741,15 @@
       <button class="back-link" data-back="4">← BACK</button>
       <h1 class="font-display step-h">HOW MANY PEOPLE?</h1>
       <div class="grid-3" id="crowd-grid">
-        <button class="naux-card big" data-crowd="4-6">
+        <button class="party-card big" data-crowd="4-6">
           <div class="card-title">4-6</div>
           <div class="card-sub">Music you can talk over</div>
         </button>
-        <button class="naux-card big" data-crowd="10-20">
+        <button class="party-card big" data-crowd="10-20">
           <div class="card-title">10-20</div>
           <div class="card-sub">A proper party</div>
         </button>
-        <button class="naux-card big active" data-crowd="20+">
+        <button class="party-card big active" data-crowd="20+">
           <div class="card-title">20+</div>
           <div class="card-sub">A dancefloor</div>
         </button>
@@ -921,7 +921,7 @@
     const ytReadyDecks = { A: false, B: false };
     window.onYouTubeIframeAPIReady = () => {
       ['A', 'B'].forEach((dk) => {
-        ytDecks[dk] = new YT.Player(`naux-deck-${dk}`, {
+        ytDecks[dk] = new YT.Player(`party-deck-${dk}`, {
           height: '180', width: '320',
           playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, playsinline: 1, rel: 0 },
           events: {
@@ -1025,7 +1025,7 @@
       LANG_DEFS.forEach((ld) => {
         const cnt = pool.filter((t) => trackLangMatch(t, new Set([ld.id]))).length;
         const btn = document.createElement('button');
-        btn.className = `naux-card ${selectedLangs.has(ld.id) ? 'active' : ''}`;
+        btn.className = `party-card ${selectedLangs.has(ld.id) ? 'active' : ''}`;
         btn.innerHTML = `<div class="card-title">${ld.label}</div><div class="card-sub">${cnt} songs ready</div>`;
         btn.onclick = () => {
           if (selectedLangs.has(ld.id) && selectedLangs.size > 1) selectedLangs.delete(ld.id);
@@ -1062,7 +1062,7 @@
         const langCount = Math.max(12, pool.filter((t) => trackLangMatch(t, new Set([lg]))).length);
         kinds.forEach((k, idx) => {
           const btn = document.createElement('button');
-          btn.className = `naux-card ${selectedKinds.has(k.id) ? 'active' : ''}`;
+          btn.className = `party-card ${selectedKinds.has(k.id) ? 'active' : ''}`;
           const est = Math.max(8, Math.round(langCount * [0.65, 0.35, 0.2, 0.4][idx]));
           btn.innerHTML = `<div class="card-title">${k.label}</div><div class="card-sub">${est} ready</div>`;
           btn.onclick = () => {
@@ -1101,17 +1101,17 @@
     document.getElementById('skip-artists-btn').onclick = () => { selectedArtists.clear(); goStep(4); };
     document.getElementById('step3-next').onclick = () => goStep(4);
 
-    document.querySelectorAll('#energy-grid .naux-card').forEach((b) => {
+    document.querySelectorAll('#energy-grid .party-card').forEach((b) => {
       b.onclick = () => {
-        document.querySelectorAll('#energy-grid .naux-card').forEach((x) => x.classList.remove('active'));
+        document.querySelectorAll('#energy-grid .party-card').forEach((x) => x.classList.remove('active'));
         b.classList.add('active');
         selectedEnergy = b.dataset.energy;
         goStep(5);
       };
     });
-    document.querySelectorAll('#crowd-grid .naux-card').forEach((b) => {
+    document.querySelectorAll('#crowd-grid .party-card').forEach((b) => {
       b.onclick = () => {
-        document.querySelectorAll('#crowd-grid .naux-card').forEach((x) => x.classList.remove('active'));
+        document.querySelectorAll('#crowd-grid .party-card').forEach((x) => x.classList.remove('active'));
         b.classList.add('active');
         selectedCrowd = b.dataset.crowd;
         buildPreviewSet();
@@ -1492,7 +1492,7 @@
       lists.forEach((l) => {
         const tracks = pool.filter((t) => trackLangMatch(t, l.langs));
         const card = document.createElement('button');
-        card.className = 'naux-card';
+        card.className = 'party-card';
         card.innerHTML = `<div class="card-title">${l.name}</div><div class="card-sub">${tracks.length} songs</div>`;
         card.onclick = () => {
           setQueue = [...tracks].sort(() => Math.random() - 0.5).slice(0, 30);
