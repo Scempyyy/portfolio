@@ -1269,11 +1269,12 @@
       const isS = /sangeet|wedding|shaadi|dhol|bhangra|mehendi|baraat|badshah|honey singh|diljit|sukhbir|neha kakkar|mika/.test(s);
       if (langs.has('himachali') && isH) return true;
       if (langs.has('rajasthani') && isR) return true;
+      if (isH || isR) return false;
       if (langs.has('punjabi') && isP) return true;
       if (langs.has('dhh') && isD) return true;
       if (langs.has('chill') && isC) return true;
       if (langs.has('shaadi') && isS) return true;
-      if (langs.has('hindi') && !isP && !isH && !isR) return true;
+      if (langs.has('hindi') && !isP) return true;
       return false;
     }
 
@@ -1407,7 +1408,7 @@
       const vibes = (t.vibes || []).join(' ').toLowerCase();
       if (/maa|emotional|sad|lofi|chill|slow/.test(vibes)) return true;
       const s = `${t.title} ${t.artist}`.toLowerCase();
-      return /lofi|slowed|reverb|unplugged|acoustic|sad|emotional|maa|arijit singh|jubin nautiyal|atif aslam|darshan raval|b praak|ankit tiwari|hamari adhuri|tum hi ho|channa mereya|agar tum|kaise hua|tera ban|shayad|khairiyat|raabta|kabira|bekhayali|tujhe kitna|pachtaoge|filhall|mann bharya/.test(s);
+      return /lofi|slowed|reverb|unplugged|acoustic|sad|emotional|maa|arijit singh|jubin nautiyal|atif aslam|darshan raval|b praak|ankit tiwari|hamari adhuri|tum hi ho|channa mereya|agar tum|kaise hua|tera ban|shayad|khairiyat|raabta|kabira|bekhayali|tujhe kitna|pachtaoge|filhall|mann bharya|qismat|dholna|soch|kya loge|hawa banke|dard|rona|zindagi/.test(s);
     }
 
     function isDanceBanger(t) {
