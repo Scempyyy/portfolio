@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050811" />
+  <title>SCEMPYY // PARTY AUX DJ</title>
+  <link rel="icon" href="/assets/favicon.jpg" type="image/jpeg" />
+  <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="/assets/fa/all.min.css" />
+  <style>
+    :root {
+      --bg: #050811;
+      --card: rgba(12, 18, 34, 0.84);
+      --cyan: #00f5d4;
+      --violet: #a855f7;
+      --amber: #f59e0b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --beat: 0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100dvh;
+      background: radial-gradient(circle at 50% 20%, rgba(168, 85, 247, 0.16), #050811 65%);
+      color: var(--text);
+      font-family: 'Rajdhani', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 16px 64px;
+      overflow-x: hidden;
+    }
+    .party-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      box-shadow: inset 0 0 calc(40px + var(--beat) * 160px) rgba(0, 245, 212, calc(var(--beat) * 0.32)),
+                  inset 0 0 calc(20px + var(--beat) * 100px) rgba(168, 85, 247, calc(var(--beat) * 0.3));
+    }
+    .shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.5rem;
+      letter-spacing: 0.12em;
+      color: var(--cyan);
+    }
+    .nav-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 245, 212, 0.3);
+      background: rgba(12, 18, 34, 0.8);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .hero-card {
+      background: var(--card);
+      border: 1px solid rgba(0, 245, 212, 0.25);
+      border-radius: 22px;
+      padding: 24px;
+      backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .sub-kicker {
+      font-size: 0.82rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .chip-group { display: flex; flex-direction: column; gap: 8px; }
+    .chip-lbl { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: rgba(0, 245, 212, 0.18);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 16px rgba(0, 245, 212, 0.2);
+    }
+    .deck-box {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      background: rgba(5, 8, 17, 0.72);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      border-radius: 18px;
+      padding: 18px;
+    }
+    .deck-art {
+      width: 96px;
+      height: 96px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 2px solid rgba(0, 245, 212, 0.45);
+      transform: scale(calc(1 + var(--beat) * 0.08));
+      transition: transform 0.08s ease-out;
+    }
+    .deck-meta { flex: 1; min-width: 200px; }
+    .deck-title { font-family: 'Oswald', sans-serif; font-size: 1.55rem; letter-spacing: 0.04em; }
+    .deck-artist { color: var(--muted); font-size: 1rem; margin-top: 2px; }
+    .hook-bar-wrap {
+      margin-top: 10px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      overflow: hidden;
+    }
+    .hook-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--violet));
+      transition: width 0.25s linear;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-main {
+      padding: 12px 24px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, var(--cyan), #10b981);
+      color: #031014;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+    }
+    .btn-sec {
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-sec:hover { border-color: var(--cyan); color: var(--cyan); }
+    .setlist {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .set-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      cursor: pointer;
+    }
+    .set-item:hover { border-color: rgba(0, 245, 212, 0.45); }
+    .set-item.now { border-color: var(--cyan); background: rgba(0, 245, 212, 0.08); }
+  </style>
+</head>
+<body>
+  <div class="party-glow"></div>
+  <div id="yt-party-fb" tabindex="-1" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;pointer-events:none;"></div>
+
+  <div class="shell">
+    <div class="top-bar">
+      <div class="brand">⚡ SCEMPYY // PARTY AUX</div>
+      <div style="display:flex;gap:8px;">
+        <a class="nav-btn" href="/music/"><i class="fa-solid fa-headphones"></i> MUSIC STUDIO</a>
+        <a class="nav-btn" href="/"><i class="fa-solid fa-house"></i> HUB</a>
+      </div>
+    </div>
+
+    <section class="hero-card">
+      <div>
+        <div class="sub-kicker">THE AUX, HANDLED • AUTO HOOK-DROP &amp; CROSSFADE DJ</div>
+        <p style="color:var(--muted);margin-top:4px;font-size:1rem;">Tell the room the vibe and energy — it skips boring intros, drops straight into the hook, and mixes seamlessly into the next banger.</p>
+      </div>
+
+      <div class="chip-group">
+        <div class="chip-lbl">1. Room Vibe / Language</div>
+        <div class="chips" id="vibe-chips">
+          <button class="chip active" data-vibe="all">All Party</button>
+          <button class="chip" data-vibe="punjabi">Punjabi Bangers</button>
+          <button class="chip" data-vibe="hindi">Hindi / Bollywood</button>
+          <button class="chip" data-vibe="dhh">DHH / Hip-Hop</button>
+          <button class="chip" data-vibe="chill">Chill / Lofi</button>
+        </div>
+      </div>
+
+      <div class="chip-group">
+        <div class="chip-lbl">2. Energy &amp; Mix Mode</div>
+        <div class="chips" id="energy-chips">
+          <button class="chip" data-energy="warm">Warming Up (65s)</button>
+          <button class="chip active" data-energy="peak">Peak Party (45s Hook)</button>
+          <button class="chip" data-energy="bangers">Only Bangers (30s Drop)</button>
+          <button class="chip" data-energy="full">Full Tracks</button>
+        </div>
+      </div>
+
+      <div class="deck-box">
+        <img id="deck-art" class="deck-art" src="/assets/favicon.jpg" alt="" />
+        <div class="deck-meta">
+          <div id="deck-title" class="deck-title">Ready to start the set</div>
+          <div id="deck-artist" class="deck-artist">Pick a room vibe above &amp; press START PARTY</div>
+          <div class="hook-bar-wrap"><div id="hook-fill" class="hook-bar-fill"></div></div>
+          <div id="hook-status" style="font-size:0.78rem;color:var(--cyan);margin-top:6px;font-family:'JetBrains Mono',monospace;">IDLE</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-main" id="start-btn"><i class="fa-solid fa-play"></i> START PARTY</button>
+        <button class="btn-sec" id="drop-next-btn"><i class="fa-solid fa-forward-fast"></i> DROP NEXT NOW</button>
+        <button class="btn-sec" id="airhorn-btn"><i class="fa-solid fa-bullhorn"></i> DJ HORN</button>
+        <button class="btn-sec" id="shuffle-set-btn"><i class="fa-solid fa-shuffle"></i> RESHUFFLE SET</button>
+      </div>
+    </section>
+
+    <section class="hero-card">
+      <div class="sub-kicker">UP NEXT IN THE PARTY SET</div>
+      <div class="setlist" id="setlist"></div>
+    </section>
+  </div>
+
+  <script>
+    const API_BASE = 'https://scempyy-cloud-backend.onrender.com';
+    const decks = [new Audio(), new Audio()];
+    decks.forEach((d) => { d.crossOrigin = 'anonymous'; d.preload = 'auto'; });
+    let activeDeck = 0;
+    let pool = [];
+    let setQueue = [];
+    let curIdx = -1;
+    let isPlaying = false;
+    let curVibe = 'all';
+    let curEnergy = 'peak';
+    let hookStartSec = 32;
+    let hookWindowSec = 45;
+    let timerId = null;
+    let beatPhase = 0;
+
+    let ytFb = null, ytReady = false, useYT = false;
+    window.onYouTubeIframeAPIReady = () => {
+      ytFb = new YT.Player('yt-party-fb', {
+        height: '1', width: '1',
+        playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
+        events: {
+          onReady: () => { ytReady = true; },
+          onStateChange: (ev) => { if (useYT && ev.data === YT.PlayerState.ENDED) dropNext(); },
+          onError: () => { if (useYT) dropNext(); }
+        }
+      });
+    };
+    const ytTag = document.createElement('script');
+    ytTag.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(ytTag);
+
+    const ENERGY_CFG = {
+      warm: { start: 18, win: 65 },
+      peak: { start: 32, win: 45 },
+      bangers: { start: 42, win: 30 },
+      full: { start: 0, win: 9999 },
+    };
+
+    function buildSet() {
+      let filtered = pool.filter((t) => {
+        if (curVibe === 'all') return true;
+        const hay = `${t.title} ${t.artist} ${(t.vibes || []).join(' ')}`.toLowerCase();
+        if (curVibe === 'punjabi') return hay.includes('punjab') || hay.includes('karan') || hay.includes('diljit') || hay.includes('sidhu') || hay.includes('shubh');
+        if (curVibe === 'dhh') return hay.includes('seedhe') || hay.includes('kr$na') || hay.includes('raftaar') || hay.includes('divine') || hay.includes('dhh') || hay.includes('rap');
+        if (curVibe === 'chill') return hay.includes('lofi') || hay.includes('chill') || hay.includes('sad') || hay.includes('maa');
+        return true;
+      });
+      if (filtered.length < 6) filtered = [...pool];
+      setQueue = [...filtered].sort(() => Math.random() - 0.5).slice(0, 25);
+      curIdx = -1;
+      renderSetlist();
+    }
+
+    function renderSetlist() {
+      const el = document.getElementById('setlist');
+      el.innerHTML = '';
+      setQueue.forEach((t, i) => {
+        const row = document.createElement('div');
+        row.className = 'set-item' + (i === curIdx ? ' now' : '');
+        row.innerHTML = `<div><b>${t.title}</b><div style="font-size:0.82rem;color:var(--muted);">${t.artist}</div></div><span style="color:var(--cyan);font-size:0.8rem;">${i === curIdx ? 'MIXING' : 'DROP'}</span>`;
+        row.onclick = () => playSetIndex(i);
+        el.appendChild(row);
+      });
+    }
+
+    function playSetIndex(idx) {
+      if (!setQueue.length) return;
+      curIdx = ((idx % setQueue.length) + setQueue.length) % setQueue.length;
+      const t = setQueue[curIdx];
+      const cfg = ENERGY_CFG[curEnergy] || ENERGY_CFG.peak;
+      hookStartSec = cfg.start;
+      hookWindowSec = cfg.win;
+
+      document.getElementById('deck-title').textContent = t.title;
+      document.getElementById('deck-artist').textContent = t.artist;
+      document.getElementById('deck-art').src = t.thumb || `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg`;
+      document.getElementById('hook-status').textContent = hookWindowSec < 9000 ? `DROPPING INTO HOOK @ ${hookStartSec}s • MIX IN ${hookWindowSec}s` : 'FULL TRACK MIX';
+      isPlaying = true;
+      document.getElementById('start-btn').innerHTML = '<i class="fa-solid fa-pause"></i> PAUSE';
+      try { localStorage.setItem('scempyy_now_playing', JSON.stringify({ title: t.title, artist: t.artist, playing: true, ts: Date.now() })); } catch (_) {}
+      renderSetlist();
+
+      // Precache next 3 bangers
+      const up = [1, 2, 3].map((k) => setQueue[(curIdx + k) % setQueue.length]?.yt).filter(Boolean);
+      if (up.length) fetch(`${API_BASE}/api/music/precache`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ yts: up }) }).catch(() => {});
+
+      // Crossfade swap decks
+      const oldA = decks[activeDeck];
+      activeDeck = 1 - activeDeck;
+      const newA = decks[activeDeck];
+      useYT = false;
+      newA.volume = 0;
+      newA.src = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(t.yt)}`;
+      newA.onloadedmetadata = () => {
+        if (hookStartSec > 0 && newA.duration > hookStartSec + 15) {
+          newA.currentTime = hookStartSec;
+        }
+      };
+      newA.onended = () => dropNext();
+      newA.onerror = () => {
+        if (ytReady && ytFb) {
+          useYT = true;
+          ytFb.loadVideoById({ videoId: t.yt, startSeconds: hookStartSec });
+        } else {
+          dropNext();
+        }
+      };
+      newA.play().then(() => {
+        let step = 0;
+        const cf = setInterval(() => {
+          step++;
+          newA.volume = Math.min(1, step / 20);
+          oldA.volume = Math.max(0, 1 - step / 20);
+          if (step >= 20) { oldA.pause(); clearInterval(cf); }
+        }, 120);
+      }).catch(() => {});
+
+      if (timerId) clearInterval(timerId);
+      const startedAt = Date.now();
+      timerId = setInterval(() => {
+        if (!isPlaying) return;
+        const elapsed = (Date.now() - startedAt) / 1000;
+        if (hookWindowSec < 9000) {
+          const pct = Math.min(100, (elapsed / hookWindowSec) * 100);
+          document.getElementById('hook-fill').style.width = pct + '%';
+          if (elapsed >= hookWindowSec) dropNext();
+        } else if (newA.duration) {
+          document.getElementById('hook-fill').style.width = ((newA.currentTime / newA.duration) * 100) + '%';
+        }
+      }, 250);
+    }
+
+    function dropNext() { playSetIndex(curIdx + 1); }
+
+    // Subtle party beat pulse
+    setInterval(() => {
+      if (!isPlaying) { document.documentElement.style.setProperty('--beat', '0'); return; }
+      beatPhase += 0.28;
+      const b = Math.max(0, Math.sin(beatPhase) * 0.5 + 0.5);
+      document.documentElement.style.setProperty('--beat', b.toFixed(2));
+    }, 60);
+
+    document.querySelectorAll('#vibe-chips .chip').forEach((c) => {
+      c.onclick = () => {
+        document.querySelectorAll('#vibe-chips .chip').forEach((x) => x.classList.remove('active'));
+        c.classList.add('active');
+        curVibe = c.dataset.vibe;
+        buildSet();
+        if (isPlaying) playSetIndex(0);
+      };
+    });
+    document.querySelectorAll('#energy-chips .chip').forEach((c) => {
+      c.onclick = () => {
+        document.querySelectorAll('#energy-chips .chip').forEach((x) => x.classList.remove('active'));
+        c.classList.add('active');
+        curEnergy = c.dataset.energy;
+        if (isPlaying) {
+          const cfg = ENERGY_CFG[curEnergy];
+          hookWindowSec = cfg.win;
+        }
+      };
+    });
+
+    document.getElementById('start-btn').onclick = () => {
+      if (curIdx < 0) { playSetIndex(0); return; }
+      const a = decks[activeDeck];
+      if (isPlaying) {
+        if (useYT && ytFb) ytFb.pauseVideo(); else a.pause();
+        isPlaying = false;
+        document.getElementById('start-btn').innerHTML = '<i class="fa-solid fa-play"></i> RESUME';
+      } else {
+        if (useYT && ytFb) ytFb.playVideo(); else a.play().catch(() => {});
+        isPlaying = true;
+        document.getElementById('start-btn').innerHTML = '<i class="fa-solid fa-pause"></i> PAUSE';
+      }
+    };
+    document.getElementById('drop-next-btn').onclick = dropNext;
+    document.getElementById('shuffle-set-btn').onclick = () => { buildSet(); if (isPlaying) playSetIndex(0); };
+    document.getElementById('airhorn-btn').onclick = () => {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(520, ctx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(340, ctx.currentTime + 0.35);
+        g.gain.setValueAtTime(0.25, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+        o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.42);
+      } catch (_) {}
+    };
+
+    Promise.all([
+      fetch('/radio/tracks.json').then((r) => r.json()).catch(() => []),
+      fetch('/radio/clean_punjabi.json').then((r) => r.json()).catch(() => []),
+      fetch('/radio/maa_emotional.json').then((r) => r.json()).catch(() => []),
+    ]).then(([a, b, c]) => {
+      pool = [...a, ...b, ...c];
+      buildSet();
+    });
+  </script>
+  <script src="/assets/build-badge.js" defer></script>
+</body>
+</html>

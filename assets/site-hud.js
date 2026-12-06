@@ -80,6 +80,7 @@
     { label: '⚡ Main VFX Hub', run: () => (location.href = '/') },
     { label: '👤 About Owner / Portfolio', run: () => (location.href = '/about/') },
     { label: '🎧 Music Studio', run: () => (location.href = '/music/') },
+    { label: '🎉 Party Aux DJ (Hook-Drop)', run: () => (location.href = '/music/party/') },
     { label: '🌐 In-Site Web Browser', run: () => (location.href = '/browser/') },
     { label: '🛡️ Admin Hub', run: () => (location.href = '/admin/') },
     { label: '🖥️ Server Control', run: () => (location.href = '/admin/server/') },
