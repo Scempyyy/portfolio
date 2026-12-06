@@ -1417,16 +1417,27 @@
       return 1;
     }
 
+    function deClusterArtists(list, minGap = 3) {
+      const out = [];
+      const rem = [...list];
+      const primary = (t) => (t.artist || '').split(/[,&]/)[0].trim().toLowerCase();
+      while (rem.length) {
+        const recent = new Set(out.slice(-minGap).map(primary));
+        let idx = rem.findIndex((t) => !recent.has(primary(t)));
+        if (idx === -1) idx = 0;
+        out.push(rem.splice(idx, 1)[0]);
+      }
+      return out;
+    }
+
     function buildPreviewSet() {
       let list = pool.filter((t) => trackLangMatch(t, selectedLangs));
       if (!list.length) list = [...pool];
       if (selectedEnergy === 'bangers') {
         const danceOnly = list.filter(isDanceBanger);
-        if (danceOnly.length >= 12) list = danceOnly;
-        else {
-          const allDance = pool.filter(isDanceBanger);
-          list = danceOnly.length ? [...danceOnly, ...allDance.filter((t) => !danceOnly.includes(t))] : allDance;
-        }
+        const allBangers = pool.filter((t) => isDanceBanger(t) && getBpmTier(t) >= 2);
+        const merged = [...danceOnly, ...allBangers.filter((t) => !danceOnly.includes(t))];
+        list = merged.length >= 12 ? merged : pool.filter(isDanceBanger);
         list = [...list].sort((a, b) => (getBpmTier(b) - getBpmTier(a)) || (Math.random() - 0.5));
       } else if (selectedEnergy === 'peak') {
         const noSlow = list.filter((t) => !isSlowOrSad(t));
@@ -1438,7 +1449,9 @@
       if (selectedArtists.size) {
         const fav = list.filter((t) => [...selectedArtists].some((a) => (t.artist || '').toLowerCase().includes(a.toLowerCase())));
         const rest = list.filter((t) => !fav.includes(t));
-        list = [...fav, ...rest];
+        list = [...deClusterArtists(fav, 2), ...deClusterArtists(rest, 3)];
+      } else {
+        list = deClusterArtists(list, 3);
       }
       setQueue = list.slice(0, 30);
       renderPreviewList();

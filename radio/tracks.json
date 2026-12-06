@@ -2389,5 +2389,470 @@
     "duration": 312,
     "hookStart": 217,
     "hookEnd": 281
+  },
+  {
+    "id": "bng_12",
+    "title": "DJ Waley Babu",
+    "artist": "Badshah & Aastha Gill",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "OulN7vTDq1I",
+    "duration": 156,
+    "hookStart": 37,
+    "hookEnd": 106
+  },
+  {
+    "id": "bng_06",
+    "title": "Garmi",
+    "artist": "Badshah & Neha Kakkar",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "IE8OD5FbU-c",
+    "duration": 277,
+    "hookStart": 50,
+    "hookEnd": 88
+  },
+  {
+    "id": "bng_02",
+    "title": "Kar Gayi Chull",
+    "artist": "Badshah & Fazilpuria",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "NTHz9ephYTw",
+    "duration": 142,
+    "hookStart": 12,
+    "hookEnd": 82
+  },
+  {
+    "id": "bng_08",
+    "title": "Tunak Tunak Tun",
+    "artist": "Daler Mehndi",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "92ydUdqWE1g",
+    "duration": 256,
+    "hookStart": 23,
+    "hookEnd": 77
+  },
+  {
+    "id": "bng_13",
+    "title": "Saturday Saturday",
+    "artist": "Badshah & Indeep Bakshi",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "rW9_-dVCmrM",
+    "duration": 183,
+    "hookStart": 29,
+    "hookEnd": 77
+  },
+  {
+    "id": "bng_04",
+    "title": "Balam Pichkari",
+    "artist": "Vishal Dadlani & Shalmali Kholgade",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "0WtRNGubWGA",
+    "duration": 260,
+    "hookStart": 67,
+    "hookEnd": 107
+  },
+  {
+    "id": "bng_16",
+    "title": "Chammak Challo",
+    "artist": "Akon & Hamsika Iyer",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "oAVhUAaVCVQ",
+    "duration": 246,
+    "hookStart": 142,
+    "hookEnd": 182
+  },
+  {
+    "id": "bng_14",
+    "title": "Abhi Toh Party Shuru Hui Hai",
+    "artist": "Badshah & Aastha Gill",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "8LZgzAZ2lpQ",
+    "duration": 189,
+    "hookStart": 12,
+    "hookEnd": 70
+  },
+  {
+    "id": "bng_05",
+    "title": "Aankh Marey",
+    "artist": "Neha Kakkar & Mika Singh",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "_KhQT-LGb-4",
+    "duration": 203,
+    "hookStart": 12,
+    "hookEnd": 81
+  },
+  {
+    "id": "bng_01",
+    "title": "Kala Chashma",
+    "artist": "Badshah & Neha Kakkar",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "k4yXQkG2s1E",
+    "duration": 173,
+    "hookStart": 36,
+    "hookEnd": 104
+  },
+  {
+    "id": "bng_10",
+    "title": "London Thumakda",
+    "artist": "Labh Janjua & Neha Kakkar",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "udra3Mfw2oo",
+    "duration": 215,
+    "hookStart": 12,
+    "hookEnd": 54
+  },
+  {
+    "id": "bng_11",
+    "title": "Gallan Goodiyaan",
+    "artist": "Yashita Sharma & Shankar Mahadevan",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "jCEdTq3j-0U",
+    "duration": 278,
+    "hookStart": 12,
+    "hookEnd": 50
+  },
+  {
+    "id": "bng_09",
+    "title": "Mundian To Bach Ke",
+    "artist": "Panjabi MC",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "x9WO2ieJMYk",
+    "duration": 237,
+    "hookStart": 28,
+    "hookEnd": 66
+  },
+  {
+    "id": "bng_03",
+    "title": "Badtameez Dil",
+    "artist": "Benny Dayal & Shefali Alvares",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "II2EO3Nw4m0",
+    "duration": 271,
+    "hookStart": 43,
+    "hookEnd": 111
+  },
+  {
+    "id": "bng_07",
+    "title": "Bom Diggy Diggy",
+    "artist": "Zack Knight & Jasmin Walia",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "yIIGQB6EMAM",
+    "duration": 202,
+    "hookStart": 40,
+    "hookEnd": 109
+  },
+  {
+    "id": "bng_19",
+    "title": "Hookah Bar",
+    "artist": "Himesh Reshammiya & Vineet Singh",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "b4b1cMVZOUU",
+    "duration": 174,
+    "hookStart": 108,
+    "hookEnd": 146
+  },
+  {
+    "id": "bng_20",
+    "title": "Angreji Beat",
+    "artist": "Yo Yo Honey Singh & Gippy Grewal",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "wSOnIVKh6gU",
+    "duration": 218,
+    "hookStart": 81,
+    "hookEnd": 150
+  },
+  {
+    "id": "bng_24",
+    "title": "Dil Chori",
+    "artist": "Yo Yo Honey Singh",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "xWi8nDUjHGA",
+    "duration": 212,
+    "hookStart": 39,
+    "hookEnd": 108
+  },
+  {
+    "id": "bng_26",
+    "title": "Laung Laachi",
+    "artist": "Mannat Noor",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "YpkJO_GrCo0",
+    "duration": 184,
+    "hookStart": 27,
+    "hookEnd": 96
+  },
+  {
+    "id": "bng_29",
+    "title": "Muqabla",
+    "artist": "Yash Narvekar & Parampara Thakur",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "IVMquMDUQZY",
+    "duration": 170,
+    "hookStart": 12,
+    "hookEnd": 82
+  },
+  {
+    "id": "bng_28",
+    "title": "Ghungroo",
+    "artist": "Arijit Singh & Shilpa Rao",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "qFkNATtc3mc",
+    "duration": 145,
+    "hookStart": 52,
+    "hookEnd": 90
+  },
+  {
+    "id": "bng_22",
+    "title": "Dope Shope",
+    "artist": "Yo Yo Honey Singh & Deep Money",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "NrXdauEv9HY",
+    "duration": 191,
+    "hookStart": 17,
+    "hookEnd": 86
+  },
+  {
+    "id": "bng_31",
+    "title": "Zingaat",
+    "artist": "Ajay-Atul",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "Rd9wF5fAnVw",
+    "duration": 176,
+    "hookStart": 49,
+    "hookEnd": 119
+  },
+  {
+    "id": "bng_32",
+    "title": "Malhari",
+    "artist": "Vishal Dadlani",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "l_MyUGq7pgs",
+    "duration": 220,
+    "hookStart": 12,
+    "hookEnd": 81
+  },
+  {
+    "id": "bng_23",
+    "title": "Proper Patola",
+    "artist": "Diljit Dosanjh & Badshah",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "YmXJp4RtBCM",
+    "duration": 180,
+    "hookStart": 28,
+    "hookEnd": 98
+  },
+  {
+    "id": "bng_33",
+    "title": "Tattad Tattad",
+    "artist": "Aditya Narayan",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "sIooFGRBZJY",
+    "duration": 311,
+    "hookStart": 33,
+    "hookEnd": 103
+  },
+  {
+    "id": "bng_30",
+    "title": "Naatu Naatu",
+    "artist": "Rahul Sipligunj & Kaala Bhairava",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "sAzlWScHTc4",
+    "duration": 275,
+    "hookStart": 12,
+    "hookEnd": 50
+  },
+  {
+    "id": "bng_21",
+    "title": "Brown Rang",
+    "artist": "Yo Yo Honey Singh",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "PqFMFVcCZgI",
+    "duration": 179,
+    "hookStart": 44,
+    "hookEnd": 113
+  },
+  {
+    "id": "bng_25",
+    "title": "Morni Banke",
+    "artist": "Guru Randhawa & Neha Kakkar",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "MhgURCPNoD0",
+    "duration": 197,
+    "hookStart": 12,
+    "hookEnd": 50
+  },
+  {
+    "id": "bng_27",
+    "title": "Nashe Si Chadh Gayi",
+    "artist": "Arijit Singh",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "HoCwa6gnmM0",
+    "duration": 228,
+    "hookStart": 22,
+    "hookEnd": 91
+  },
+  {
+    "id": "bng_34",
+    "title": "Illegal Weapon 2.0",
+    "artist": "Jasmine Sandlas & Garry Sandhu",
+    "vibes": [
+      "party",
+      "dance",
+      "club",
+      "banger"
+    ],
+    "yt": "GOkJguI8kYc",
+    "duration": 217,
+    "hookStart": 12,
+    "hookEnd": 59
   }
 ]
