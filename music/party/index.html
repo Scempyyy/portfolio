@@ -1112,7 +1112,7 @@
       const ytId = track.yt || track.id;
       const a = decks[dk];
       if (!ytId || a.dataset.preloadedYt === ytId) return;
-      const cfg = getTrackWindow(track);
+      const cfg = getTrackWindow(track, setQueue[0] === track);
       a.pause();
       a.dataset.preloadedYt = ytId;
       a.dataset.seekedStart = '0';
@@ -1376,11 +1376,15 @@
       };
     });
 
-    function getTrackWindow(t) {
+    function getTrackWindow(t, isFirst = false) {
       const dur = t.duration || 195;
       const baseStart = typeof t.hookStart === 'number' ? t.hookStart : 28;
       const baseEnd = typeof t.hookEnd === 'number' ? t.hookEnd : Math.min(dur - 8, baseStart + 48);
       const baseWin = Math.max(32, baseEnd - baseStart);
+      if (isFirst) {
+        const end = Math.min(dur - 6, Math.max(48, baseEnd));
+        return { start: 0, win: end, end, dur };
+      }
       if (selectedEnergy === 'bangers') {
         const start = Math.min(dur - 35, baseStart + 4);
         const win = Math.min(38, Math.max(30, baseWin - 10));
@@ -1469,7 +1473,7 @@
       const box = document.getElementById('preview-list');
       box.innerHTML = '';
       setQueue.forEach((t, i) => {
-        const w = getTrackWindow(t);
+        const w = getTrackWindow(t, i === 0);
         const hash = (t.title || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
         const baseLvl = selectedEnergy === 'bangers' ? 8 : selectedEnergy === 'peak' ? 7 : selectedEnergy === 'warmup' ? 5 : 4;
         const lvl = Math.min(10, Math.max(4, baseLvl + (hash % 3)));
@@ -1528,7 +1532,7 @@
       list.innerHTML = '';
 
       const rowEls = setQueue.map((t, i) => {
-        const w = getTrackWindow(t);
+        const w = getTrackWindow(t, i === 0);
         const r = document.createElement('div');
         r.className = 'set-row';
         r.innerHTML = `<div class="set-idx">${i + 1}</div><div style="min-width:0;"><div class="set-title">${t.title}</div><div class="set-artist">${t.artist}</div></div><div class="set-win" style="grid-column:span 2;color:var(--muted);">QUEUED</div><div class="set-win">${fmtSec(w.start)}-${fmtSec(w.end)}</div>`;
@@ -1634,7 +1638,7 @@
       document.getElementById('play-full-cta').classList.remove('lime');
 
       const track = setQueue[curIdx];
-      const cfg = getTrackWindow(track);
+      const cfg = getTrackWindow(track, curIdx === 0);
       const ytId = track.yt || track.id;
       const prevKey = activeDeck;
       const preloadedKey = DECK_KEYS.find((k) => k !== prevKey && decks[k].dataset.preloadedYt === ytId);
