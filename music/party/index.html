@@ -1446,9 +1446,8 @@
       if (!list.length) list = [...pool];
       if (selectedEnergy === 'bangers') {
         const danceOnly = list.filter(isDanceBanger);
-        const allBangers = pool.filter((t) => isDanceBanger(t) && getBpmTier(t) >= 2);
-        const merged = [...danceOnly, ...allBangers.filter((t) => !danceOnly.includes(t))];
-        list = merged.length >= 12 ? merged : pool.filter(isDanceBanger);
+        const noSlow = list.filter((t) => !isSlowOrSad(t));
+        list = danceOnly.length ? danceOnly : (noSlow.length ? noSlow : list);
         list = [...list].sort((a, b) => (getBpmTier(b) - getBpmTier(a)) || (Math.random() - 0.5));
       } else if (selectedEnergy === 'peak') {
         const noSlow = list.filter((t) => !isSlowOrSad(t));
