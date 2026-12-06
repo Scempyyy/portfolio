@@ -804,7 +804,7 @@
           <div class="card-title">WARMING UP</div>
           <div class="card-sub">People arriving, building slowly</div>
         </button>
-        <button class="party-card big active" data-energy="peak">
+        <button class="party-card big" data-energy="peak">
           <div class="card-title">PEAK</div>
           <div class="card-sub">Full room, dancefloor energy</div>
         </button>
@@ -828,7 +828,7 @@
           <div class="card-title">10-20</div>
           <div class="card-sub">A proper party</div>
         </button>
-        <button class="party-card big active" data-crowd="20+">
+        <button class="party-card big" data-crowd="20+">
           <div class="card-title">20+</div>
           <div class="card-sub">A dancefloor</div>
         </button>
@@ -1150,8 +1150,8 @@
     let isPlaying = false;
     let playFullThisTrack = false;
     let currentStep = 1;
-    let selectedLangs = new Set(['punjabi']);
-    let selectedKinds = new Set(['party']);
+    let selectedLangs = new Set();
+    let selectedKinds = new Set();
     let selectedArtists = new Set();
     let selectedEnergy = 'peak';
     let selectedCrowd = '20+';
@@ -1247,10 +1247,10 @@
     document.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => goStep(Number(b.dataset.back)); });
 
     const LANG_DEFS = [
-      { id: 'hindi', label: 'HINDI' },
-      { id: 'punjabi', label: 'PUNJABI' },
       { id: 'himachali', label: 'HIMACHALI / NATI' },
       { id: 'rajasthani', label: 'RAJASTHANI' },
+      { id: 'punjabi', label: 'PUNJABI' },
+      { id: 'hindi', label: 'HINDI' },
       { id: 'dhh', label: 'DESI HIP-HOP' },
       { id: 'chill', label: 'CHILL / LOFI' },
       { id: 'shaadi', label: 'BOLLYWOOD & SHAADI' },
@@ -1258,7 +1258,7 @@
     ];
 
     function trackLangMatch(t, langs) {
-      if (langs.has('all')) return true;
+      if (!langs.size || langs.has('all')) return true;
       const vibes = (t.vibes || []).join(' ').toLowerCase();
       const s = `${t.title} ${t.artist} ${t.album || ''} ${t.mood || ''} ${vibes}`.toLowerCase();
       const isH = vibes.includes('himachali') || /nati|pahadi|himachali|kuldeep sharma|hansraj raghuwanshi|vicky chauhan|chamba|shimla|rohru|kullvi|sirmauri|kinnauri/.test(s);
@@ -1286,15 +1286,16 @@
         btn.className = `party-card ${selectedLangs.has(ld.id) ? 'active' : ''}`;
         btn.innerHTML = `<div class="card-title">${ld.label}</div><div class="card-sub">${cnt} songs ready</div>`;
         btn.onclick = () => {
-          if (selectedLangs.has(ld.id) && selectedLangs.size > 1) selectedLangs.delete(ld.id);
+          if (selectedLangs.has(ld.id)) selectedLangs.delete(ld.id);
           else selectedLangs.add(ld.id);
           renderLangGrid();
         };
         g.appendChild(btn);
       });
+      document.getElementById('step1-next').disabled = selectedLangs.size === 0;
     }
 
-    document.getElementById('step1-next').onclick = () => goStep(2);
+    document.getElementById('step1-next').onclick = () => { if (selectedLangs.size) goStep(2); };
     document.getElementById('shaadi-btn').onclick = () => {
       selectedLangs = new Set(['hindi', 'punjabi']);
       selectedKinds = new Set(['wedding', 'party']);
@@ -1312,25 +1313,24 @@
         { id: 'sad', label: 'SAD' },
         { id: 'gym', label: 'GYM / WORKOUT' }
       ];
-      [...selectedLangs].slice(0, 3).forEach((lg) => {
-        const grp = document.createElement('div');
-        grp.className = 'kind-group';
-        grp.innerHTML = `<div class="kind-lbl">${lg}</div><div class="grid-4"></div>`;
-        const grid = grp.querySelector('.grid-4');
-        const langCount = Math.max(12, pool.filter((t) => trackLangMatch(t, new Set([lg]))).length);
-        kinds.forEach((k, idx) => {
-          const btn = document.createElement('button');
-          btn.className = `party-card ${selectedKinds.has(k.id) ? 'active' : ''}`;
-          const est = Math.max(8, Math.round(langCount * [0.65, 0.35, 0.2, 0.4][idx]));
-          btn.innerHTML = `<div class="card-title">${k.label}</div><div class="card-sub">${est} ready</div>`;
-          btn.onclick = () => {
-            if (selectedKinds.has(k.id)) selectedKinds.delete(k.id); else selectedKinds.add(k.id);
-            renderKinds();
-          };
-          grid.appendChild(btn);
-        });
-        box.appendChild(grp);
+      const grp = document.createElement('div');
+      grp.className = 'kind-group';
+      const lbl = selectedLangs.size ? [...selectedLangs].map((x) => x.toUpperCase()).join(' · ') : 'ALL SOUNDS';
+      grp.innerHTML = `<div class="kind-lbl">${lbl}</div><div class="grid-4"></div>`;
+      const grid = grp.querySelector('.grid-4');
+      const langCount = Math.max(8, pool.filter((t) => trackLangMatch(t, selectedLangs)).length);
+      kinds.forEach((k, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `party-card ${selectedKinds.has(k.id) ? 'active' : ''}`;
+        const est = Math.max(4, Math.round(langCount * [0.65, 0.35, 0.2, 0.4][idx]));
+        btn.innerHTML = `<div class="card-title">${k.label}</div><div class="card-sub">${est} ready</div>`;
+        btn.onclick = () => {
+          if (selectedKinds.has(k.id)) selectedKinds.delete(k.id); else selectedKinds.add(k.id);
+          renderKinds();
+        };
+        grid.appendChild(btn);
       });
+      box.appendChild(grp);
     }
     document.getElementById('step2-next').onclick = () => goStep(3);
 
