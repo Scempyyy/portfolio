@@ -1183,9 +1183,35 @@
       return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
     }
 
+    function isSlowOrSad(t) {
+      const vibes = (t.vibes || []).join(' ').toLowerCase();
+      if (/maa|emotional|sad|lofi|chill|slow/.test(vibes)) return true;
+      const s = `${t.title} ${t.artist}`.toLowerCase();
+      return /lofi|slowed|reverb|unplugged|acoustic|sad|emotional|maa|arijit singh|jubin nautiyal|atif aslam|darshan raval|b praak|ankit tiwari|hamari adhuri|tum hi ho|channa mereya|agar tum|kaise hua|tera ban|shayad|khairiyat|raabta|kabira|bekhayali|tujhe kitna|pachtaoge|filhall|mann bharya/.test(s);
+    }
+
+    function isDanceBanger(t) {
+      if (isSlowOrSad(t)) return false;
+      const vibes = (t.vibes || []).join(' ').toLowerCase();
+      if (/punjabi-dj|party|club|dance|bhangra/.test(vibes)) return true;
+      const s = `${t.title} ${t.artist}`.toLowerCase();
+      return /diljit|sidhu moose|karan aujla|ap dhillon|shubh|badshah|honey singh|yo yo|raftaar|divine|guru randhawa|harrdy sandhu|jazzy b|sukhbir|daler mehndi|mika singh|neha kakkar|parmish|jass manak|gurlez|ammy virk|bohemia|sukhe|imran khan|dr zeus|ikky|intense|dj|remix|bhangra|dhol|party|dance|club|bass|tauba|brown munde|excuses|amplifier|patiala|kala chashma|kar gayi chull|bom diggy|lahore|high rated|suit suit|3 peg|so high|levels|softly|making memories|admirin|cheques|still rollin|elevated|lalkara|born to shine|goat|lover|5 taara|laembadgini|tareefan|dj waley|proper patola|saturday|abhi toh party|badtameez|balam pichkari|nashe si|ghungroo|dilliwaali|london thumakda|gal ban|tunak|mundian|rubicon|hookah bar|desi kalakaar|blue eyes|angreji beat|brown rang|dope shope|swag se|aankh marey|garmi|muqabla|illegal weapon|naagin|bijlee/.test(s);
+    }
+
     function buildPreviewSet() {
       let list = pool.filter((t) => trackLangMatch(t, selectedLangs));
       if (!list.length) list = [...pool];
+      if (selectedEnergy === 'bangers') {
+        const danceOnly = list.filter(isDanceBanger);
+        if (danceOnly.length >= 12) list = danceOnly;
+        else {
+          const allDance = pool.filter(isDanceBanger);
+          list = danceOnly.length ? [...danceOnly, ...allDance.filter((t) => !danceOnly.includes(t))] : allDance;
+        }
+      } else if (selectedEnergy === 'peak') {
+        const noSlow = list.filter((t) => !isSlowOrSad(t));
+        if (noSlow.length >= 15) list = noSlow;
+      }
       if (selectedArtists.size) {
         const fav = list.filter((t) => [...selectedArtists].some((a) => (t.artist || '').toLowerCase().includes(a.toLowerCase())));
         const rest = list.filter((t) => !fav.includes(t)).sort(() => Math.random() - 0.5);
