@@ -863,13 +863,13 @@
     let pool = [];
     let setQueue = [];
     let curIdx = 0;
+    const DECK_KEYS = ['A', 'B', 'C', 'D'];
     let activeDeck = 'A';
-    const decks = { A: new Audio(), B: new Audio() };
-    decks.A.crossOrigin = 'anonymous';
-    decks.B.crossOrigin = 'anonymous';
+    const decks = { A: new Audio(), B: new Audio(), C: new Audio(), D: new Audio() };
+    DECK_KEYS.forEach((dk) => { decks[dk].crossOrigin = 'anonymous'; decks[dk].preload = 'auto'; });
     let audioCtx = null;
-    const deckGains = { A: null, B: null };
-    const crossfadeSec = 4;
+    const deckGains = { A: null, B: null, C: null, D: null };
+    const crossfadeSec = 4.5;
     let useFallbackYT = false;
 
     function makeEqualPowerCurve(fromVal, toVal, steps = 64) {
@@ -890,7 +890,7 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       audioCtx = new AC();
-      ['A', 'B'].forEach((dk) => {
+      DECK_KEYS.forEach((dk) => {
         const src = audioCtx.createMediaElementSource(decks[dk]);
         const g = audioCtx.createGain();
         g.gain.value = dk === activeDeck ? 1 : 0;
@@ -898,6 +898,46 @@
         g.connect(audioCtx.destination);
         deckGains[dk] = g;
       });
+    }
+
+    function preloadDeck(dk, track) {
+      if (!track) return;
+      const ytId = track.yt || track.id;
+      const a = decks[dk];
+      if (!ytId || a.dataset.preloadedYt === ytId) return;
+      const cfg = getTrackWindow(track);
+      a.pause();
+      a.dataset.preloadedYt = ytId;
+      a.dataset.seekedStart = '0';
+      a.onloadedmetadata = () => {
+        if (a.dataset.preloadedYt === ytId && cfg.start > 0 && cfg.start < a.duration) {
+          a.currentTime = cfg.start;
+          a.dataset.seekedStart = '1';
+        }
+      };
+      a.src = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(ytId)}`;
+      a.load();
+    }
+
+    function preloadNextThree(fromIdx, skipKey) {
+      if (!setQueue.length) return;
+      const activeIdx = DECK_KEYS.indexOf(activeDeck);
+      const yts = [];
+      for (let k = 1; k <= 3; k++) {
+        const nt = setQueue[(fromIdx + k) % setQueue.length];
+        const dk = DECK_KEYS[(activeIdx + k) % 4];
+        if (nt) {
+          yts.push(nt.yt || nt.id);
+          if (dk !== skipKey) preloadDeck(dk, nt);
+        }
+      }
+      if (yts.length) {
+        fetch(`${API_BASE}/api/music/precache`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ yts }),
+        }).catch(() => {});
+      }
     }
 
     let isPlaying = false;
@@ -1186,6 +1226,10 @@
         };
         box.appendChild(row);
       });
+      if (setQueue.length) {
+        preloadDeck('B', setQueue[0]);
+        preloadNextThree(0, 'B');
+      }
     }
 
     document.getElementById('approve-play-btn').onclick = () => {
@@ -1250,8 +1294,10 @@
 
       const track = setQueue[curIdx];
       const cfg = getTrackWindow(track);
+      const ytId = track.yt || track.id;
       const prevKey = activeDeck;
-      const nextKey = activeDeck === 'A' ? 'B' : 'A';
+      const preloadedKey = DECK_KEYS.find((k) => k !== prevKey && decks[k].dataset.preloadedYt === ytId);
+      const nextKey = preloadedKey || DECK_KEYS[(DECK_KEYS.indexOf(prevKey) + 1) % 4];
       activeDeck = nextKey;
 
       updateDeckUI(track, cfg);
@@ -1259,52 +1305,55 @@
       clearInterval(timerId);
       clearTimeout(fadeId);
 
-      // Pre-warm next 4 tracks via own backend /api/music/precache (same as music/index.html)
-      try {
-        const up = [];
-        for (let k = 1; k <= 4; k++) {
-          const nt = setQueue[(curIdx + k) % setQueue.length];
-          if (nt && (nt.yt || nt.id)) up.push(nt.yt || nt.id);
-        }
-        if (up.length) {
-          fetch(`${API_BASE}/api/music/precache`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ yts: up }),
-          }).catch(() => {});
-        }
-      } catch (_) {}
+      // Keep the next 3 songs preloaded & pre-seeked on the other 3 decks
+      preloadNextThree(curIdx, prevKey);
 
-      const ytId = track.yt || track.id;
       const streamUrl = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(ytId)}`;
       const audio = decks[nextKey];
       const prevAudio = decks[prevKey];
       const canCrossfade = Boolean(crossfadeSec > 0 && !useFallbackYT && !prevAudio.paused && deckGains[prevKey] && deckGains[nextKey] && audioCtx);
 
       useFallbackYT = false;
-      if (ytDecks[prevKey] && ytReadyDecks[prevKey]) try { ytDecks[prevKey].pauseVideo(); } catch (_) {}
-      if (ytDecks[nextKey] && ytReadyDecks[nextKey]) try { ytDecks[nextKey].pauseVideo(); } catch (_) {}
+      const ytNextKey = (nextKey === 'A' || nextKey === 'C') ? 'A' : 'B';
+      const ytPrevKey = (prevKey === 'A' || prevKey === 'C') ? 'A' : 'B';
+      if (ytDecks[ytPrevKey] && ytReadyDecks[ytPrevKey]) try { ytDecks[ytPrevKey].pauseVideo(); } catch (_) {}
+      if (ytDecks[ytNextKey] && ytReadyDecks[ytNextKey]) try { ytDecks[ytNextKey].pauseVideo(); } catch (_) {}
 
       if (!canCrossfade) {
-        prevAudio.pause();
-        if (deckGains[prevKey] && audioCtx) {
-          deckGains[prevKey].gain.cancelScheduledValues(audioCtx.currentTime);
-          deckGains[prevKey].gain.setValueAtTime(0, audioCtx.currentTime);
-        }
+        DECK_KEYS.forEach((dk) => {
+          if (dk !== nextKey && !decks[dk].paused) decks[dk].pause();
+          if (dk !== nextKey && deckGains[dk] && audioCtx) {
+            deckGains[dk].gain.cancelScheduledValues(audioCtx.currentTime);
+            deckGains[dk].gain.setValueAtTime(0, audioCtx.currentTime);
+          }
+        });
       }
 
       audio.onplaying = null;
-      audio.onloadedmetadata = () => {
-        if (tok !== playToken) return;
-        if (cfg.start > 0 && cfg.start < audio.duration) audio.currentTime = cfg.start;
-      };
+      const alreadyLoaded = audio.dataset.preloadedYt === ytId && audio.src;
+      if (alreadyLoaded) {
+        if (audio.readyState >= 1 && cfg.start > 0 && Math.abs((audio.currentTime || 0) - cfg.start) > 3 && cfg.start < (audio.duration || 999)) {
+          audio.currentTime = cfg.start;
+        }
+        audio.onloadedmetadata = () => {
+          if (tok !== playToken) return;
+          if (cfg.start > 0 && cfg.start < audio.duration) audio.currentTime = cfg.start;
+        };
+      } else {
+        audio.dataset.preloadedYt = ytId;
+        audio.onloadedmetadata = () => {
+          if (tok !== playToken) return;
+          if (cfg.start > 0 && cfg.start < audio.duration) audio.currentTime = cfg.start;
+        };
+        audio.src = streamUrl;
+      }
 
       const startYTFallback = () => {
         if (tok !== playToken) return;
         useFallbackYT = true;
         prevAudio.pause();
-        const pNext = ytDecks[nextKey];
-        if (!ytReadyDecks[nextKey] || !pNext) {
+        const pNext = ytDecks[ytNextKey];
+        if (!ytReadyDecks[ytNextKey] || !pNext) {
           pendingPlayIdx = curIdx;
           document.getElementById('agent-status').textContent = 'LOADING DECK...';
           return;
@@ -1318,7 +1367,6 @@
       };
 
       audio.onerror = startYTFallback;
-      audio.src = streamUrl;
       isPlaying = true;
 
       if (canCrossfade) {
@@ -1326,7 +1374,7 @@
         deckGains[nextKey].gain.cancelScheduledValues(now0);
         deckGains[nextKey].gain.setValueAtTime(0, now0);
         let faded = false;
-        audio.onplaying = () => {
+        const startFade = () => {
           if (faded || tok !== playToken) return;
           faded = true;
           consecutiveErrors = 0;
@@ -1335,9 +1383,13 @@
           deckGains[prevKey].gain.cancelScheduledValues(t0);
           deckGains[nextKey].gain.setValueCurveAtTime(makeEqualPowerCurve(0, 1), t0, crossfadeSec);
           deckGains[prevKey].gain.setValueCurveAtTime(makeEqualPowerCurve(1, 0), t0, crossfadeSec);
-          fadeId = setTimeout(() => { prevAudio.pause(); }, crossfadeSec * 1000 + 80);
+          fadeId = setTimeout(() => {
+            prevAudio.pause();
+            if (tok === playToken) preloadNextThree(curIdx, null);
+          }, crossfadeSec * 1000 + 80);
         };
-        audio.play().catch(startYTFallback);
+        audio.onplaying = startFade;
+        audio.play().then(() => { if (audio.readyState >= 2) startFade(); }).catch(startYTFallback);
       } else {
         if (deckGains[nextKey] && audioCtx) {
           deckGains[nextKey].gain.cancelScheduledValues(audioCtx.currentTime);
@@ -1347,12 +1399,13 @@
         audio.play().catch(startYTFallback);
       }
 
+      const fadeTrigger = Math.max(cfg.start + 12, cfg.end - crossfadeSec);
       timerId = setInterval(() => {
         if (tok !== playToken || !isPlaying) return;
         let pos = 0, dur = cfg.dur || 180;
         if (useFallbackYT) {
-          const p = ytDecks[nextKey];
-          if (!p || !ytReadyDecks[nextKey]) return;
+          const p = ytDecks[ytNextKey];
+          if (!p || !ytReadyDecks[ytNextKey]) return;
           try {
             pos = p.getCurrentTime ? p.getCurrentTime() : 0;
             const d = p.getDuration ? p.getDuration() : 0;
@@ -1371,7 +1424,7 @@
           b.classList.toggle('played', bp <= pct);
           b.classList.toggle('in-hook', bp >= (cfg.start / dur) && bp <= (cfg.end / dur));
         });
-        if (!playFullThisTrack && pos >= cfg.end && pos < cfg.end + 6) {
+        if (!playFullThisTrack && pos >= fadeTrigger && pos < cfg.end + 6) {
           clearInterval(timerId);
           skipNext();
         }
