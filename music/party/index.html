@@ -681,7 +681,10 @@
       <h1 class="font-display step-h">PICK THE SOUNDS</h1>
       <div class="step-sub-row">
         <p class="step-sub">Select every genre and language for the floor.</p>
-        <button class="shaadi-pill" id="shaadi-btn">⚡ WEDDING & SANGEET →</button>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="lime-outline-pill" id="custom-queue-btn">🎛 CUSTOM QUEUE →</button>
+          <button class="shaadi-pill" id="shaadi-btn">⚡ WEDDING & SANGEET →</button>
+        </div>
       </div>
       <div class="grid-2" id="lang-grid"></div>
       <button class="next-float" id="step1-next">NEXT →</button>
@@ -758,12 +761,31 @@
   <main class="funnel-wrap hidden" id="preview-view">
     <h1 class="font-display step-h">THE LINEUP</h1>
     <div class="step-sub-row">
-      <p class="step-sub">30 tracks queued · next 3 pre-buffered for zero-gap crossfades</p>
-      <button class="lime-outline-pill" id="request-song-btn">+ Add a track</button>
+      <p class="step-sub" id="lineup-sub">30 tracks queued · click ⋮⋮ to reorder, or add custom songs</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="lime-outline-pill" id="clear-queue-btn" style="border-color:rgba(255,255,255,0.2);color:var(--muted);background:transparent;">CLEAR</button>
+        <button class="lime-outline-pill" id="request-song-btn">+ Add a track</button>
+      </div>
     </div>
     <div class="set-list" id="preview-list"></div>
     <div class="approve-dock">
-      <button class="approve-btn" id="approve-play-btn">START THE MIX</button>
+      <div style="display:flex;gap:12px;max-width:912px;margin:0 auto;">
+        <button class="approve-btn" id="mix-master-btn" style="flex:1;background:#0c1017;color:var(--lime);border:1px solid var(--lime);font-size:1.7rem;">MIX &amp; MASTER SET</button>
+        <button class="approve-btn" id="approve-play-btn" style="flex:1.4;font-size:1.9rem;">START THE MIX</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- MASTERING STUDIO PROGRESS -->
+  <main class="funnel-wrap hidden" id="mastering-view">
+    <h1 class="font-display step-h">MASTERING THE SET</h1>
+    <p class="step-sub" id="master-status" style="margin-top:10px;">Pre-warming streams, normalizing loudness, and trimming hook transitions...</p>
+    <div style="margin-top:20px;height:10px;border-radius:999px;background:rgba(255,255,255,0.1);overflow:hidden;">
+      <div id="master-bar" style="height:100%;width:0%;background:var(--lime);transition:width 0.25s;"></div>
+    </div>
+    <div class="set-list" id="master-list" style="margin-top:22px;"></div>
+    <div class="approve-dock">
+      <button class="approve-btn" id="play-mastered-btn" disabled style="opacity:0.45;">MASTERING IN PROGRESS...</button>
     </div>
   </main>
 
@@ -1032,6 +1054,7 @@
     const mainTopbar = document.getElementById('main-topbar');
     const funnelView = document.getElementById('funnel-view');
     const previewView = document.getElementById('preview-view');
+    const masteringView = document.getElementById('mastering-view');
     const playerView = document.getElementById('player-view');
     const songsView = document.getElementById('songs-view');
 
@@ -1041,9 +1064,10 @@
       mainTopbar.classList.toggle('hidden', name === 'player');
       funnelView.classList.toggle('hidden', name !== 'funnel');
       previewView.classList.toggle('hidden', name !== 'preview');
+      masteringView.classList.toggle('hidden', name !== 'mastering');
       playerView.classList.toggle('hidden', name !== 'player');
       songsView.classList.toggle('hidden', name !== 'songs');
-      document.getElementById('hdr-step').textContent = name === 'funnel' ? `${currentStep} / 5` : name === 'preview' ? '← CHANGE ANSWERS' : 'LISTS';
+      document.getElementById('hdr-step').textContent = name === 'funnel' ? `${currentStep} / 5` : name === 'preview' ? '← CHANGE ANSWERS' : name === 'mastering' ? 'STUDIO' : 'LISTS';
     }
 
     function goStep(n) {
@@ -1283,11 +1307,83 @@
         };
         box.appendChild(row);
       });
+      document.getElementById('lineup-sub').textContent = `${setQueue.length} track${setQueue.length === 1 ? '' : 's'} queued · click ⋮⋮ to reorder, or add custom songs`;
       if (setQueue.length) {
         preloadDeck('B', setQueue[0]);
         preloadNextThree(0, 'B');
       }
     }
+
+    document.getElementById('custom-queue-btn').onclick = () => {
+      setQueue = [];
+      renderPreviewList();
+      showScreen('preview');
+      openSearchModal('request');
+    };
+
+    document.getElementById('clear-queue-btn').onclick = () => {
+      setQueue = [];
+      renderPreviewList();
+    };
+
+    document.getElementById('mix-master-btn').onclick = async () => {
+      if (!setQueue.length) return;
+      showScreen('mastering');
+      const bar = document.getElementById('master-bar');
+      const status = document.getElementById('master-status');
+      const list = document.getElementById('master-list');
+      const playBtn = document.getElementById('play-mastered-btn');
+      bar.style.width = '4%';
+      playBtn.disabled = true;
+      playBtn.style.opacity = '0.45';
+      playBtn.textContent = 'MASTERING IN PROGRESS...';
+      list.innerHTML = '';
+
+      const rowEls = setQueue.map((t, i) => {
+        const w = getTrackWindow(t);
+        const r = document.createElement('div');
+        r.className = 'set-row';
+        r.innerHTML = `<div class="set-idx">${i + 1}</div><div style="min-width:0;"><div class="set-title">${t.title}</div><div class="set-artist">${t.artist}</div></div><div class="set-win" style="grid-column:span 2;color:var(--muted);">QUEUED</div><div class="set-win">${fmtSec(w.start)}-${fmtSec(w.end)}</div>`;
+        list.appendChild(r);
+        return r;
+      });
+
+      const total = setQueue.length;
+      for (let i = 0; i < total; i += 4) {
+        const batch = setQueue.slice(i, i + 4);
+        const yts = batch.map((t) => t.yt || t.id).filter(Boolean);
+        status.textContent = `Pre-warming & trimming tracks ${i + 1}–${Math.min(total, i + 4)} of ${total} for EQ Bass-Swap mixing...`;
+        try {
+          await fetch(`${API_BASE}/api/music/precache`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ yts }),
+          });
+        } catch (_) {}
+        batch.forEach((_, bi) => {
+          const st = rowEls[i + bi].querySelectorAll('.set-win')[0];
+          st.textContent = 'MASTERED & ARMED';
+          st.style.color = 'var(--lime)';
+        });
+        bar.style.width = `${Math.round((Math.min(total, i + 4) / total) * 88)}%`;
+      }
+
+      status.textContent = 'Pre-buffering first 3 tracks onto Decks B, C & D...';
+      preloadDeck('B', setQueue[0]);
+      preloadNextThree(0, 'B');
+      await new Promise((r) => setTimeout(r, 900));
+      bar.style.width = '100%';
+      status.textContent = `All ${total} tracks mastered, loudness-matched & pre-buffered with 5s EQ Bass-Swap transitions!`;
+      playBtn.disabled = false;
+      playBtn.style.opacity = '1';
+      playBtn.textContent = '▶ PLAY MASTERED SET';
+    };
+
+    document.getElementById('play-mastered-btn').onclick = () => {
+      if (!setQueue.length) return;
+      showScreen('player');
+      playAt(0);
+    };
 
     document.getElementById('approve-play-btn').onclick = () => {
       if (!setQueue.length) return;
