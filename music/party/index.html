@@ -3,37 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#070707" />
-  <title>PARTY · The aux, handled</title>
+  <meta name="theme-color" content="#05070a" />
+  <title>SCEMPYY // PARTY · Instant Hook DJ</title>
   <link rel="icon" href="/assets/favicon.jpg" type="image/jpeg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="/assets/fonts/fonts.css" />
   <style>
     :root {
-      --bg: #070707;
-      --card: #0b0b0b;
-      --lime: #c8ff00;
-      --text: #ffffff;
-      --muted: rgba(255, 255, 255, 0.48);
-      --border: rgba(255, 255, 255, 0.14);
+      --bg: #05070a;
+      --card: #0c1017;
+      --lime: #00f5d4;
+      --text: #f8fafc;
+      --muted: rgba(226, 232, 240, 0.56);
+      --border: rgba(255, 255, 255, 0.12);
       --beat: 0;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       min-height: 100dvh;
-      background: var(--bg);
+      background: radial-gradient(circle at 50% 0%, rgba(0, 245, 212, 0.08), transparent 55%), var(--bg);
       color: var(--text);
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: 'Rajdhani', system-ui, -apple-system, sans-serif;
       overflow-x: hidden;
     }
     .font-display {
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       text-transform: uppercase;
-      line-height: 1;
-      letter-spacing: 0.025em;
-      font-weight: 400;
+      line-height: 0.98;
+      letter-spacing: 0.03em;
+      font-weight: 700;
     }
     .text-lime { color: var(--lime); }
     .hidden { display: none !important; }
@@ -44,7 +41,7 @@
       inset: 0;
       pointer-events: none;
       z-index: 0;
-      box-shadow: inset 0 0 calc(30px + var(--beat) * 140px) rgba(200, 255, 0, calc(var(--beat) * 0.16));
+      box-shadow: inset 0 0 calc(30px + var(--beat) * 140px) rgba(0, 245, 212, calc(var(--beat) * 0.16));
     }
 
     @keyframes splash-line {
@@ -114,7 +111,7 @@
     }
     .top-right { display: flex; align-items: center; gap: 12px; }
     .step-counter {
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 1.45rem;
       color: rgba(255,255,255,0.45);
       letter-spacing: 0.04em;
@@ -139,7 +136,7 @@
       border-radius: 999px;
       color: rgba(255,255,255,0.65);
       padding: 6px 14px;
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 0.85rem;
       letter-spacing: 0.06em;
       text-transform: uppercase;
@@ -163,7 +160,7 @@
       background: transparent;
       border: none;
       color: rgba(255,255,255,0.55);
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 1.05rem;
       letter-spacing: 0.05em;
       text-transform: uppercase;
@@ -196,28 +193,28 @@
       padding: 6px 14px;
       border-radius: 999px;
       border: none;
-      background: linear-gradient(90deg, #ffb703, #fb8500);
+      background: linear-gradient(90deg, #00f5d4, #38bdf8);
       color: #1a0900;
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 0.95rem;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       cursor: pointer;
-      box-shadow: 0 0 24px rgba(251, 133, 0, 0.35);
+      box-shadow: 0 0 24px rgba(0, 245, 212, 0.3);
     }
     .lime-outline-pill {
       padding: 7px 16px;
       border-radius: 999px;
       border: 1px solid var(--lime);
-      background: rgba(200, 255, 0, 0.08);
+      background: rgba(0, 245, 212, 0.08);
       color: var(--lime);
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 0.95rem;
       letter-spacing: 0.05em;
       text-transform: uppercase;
       cursor: pointer;
     }
-    .lime-outline-pill:hover { background: var(--lime); color: #070707; }
+    .lime-outline-pill:hover { background: var(--lime); color: #031012; }
 
     /* GRIDS & CARDS */
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
@@ -226,7 +223,7 @@
     .party-card {
       text-align: left;
       padding: 24px 26px;
-      border-radius: 16px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--card);
       color: #fff;
@@ -240,11 +237,11 @@
     .party-card:hover { border-color: rgba(255,255,255,0.38); }
     .party-card.active {
       border-color: var(--lime);
-      background: rgba(200, 255, 0, 0.08);
+      background: rgba(0, 245, 212, 0.08);
     }
     .party-card.big { min-height: 168px; padding: 26px; }
     .card-title {
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: clamp(1.55rem, 2.5vw, 2.2rem);
       text-transform: uppercase;
       line-height: 1;
@@ -258,7 +255,7 @@
     }
     .kind-group { margin-top: 24px; }
     .kind-lbl {
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 1.05rem;
       letter-spacing: 0.06em;
       color: rgba(255,255,255,0.45);
@@ -291,7 +288,7 @@
       border: 1px solid var(--border);
       background: var(--card);
       color: #fff;
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 1.02rem;
       letter-spacing: 0.03em;
       text-transform: uppercase;
@@ -299,7 +296,7 @@
     }
     .artist-pill.active {
       background: var(--lime);
-      color: #070707;
+      color: #031012;
       border-color: var(--lime);
     }
 
@@ -310,23 +307,23 @@
       bottom: 28px;
       z-index: 20;
       padding: 16px 38px;
-      border-radius: 16px;
+      border-radius: 12px;
       border: none;
       background: var(--lime);
-      color: #070707;
-      font-family: 'Anton', 'Oswald', sans-serif;
+      color: #031012;
+      font-family: 'Oswald', sans-serif;
       font-size: 1.85rem;
       letter-spacing: 0.03em;
       text-transform: uppercase;
       cursor: pointer;
-      box-shadow: 0 10px 36px rgba(200, 255, 0, 0.28);
+      box-shadow: 0 10px 36px rgba(0, 245, 212, 0.28);
     }
     .next-float:disabled {
       opacity: 0.35;
       cursor: not-allowed;
     }
 
-    /* TONIGHT'S SET (PREVIEW) */
+    /* THE LINEUP (PREVIEW) */
     .set-list { margin-top: 22px; display: flex; flex-direction: column; }
     .set-row {
       display: grid;
@@ -342,7 +339,7 @@
       text-align: center;
     }
     .set-title {
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 1.35rem;
       text-transform: uppercase;
       letter-spacing: 0.02em;
@@ -382,7 +379,7 @@
       bottom: 0;
       z-index: 20;
       padding: 14px 24px 20px;
-      background: linear-gradient(to top, #070707 65%, transparent);
+      background: linear-gradient(to top, #05070a 65%, transparent);
     }
     .approve-btn {
       display: block;
@@ -393,8 +390,8 @@
       border-radius: 18px;
       border: none;
       background: var(--lime);
-      color: #070707;
-      font-family: 'Anton', 'Oswald', sans-serif;
+      color: #031012;
+      font-family: 'Oswald', sans-serif;
       font-size: 2.3rem;
       letter-spacing: 0.03em;
       text-transform: uppercase;
@@ -425,7 +422,7 @@
       border-radius: 999px;
       border: 1px solid rgba(255,255,255,0.18);
       background: rgba(255,255,255,0.03);
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 0.92rem;
       letter-spacing: 0.05em;
       color: rgba(255,255,255,0.75);
@@ -436,9 +433,9 @@
       padding: 6px 16px;
       border-radius: 999px;
       border: 1px solid var(--lime);
-      background: rgba(200, 255, 0, 0.08);
+      background: rgba(0, 245, 212, 0.08);
       color: var(--lime);
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 1.15rem;
       letter-spacing: 0.04em;
       font-variant-numeric: tabular-nums;
@@ -454,14 +451,14 @@
       cursor: pointer;
     }
     .deck-lbl {
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 1.35rem;
       color: rgba(255,255,255,0.45);
       letter-spacing: 0.04em;
     }
     .deck-lbl.live .dot { color: var(--lime); }
     .deck-title {
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: clamp(3.2rem, 8.5vw, 7.2rem);
       color: #fff;
       line-height: 0.94;
@@ -488,7 +485,7 @@
       position: absolute;
       inset: 0;
       pointer-events: none;
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 1rem;
       color: var(--lime);
       letter-spacing: 0.04em;
@@ -527,7 +524,7 @@
     .wave-bar.in-hook.played { background: var(--lime); }
     .deck-next { text-align: left; }
     .deck-next-title {
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: clamp(2rem, 4vw, 3.6rem);
       color: rgba(255,255,255,0.38);
       line-height: 0.96;
@@ -547,17 +544,17 @@
       z-index: 5;
     }
     .paused-stamp {
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: clamp(5rem, 13vw, 11rem);
-      color: rgba(200, 255, 0, 0.12);
+      color: rgba(0, 245, 212, 0.12);
       -webkit-text-stroke: 3px var(--lime);
       transform: rotate(-6deg);
       letter-spacing: 0.04em;
-      text-shadow: 0 0 40px rgba(200, 255, 0, 0.25);
+      text-shadow: 0 0 40px rgba(0, 245, 212, 0.25);
     }
     .paused-hint {
       margin-top: 10px;
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 1.25rem;
       letter-spacing: 0.05em;
       color: rgba(255,255,255,0.65);
@@ -574,7 +571,7 @@
       gap: 12px;
     }
     .agent-msg {
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 1.2rem;
       letter-spacing: 0.04em;
       color: rgba(255,255,255,0.78);
@@ -587,7 +584,7 @@
       border: 1px solid var(--border);
       background: transparent;
       color: rgba(255,255,255,0.68);
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 0.88rem;
       letter-spacing: 0.05em;
       cursor: pointer;
@@ -601,13 +598,13 @@
       border: 1px solid var(--border);
       background: var(--card);
       color: #fff;
-      font-family: 'Anton', 'Oswald', sans-serif;
+      font-family: 'Oswald', sans-serif;
       font-size: 1.9rem;
       letter-spacing: 0.03em;
       text-transform: uppercase;
       cursor: pointer;
     }
-    .deck-cta.lime { background: var(--lime); color: #070707; border-color: var(--lime); }
+    .deck-cta.lime { background: var(--lime); color: #031012; border-color: var(--lime); }
 
     /* MODAL */
     .modal-bg {
@@ -637,7 +634,7 @@
       padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #070707;
+      background: #05070a;
     }
 
     @media (max-width: 780px) {
@@ -658,11 +655,11 @@
   <!-- SPLASH -->
   <section id="splash-view">
     <div class="font-display splash-logo">PARTY</div>
-    <div class="font-display splash-tag">THE AUX, HANDLED.</div>
+    <div class="font-display splash-tag">SCEMPYY // INSTANT HOOK DJ</div>
     <div class="font-display splash-sub" id="splash-line">Every song starts at the drop.</div>
     <p class="splash-desc">
-      Tell PARTY the room and it plays the set: Hindi and Punjabi party songs that drop straight into the hook.
-      <a href="#songs" id="splash-songs-link">Song lists</a>
+      Pick the room vibe, crowd size, and energy — SCEMPYY pre-cues the next 3 tracks and mixes straight into every drop.
+      <a href="#songs" id="splash-songs-link">Browse playlists</a>
     </p>
   </section>
 
@@ -681,20 +678,20 @@
   <main class="funnel-wrap hidden" id="funnel-view">
     <!-- STEP 1: LANGUAGES -->
     <section id="step-1">
-      <h1 class="font-display step-h">WHAT ARE WE PLAYING?</h1>
+      <h1 class="font-display step-h">PICK THE SOUNDS</h1>
       <div class="step-sub-row">
-        <p class="step-sub">Pick every language the room wants.</p>
-        <button class="shaadi-pill" id="shaadi-btn">🌼 HAVING A SHAADI? →</button>
+        <p class="step-sub">Select every genre and language for the floor.</p>
+        <button class="shaadi-pill" id="shaadi-btn">⚡ WEDDING & SANGEET →</button>
       </div>
       <div class="grid-2" id="lang-grid"></div>
       <button class="next-float" id="step1-next">NEXT →</button>
     </section>
 
-    <!-- STEP 2: WHAT KIND? -->
+    <!-- STEP 2: SET THE MOOD -->
     <section id="step-2" class="hidden">
       <button class="back-link" data-back="1">← BACK</button>
-      <h1 class="font-display step-h">WHAT KIND?</h1>
-      <p class="step-sub" style="margin-top:10px;">Optional. Skip a language to take anything in it.</p>
+      <h1 class="font-display step-h">SET THE MOOD</h1>
+      <p class="step-sub" style="margin-top:10px;">Optional. Leave unselected to include all moods.</p>
       <div id="kind-groups"></div>
       <button class="next-float" id="step2-next">NEXT →</button>
     </section>
@@ -702,10 +699,10 @@
     <!-- STEP 3: GUEST LIST -->
     <section id="step-3" class="hidden">
       <button class="back-link" data-back="2">← BACK</button>
-      <h1 class="font-display step-h">WHO'S ON THE GUEST LIST?</h1>
+      <h1 class="font-display step-h">FAVORITE ARTISTS</h1>
       <div class="step-sub-row">
-        <p class="step-sub">Optional. Pick the artists you love: most of the set will be theirs.</p>
-        <button class="lime-outline-pill" id="skip-artists-btn">SKIP · SURPRISE ME →</button>
+        <p class="step-sub">Optional. Highlight artists you want prioritized in the mix.</p>
+        <button class="lime-outline-pill" id="skip-artists-btn">SURPRISE ME →</button>
       </div>
       <input class="artist-search" id="artist-search" type="text" placeholder="Find any artist" />
       <div class="artist-cloud" id="artist-cloud"></div>
@@ -715,7 +712,7 @@
     <!-- STEP 4: WHERE IN THE NIGHT -->
     <section id="step-4" class="hidden">
       <button class="back-link" data-back="3">← BACK</button>
-      <h1 class="font-display step-h">WHERE IN THE NIGHT ARE WE?</h1>
+      <h1 class="font-display step-h">CROWD ENERGY</h1>
       <div class="grid-2" id="energy-grid">
         <button class="party-card big" data-energy="bangers">
           <div class="card-title">ONLY BANGERS</div>
@@ -739,7 +736,7 @@
     <!-- STEP 5: HOW MANY PEOPLE -->
     <section id="step-5" class="hidden">
       <button class="back-link" data-back="4">← BACK</button>
-      <h1 class="font-display step-h">HOW MANY PEOPLE?</h1>
+      <h1 class="font-display step-h">ROOM SIZE</h1>
       <div class="grid-3" id="crowd-grid">
         <button class="party-card big" data-crowd="4-6">
           <div class="card-title">4-6</div>
@@ -757,16 +754,16 @@
     </section>
   </main>
 
-  <!-- TONIGHT'S SET (PREVIEW) -->
+  <!-- THE LINEUP (PREVIEW) -->
   <main class="funnel-wrap hidden" id="preview-view">
-    <h1 class="font-display step-h">TONIGHT'S SET</h1>
+    <h1 class="font-display step-h">THE LINEUP</h1>
     <div class="step-sub-row">
-      <p class="step-sub">The first 30 songs · more keep coming all night, same vibe</p>
-      <button class="lime-outline-pill" id="request-song-btn">Missing a song? Request it</button>
+      <p class="step-sub">30 tracks queued · next 3 pre-buffered for zero-gap crossfades</p>
+      <button class="lime-outline-pill" id="request-song-btn">+ Add a track</button>
     </div>
     <div class="set-list" id="preview-list"></div>
     <div class="approve-dock">
-      <button class="approve-btn" id="approve-play-btn">APPROVE &amp; PLAY</button>
+      <button class="approve-btn" id="approve-play-btn">START THE MIX</button>
     </div>
   </main>
 
@@ -799,7 +796,7 @@
       </div>
 
       <div class="deck-next">
-        <div class="deck-lbl"><span id="cue-deck-name">DECK B</span> ○ CUEING</div>
+        <div class="deck-lbl"><span id="cue-deck-name">DECK B</span> ○ READY NEXT</div>
         <div class="deck-next-title" id="next-title">—</div>
         <div class="deck-next-artist" id="next-artist">—</div>
       </div>
@@ -812,7 +809,7 @@
 
     <div>
       <div class="agent-strip">
-        <div class="agent-msg"><b>AGENT</b> <span id="agent-status">DROPPING STRAIGHT INTO THE HOOK</span></div>
+        <div class="agent-msg"><b>MIXER</b> <span id="agent-status">DROPPING STRAIGHT INTO THE HOOK</span></div>
         <div class="strip-btns">
           <button class="strip-btn" id="remove-next-btn">✕ REMOVE NEXT</button>
           <button class="strip-btn lime" id="play-next-btn">▶ PLAY NEXT</button>
@@ -851,12 +848,12 @@
   <script>
     const API_BASE = 'https://scempyy-cloud-backend.onrender.com';
     const SPLASH_LINES = [
-      'No more “bhai, ek gaana laga de”.',
-      'Every song starts at the drop.',
-      'Plug in. Pick the vibe. Party.',
-      'No boring intros. No dead air.',
-      "Your party's DJ just walked in.",
-      'From sangeet to after-party, sorted.'
+      'NO INTROS. NO DEAD AIR. PURE DANCEFLOOR.',
+      'DROPPING STRAIGHT INTO THE CHORUS.',
+      'NEXT 3 TRACKS PRE-BUFFERED. ZERO COOLDOWN.',
+      'AUTO-CROSSFADE DJ FOR THE ROOM.',
+      "BUILT FOR HOUSE PARTIES, SANGEETS & LATE NIGHTS.",
+      'PICK THE VIBE. HIT START. LET IT MIX.'
     ];
     document.getElementById('splash-line').textContent = SPLASH_LINES[Math.floor(Math.random() * SPLASH_LINES.length)];
 
@@ -1281,8 +1278,8 @@
 
     function updateDeckUI(track, cfg) {
       document.getElementById('vibe-summary').textContent = `${[...selectedLangs].join('/').toUpperCase()} · ${selectedEnergy.toUpperCase()} · ${selectedCrowd}`;
-      document.getElementById('active-deck-name').textContent = `DECK ${activeDeck}`;
-      document.getElementById('cue-deck-name').textContent = `DECK ${activeDeck === 'A' ? 'B' : 'A'}`;
+      document.getElementById('active-deck-name').textContent = `CH ${activeDeck}`;
+      document.getElementById('cue-deck-name').textContent = `CH ${activeDeck === 'A' ? 'B' : 'A'}`;
       document.getElementById('live-title').textContent = track.title;
       document.getElementById('live-artist').textContent = track.artist;
       const nxt = setQueue[curIdx + 1];
