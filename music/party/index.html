@@ -6,13 +6,16 @@
   <meta name="theme-color" content="#080808" />
   <title>SCEMPYY PARTY · The aux, handled</title>
   <link rel="icon" href="/assets/favicon.jpg" type="image/jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="/assets/fonts/fonts.css" />
   <link rel="stylesheet" href="/assets/fa/all.min.css" />
   <style>
     :root {
-      --bg: #080808;
+      --bg: #070707;
       --card: #0e0e0e;
-      --lime: #ccff00;
+      --lime: #c8ff00;
       --text: #ffffff;
       --muted: rgba(255, 255, 255, 0.52);
       --border: rgba(255, 255, 255, 0.14);
@@ -23,15 +26,15 @@
       min-height: 100dvh;
       background: var(--bg);
       color: var(--text);
-      font-family: 'Rajdhani', system-ui, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       overflow-x: hidden;
     }
     .font-display {
-      font-family: 'Oswald', sans-serif;
+      font-family: 'Anton', 'Oswald', sans-serif;
       text-transform: uppercase;
-      line-height: 0.96;
-      letter-spacing: 0.02em;
-      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.025em;
+      font-weight: 400;
     }
     .text-lime { color: var(--lime); }
     .hidden { display: none !important; }
@@ -42,7 +45,12 @@
       inset: 0;
       pointer-events: none;
       z-index: 0;
-      box-shadow: inset 0 0 calc(30px + var(--beat) * 140px) rgba(204, 255, 0, calc(var(--beat) * 0.16));
+      box-shadow: inset 0 0 calc(30px + var(--beat) * 140px) rgba(200, 255, 0, calc(var(--beat) * 0.16));
+    }
+
+    @keyframes splash-line {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     /* Step 1: NAUX-style Intro Splash */
@@ -55,32 +63,39 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 24px;
+      padding: 0 24px;
       cursor: pointer;
     }
     .splash-logo {
-      font-size: clamp(5.5rem, 19vw, 13rem);
+      font-size: clamp(120px, 22vw, 360px);
       color: var(--lime);
-      line-height: 0.86;
+      line-height: 1;
+      letter-spacing: -0.025em;
     }
     .splash-tag {
-      font-size: clamp(1.3rem, 3.2vw, 2.2rem);
-      color: rgba(255,255,255,0.55);
-      margin-top: 10px;
+      font-size: clamp(28px, 3vw, 48px);
+      color: rgba(255, 255, 255, 0.6);
+      letter-spacing: 0.025em;
+      line-height: 1.05;
     }
     .splash-sub {
-      font-size: clamp(1.1rem, 2.5vw, 1.65rem);
+      margin-top: 24px;
+      min-height: 1.2em;
+      font-size: clamp(26px, 2.6vw, 42px);
       color: var(--lime);
-      margin-top: 14px;
+      line-height: 1.2;
+      letter-spacing: 0.025em;
+      animation: 0.5s ease-out both splash-line;
     }
     .splash-desc {
-      margin-top: 16px;
-      max-width: 440px;
-      font-size: 0.95rem;
-      color: var(--muted);
-      line-height: 1.45;
+      margin-top: 32px;
+      max-width: 576px;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.3);
+      line-height: 1.5;
     }
-    .splash-desc a { color: var(--muted); text-decoration: underline; }
+    .splash-desc a { color: inherit; text-decoration: underline; }
+    .splash-desc a:hover { color: rgba(255, 255, 255, 0.6); }
 
     /* Top Header */
     .topbar {
@@ -164,7 +179,7 @@
       border-color: var(--lime);
       background: rgba(204, 255, 0, 0.08);
     }
-    .opt-title { font-family: 'Oswald', sans-serif; font-size: 1.25rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .opt-title { font-family: 'Anton', 'Oswald', sans-serif; font-size: 1.25rem; text-transform: uppercase; letter-spacing: 0.03em; }
     .opt-card.active .opt-title { color: var(--lime); }
     .opt-sub { font-size: 0.9rem; color: var(--muted); margin-top: 3px; }
 
@@ -175,7 +190,7 @@
       border: 1px solid var(--border);
       background: var(--card);
       color: #fff;
-      font-family: 'Oswald', sans-serif;
+      font-family: 'Anton', 'Oswald', sans-serif;
       font-size: 1rem;
       letter-spacing: 0.06em;
       text-transform: uppercase;
@@ -194,7 +209,7 @@
       border: none;
       background: var(--lime);
       color: #080808;
-      font-family: 'Oswald', sans-serif;
+      font-family: 'Anton', 'Oswald', sans-serif;
       font-size: 1.45rem;
       font-weight: 700;
       letter-spacing: 0.06em;
@@ -228,7 +243,7 @@
     .now-badge {
       display: inline-block;
       margin-top: 8px;
-      font-family: 'Oswald', sans-serif;
+      font-family: 'Anton', 'Oswald', sans-serif;
       font-size: 0.95rem;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -253,7 +268,7 @@
       border: 1px solid var(--border);
       background: rgba(255,255,255,0.04);
       color: #fff;
-      font-family: 'Oswald', sans-serif;
+      font-family: 'Anton', 'Oswald', sans-serif;
       font-size: 1.08rem;
       letter-spacing: 0.06em;
       text-transform: uppercase;
@@ -293,7 +308,7 @@
       border: 1px solid var(--border);
       background: transparent;
       color: var(--lime);
-      font-family: 'Oswald', sans-serif;
+      font-family: 'Anton', 'Oswald', sans-serif;
       font-size: 0.82rem;
       letter-spacing: 0.06em;
       cursor: pointer;
@@ -313,14 +328,11 @@
   <section id="splash-view">
     <div class="font-display splash-logo">NAUX</div>
     <div class="font-display splash-tag">THE AUX, HANDLED.</div>
-    <div class="font-display splash-sub">FROM SANGEET TO AFTER-PARTY, SORTED.</div>
+    <div class="font-display splash-sub" id="splash-line">Every song starts at the drop.</div>
     <p class="splash-desc">
       Tell NAUX the room and it plays the set: Hindi and Punjabi party songs that drop straight into the hook.
       <a href="#songs" id="splash-songs-link">Song lists</a>
     </p>
-    <div style="margin-top:26px;">
-      <button class="lime-cta" id="splash-enter-btn" style="width:auto;padding:12px 32px;font-size:1.15rem;">ENTER THE ROOM →</button>
-    </div>
   </section>
 
   <!-- HEADER (Steps 2, 3, Songs) -->
@@ -477,7 +489,19 @@
     const playerView = document.getElementById('player-view');
     const songsView = document.getElementById('songs-view');
 
+    const SPLASH_LINES = [
+      'No more “bhai, ek gaana laga de”.',
+      'Every song starts at the drop.',
+      'Plug in. Pick the vibe. Party.',
+      'No boring intros. No dead air.',
+      "Your party's DJ just walked in.",
+      'From sangeet to after-party, sorted.'
+    ];
+    document.getElementById('splash-line').textContent = SPLASH_LINES[Math.floor(Math.random() * SPLASH_LINES.length)];
+    let splashDone = false;
+
     function showView(v) {
+      splashDone = true;
       splashView.classList.add('hidden');
       mainTopbar.classList.remove('hidden');
       roomView.classList.toggle('hidden', v !== 'room');
@@ -485,7 +509,7 @@
       songsView.classList.toggle('hidden', v !== 'songs');
     }
 
-    document.getElementById('splash-enter-btn').onclick = () => showView('room');
+    setTimeout(() => { if (!splashDone) showView('room'); }, 2400);
     document.getElementById('splash-songs-link').onclick = (e) => { e.preventDefault(); e.stopPropagation(); showView('songs'); };
     splashView.onclick = () => showView('room');
     document.getElementById('hdr-home-btn').onclick = (e) => { e.preventDefault(); showView('room'); };
