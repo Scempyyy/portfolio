@@ -480,13 +480,14 @@
     .wave-wrap {
       position: relative;
       margin-top: 34px;
-      padding-top: 26px;
+      padding-top: 28px;
       max-width: 640px;
       cursor: pointer;
     }
     .wave-markers {
-      position: relative;
-      height: 22px;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
       font-family: 'Anton', 'Oswald', sans-serif;
       font-size: 1rem;
       color: var(--lime);
@@ -495,8 +496,19 @@
     .wave-marker {
       position: absolute;
       top: 0;
+      bottom: 0;
       transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       white-space: nowrap;
+    }
+    .wave-marker::after {
+      content: '';
+      width: 3px;
+      flex: 1;
+      margin-top: 4px;
+      background: var(--lime);
     }
     .wave-bars {
       display: flex;
@@ -942,7 +954,7 @@
       { id: 'punjabi', label: 'PUNJABI' },
       { id: 'dhh', label: 'DESI HIP-HOP' },
       { id: 'chill', label: 'CHILL / LOFI' },
-      { id: 'english', label: 'ENGLISH / POP' },
+      { id: 'shaadi', label: 'BOLLYWOOD & SHAADI' },
       { id: 'all', label: 'ALL PARTY MIX' }
     ];
 
@@ -952,12 +964,12 @@
       const isP = /punjabi|sidhu|karan aujla|diljit|ap dhillon|shubh|parmish|gurlez|jass|ammy|guru randhawa|babbu|bohemia|jazzy|sukhbir/.test(s);
       const isD = /raftaar|krsna|kr\$na|divine|seedhe|emiway|mc stan|badshah|honey singh|ikka|raga|king|karma/.test(s);
       const isC = /lofi|chill|emotional|sad|maa|arijit|atif|jubin|darshan|b praak|ankit/.test(s);
-      const isE = /english|drake|weeknd|travis|post malone|dua|ed sheeran|bieber/.test(s);
+      const isS = /sangeet|wedding|shaadi|dhol|bhangra|mehendi|baraat|badshah|honey singh|diljit|sukhbir|neha kakkar|mika/.test(s);
       if (langs.has('punjabi') && isP) return true;
       if (langs.has('dhh') && isD) return true;
       if (langs.has('chill') && isC) return true;
-      if (langs.has('english') && isE) return true;
-      if (langs.has('hindi') && !isP && !isE) return true;
+      if (langs.has('shaadi') && isS) return true;
+      if (langs.has('hindi') && !isP) return true;
       return false;
     }
 
@@ -1060,12 +1072,23 @@
       };
     });
 
-    const ENERGY_CFG = {
-      warmup: { start: 20, win: 65 },
-      peak: { start: 32, win: 45 },
-      bangers: { start: 40, win: 30 },
-      winding: { start: 18, win: 75 }
-    };
+    function getTrackWindow(t) {
+      const dur = t.duration || 195;
+      const baseStart = typeof t.hookStart === 'number' ? t.hookStart : 28;
+      const baseEnd = typeof t.hookEnd === 'number' ? t.hookEnd : Math.min(dur - 8, baseStart + 48);
+      const baseWin = Math.max(32, baseEnd - baseStart);
+      if (selectedEnergy === 'bangers') {
+        const start = Math.min(dur - 35, baseStart + 4);
+        const win = Math.min(38, Math.max(30, baseWin - 10));
+        return { start, win, end: Math.min(dur - 6, start + win), dur };
+      }
+      if (selectedEnergy === 'warmup' || selectedEnergy === 'winding') {
+        const start = Math.max(12, baseStart - 4);
+        const win = Math.min(72, baseWin + 14);
+        return { start, win, end: Math.min(dur - 6, start + win), dur };
+      }
+      return { start: baseStart, win: baseWin, end: Math.min(dur - 6, baseStart + baseWin), dur };
+    }
 
     function fmtSec(s) {
       const sec = Math.max(0, Math.floor(s || 0));
@@ -1088,21 +1111,29 @@
     }
 
     function renderPreviewList() {
-      const cfg = ENERGY_CFG[selectedEnergy] || ENERGY_CFG.peak;
       const box = document.getElementById('preview-list');
       box.innerHTML = '';
       setQueue.forEach((t, i) => {
-        const lvl = selectedEnergy === 'bangers' ? 9 : selectedEnergy === 'peak' ? 8 : selectedEnergy === 'warmup' ? 5 : 4;
+        const w = getTrackWindow(t);
+        const hash = (t.title || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+        const baseLvl = selectedEnergy === 'bangers' ? 8 : selectedEnergy === 'peak' ? 7 : selectedEnergy === 'warmup' ? 5 : 4;
+        const lvl = Math.min(10, Math.max(4, baseLvl + (hash % 3)));
         const bars = Array.from({ length: 10 }, (_, bi) => `<span class="${bi < lvl ? 'on' : ''}" style="height:${6 + bi * 1.2}px;"></span>`).join('');
         const row = document.createElement('div');
         row.className = 'set-row';
         row.innerHTML = `
-          <div class="set-idx">${i + 1}</div>
+          <div class="set-idx" style="cursor:grab;" title="Move up">⋮⋮ ${i + 1}</div>
           <div style="min-width:0;"><div class="set-title">${t.title}</div><div class="set-artist">${t.artist}</div></div>
           <div class="energy-bars">${bars}</div>
-          <div class="set-win">${fmtSec(cfg.start)}-${fmtSec(cfg.start + cfg.win)}</div>
+          <div class="set-win">${fmtSec(w.start)}-${fmtSec(w.end)}</div>
           <button class="set-del" title="Remove">✕</button>
         `;
+        row.querySelector('.set-idx').onclick = () => {
+          if (i > 0) {
+            [setQueue[i - 1], setQueue[i]] = [setQueue[i], setQueue[i - 1]];
+            renderPreviewList();
+          }
+        };
         row.querySelector('.set-del').onclick = () => {
           setQueue.splice(i, 1);
           renderPreviewList();
@@ -1139,8 +1170,14 @@
       const nxt = setQueue[curIdx + 1];
       document.getElementById('next-title').textContent = nxt ? nxt.title : 'END OF SET';
       document.getElementById('next-artist').textContent = nxt ? nxt.artist : 'Add more songs';
-      document.getElementById('in-marker').textContent = `IN ${fmtSec(cfg.start)}`;
-      document.getElementById('out-marker').textContent = `OUT ${fmtSec(cfg.start + cfg.win)}`;
+      const inPct = Math.max(4, Math.min(82, Math.round((cfg.start / cfg.dur) * 100)));
+      const outPct = Math.max(inPct + 12, Math.min(96, Math.round((cfg.end / cfg.dur) * 100)));
+      const inEl = document.getElementById('in-marker');
+      const outEl = document.getElementById('out-marker');
+      inEl.style.left = `${inPct}%`;
+      outEl.style.left = `${outPct}%`;
+      inEl.textContent = `IN ${fmtSec(cfg.start)}`;
+      outEl.textContent = `OUT ${fmtSec(cfg.end)}`;
       document.getElementById('agent-status').textContent = playFullThisTrack
         ? 'PLAYING FULL TRACK THROUGH TO THE END'
         : `DROPPING AT ${fmtSec(cfg.start)} · MIX IN ${cfg.win}S`;
@@ -1165,7 +1202,7 @@
       document.getElementById('play-full-cta').classList.remove('lime');
 
       const track = setQueue[curIdx];
-      const cfg = ENERGY_CFG[selectedEnergy] || ENERGY_CFG.peak;
+      const cfg = getTrackWindow(track);
       const prevDeck = decks[activeDeck];
       activeDeck = activeDeck === 'A' ? 'B' : 'A';
       const nextDeck = decks[activeDeck];
@@ -1226,7 +1263,7 @@
         bars.forEach((b, bi) => {
           const bp = bi / bars.length;
           b.classList.toggle('played', bp <= pct);
-          b.classList.toggle('in-hook', bp >= 0.22 && bp <= 0.64);
+          b.classList.toggle('in-hook', bp >= (cfg.start / dur) && bp <= (cfg.end / dur));
         });
         if (!playFullThisTrack && pos >= cfg.start + cfg.win && pos < cfg.start + cfg.win + 5) {
           clearInterval(timerId);
@@ -1282,7 +1319,7 @@
     document.getElementById('remove-next-btn').onclick = () => {
       if (setQueue.length > 1) {
         setQueue.splice((curIdx + 1) % setQueue.length, 1);
-        updateDeckUI(setQueue[curIdx], ENERGY_CFG[selectedEnergy] || ENERGY_CFG.peak);
+        updateDeckUI(setQueue[curIdx], getTrackWindow(setQueue[curIdx]));
       }
     };
 
@@ -1320,7 +1357,7 @@
             renderPreviewList();
           } else {
             setQueue.splice(curIdx + 1, 0, t);
-            updateDeckUI(setQueue[curIdx], ENERGY_CFG[selectedEnergy] || ENERGY_CFG.peak);
+            updateDeckUI(setQueue[curIdx], getTrackWindow(setQueue[curIdx]));
           }
           document.getElementById('search-modal').classList.add('hidden');
         };
