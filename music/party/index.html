@@ -865,6 +865,9 @@
     let splashDone = false;
     let beatPhase = 0;
     let timerId = null;
+    let fadeId = null;
+    let playToken = 0;
+    let consecutiveErrors = 0;
 
     let ytFb = null, ytReady = false, useYT = false;
     window.onYouTubeIframeAPIReady = () => {
@@ -873,8 +876,22 @@
         playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
         events: {
           onReady: () => { ytReady = true; },
-          onStateChange: (ev) => { if (useYT && ev.data === YT.PlayerState.ENDED) skipNext(); },
-          onError: () => { if (useYT) skipNext(); }
+          onStateChange: (ev) => {
+            if (!useYT) return;
+            if (ev.data === YT.PlayerState.PLAYING) consecutiveErrors = 0;
+            if (ev.data === YT.PlayerState.ENDED) skipNext();
+          },
+          onError: () => {
+            if (!useYT) return;
+            consecutiveErrors++;
+            if (consecutiveErrors < 3) {
+              setTimeout(() => { if (useYT) skipNext(); }, 600);
+            } else {
+              isPlaying = false;
+              setPausedUI(true, 0);
+              document.getElementById('agent-status').textContent = 'STREAM BLOCKED OR OFFLINE — TAP SKIP OR RESUME';
+            }
+          }
         }
       });
     };
@@ -1141,6 +1158,7 @@
 
     function playAt(idx) {
       if (!setQueue.length) return;
+      const tok = ++playToken;
       curIdx = ((idx % setQueue.length) + setQueue.length) % setQueue.length;
       playFullThisTrack = false;
       document.getElementById('play-full-cta').textContent = 'PLAY FULL';
@@ -1155,6 +1173,9 @@
       updateDeckUI(track, cfg);
       setPausedUI(false, cfg.start);
       clearInterval(timerId);
+      clearInterval(fadeId);
+      prevDeck.onloadedmetadata = null;
+      nextDeck.onloadedmetadata = null;
 
       const streamSrc = `${API_BASE}/api/radio/stream?id=${encodeURIComponent(track.id)}`;
       useYT = false;
@@ -1163,31 +1184,42 @@
       nextDeck.src = streamSrc;
       nextDeck.volume = 0;
       nextDeck.onloadedmetadata = () => {
+        if (tok !== playToken) return;
         const dur = nextDeck.duration || 180;
         if (dur > cfg.start + 15) nextDeck.currentTime = cfg.start;
       };
       nextDeck.play().then(() => {
+        if (tok !== playToken) { nextDeck.pause(); return; }
+        consecutiveErrors = 0;
         isPlaying = true;
         let step = 0;
-        const fade = setInterval(() => {
+        fadeId = setInterval(() => {
+          if (tok !== playToken) { clearInterval(fadeId); return; }
           step++;
           const r = step / 15;
           nextDeck.volume = Math.min(1, r);
           prevDeck.volume = Math.max(0, 1 - r);
-          if (step >= 15) { clearInterval(fade); prevDeck.pause(); }
+          if (step >= 15) { clearInterval(fadeId); prevDeck.pause(); }
         }, 120);
       }).catch(() => {
-        if (ytReady && ytFb && track.id) {
+        if (tok !== playToken) return;
+        const ytId = track.yt || track.id;
+        if (ytReady && ytFb && ytId && ytId.length >= 8) {
           useYT = true;
           isPlaying = true;
-          ytFb.loadVideoById({ videoId: track.id, startSeconds: cfg.start });
+          ytFb.loadVideoById({ videoId: ytId, startSeconds: cfg.start });
+        } else {
+          isPlaying = false;
+          setPausedUI(true, cfg.start);
+          document.getElementById('agent-status').textContent = 'STREAM UNAVAILABLE — TAP SKIP OR RESUME';
         }
       });
 
       timerId = setInterval(() => {
-        if (!isPlaying) return;
+        if (tok !== playToken || !isPlaying) return;
         const pos = useYT && ytFb ? (ytFb.getCurrentTime ? ytFb.getCurrentTime() : 0) : nextDeck.currentTime;
         const dur = useYT && ytFb ? (ytFb.getDuration ? ytFb.getDuration() : 180) : (nextDeck.duration || 180);
+        if (!dur || Number.isNaN(pos)) return;
         document.getElementById('deck-timer').textContent = `▶ ${fmtSec(pos)} / ${fmtSec(dur)}`;
         const pct = dur ? pos / dur : 0;
         const bars = document.querySelectorAll('#wave-bars .wave-bar');
@@ -1196,7 +1228,10 @@
           b.classList.toggle('played', bp <= pct);
           b.classList.toggle('in-hook', bp >= 0.22 && bp <= 0.64);
         });
-        if (!playFullThisTrack && pos >= cfg.start + cfg.win) skipNext();
+        if (!playFullThisTrack && pos >= cfg.start + cfg.win && pos < cfg.start + cfg.win + 5) {
+          clearInterval(timerId);
+          skipNext();
+        }
       }, 250);
     }
 
