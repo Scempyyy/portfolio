@@ -7,7 +7,85 @@
   <title>SCEMPYY // PARTY · Instant Hook DJ</title>
   <link rel="icon" href="/assets/favicon.jpg" type="image/jpeg" />
   <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="/assets/fa/all.min.css" />
   <style>
+    #vfx-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.65;
+    }
+    .studio-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .studio-pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: #0c1220;
+      color: #e2e8f0;
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .studio-pill.active {
+      border-color: var(--lime);
+      color: var(--lime);
+      box-shadow: 0 0 14px rgba(0, 245, 212, 0.22);
+    }
+    body.zen-mode .deck-topbar,
+    body.zen-mode .agent-strip,
+    body.zen-mode .studio-bar,
+    body.zen-mode .deck-controls,
+    body.zen-mode .deck-next {
+      opacity: 0.12;
+      transition: opacity 0.25s;
+    }
+    body.zen-mode .deck-topbar:hover,
+    body.zen-mode .studio-bar:hover,
+    body.zen-mode .deck-controls:hover { opacity: 1; }
+    .lyrics-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(400px, 92vw);
+      background: rgba(8, 12, 20, 0.96);
+      border-left: 1px solid var(--border);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      backdrop-filter: blur(16px);
+    }
+    .lyrics-scroll {
+      flex: 1;
+      overflow-y: auto;
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 1.05rem;
+      line-height: 1.45;
+      color: rgba(255,255,255,0.52);
+    }
+    .lyrics-scroll .lyr-line.active {
+      color: var(--lime);
+      font-weight: 700;
+      font-size: 1.18rem;
+    }
     :root {
       --bg: #05070a;
       --card: #0c1017;
@@ -646,6 +724,7 @@
   </style>
 </head>
 <body>
+  <canvas id="vfx-bg"></canvas>
   <div class="lime-glow"></div>
   <div aria-hidden="true" style="position:fixed;bottom:0;left:0;width:320px;height:180px;opacity:0;pointer-events:none;z-index:-1;overflow:hidden;">
     <div id="party-deck-A"></div>
@@ -830,6 +909,16 @@
     </div>
 
     <div>
+      <div class="studio-bar">
+        <button class="studio-pill" id="pan-btn" title="8D Spatial Audio">8D</button>
+        <button class="studio-pill active" id="left-spk-btn" title="Toggle Left Speaker (L)">L</button>
+        <button class="studio-pill active" id="right-spk-btn" title="Toggle Right Speaker (R)">R</button>
+        <button class="studio-pill" id="split-open-btn" title="Split L/R Cueing (Live on L, Cue on R)"><i class="fa-solid fa-headphones"></i> SPLIT</button>
+        <button class="studio-pill active" id="vfx-btn" title="Cycle VFX Modes"><i class="fa-solid fa-wand-magic-sparkles"></i> VFX: HYPER</button>
+        <button class="studio-pill" id="zen-btn" title="Zen Cinema Mode"><i class="fa-solid fa-expand"></i> ZEN</button>
+        <button class="studio-pill" id="lyrics-btn" title="Live Synced Lyrics"><i class="fa-solid fa-align-left"></i> LYRICS</button>
+        <button class="studio-pill" id="eq-open-btn" title="Equalizer, Bass & Crossfade"><i class="fa-solid fa-sliders"></i> EQ &amp; FX</button>
+      </div>
       <div class="agent-strip">
         <div class="agent-msg"><b>MIXER</b> <span id="agent-status">DROPPING STRAIGHT INTO THE HOOK</span></div>
         <div class="strip-btns">
@@ -870,6 +959,44 @@
     </div>
   </div>
 
+  <!-- LYRICS DRAWER -->
+  <aside class="lyrics-drawer hidden" id="lyrics-drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div class="font-display" style="font-size:1.5rem;color:var(--lime);">LIVE LYRICS</div>
+        <div id="lyrics-track-title" style="font-size:0.88rem;color:var(--muted);">No track playing</div>
+      </div>
+      <button class="circle-x" id="lyrics-close-btn">✕</button>
+    </div>
+    <div class="lyrics-scroll" id="lyrics-scroll">
+      <div class="lyr-line active">Play any song to load live synced lyrics.</div>
+    </div>
+  </aside>
+
+  <!-- EQ & FX MODAL -->
+  <div class="modal-bg hidden" id="eq-modal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div class="font-display" style="font-size:1.7rem;color:var(--lime);">EQ &amp; FX STUDIO</div>
+        <button class="circle-x" id="eq-close-btn">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          <span>BASS BOOST (<b id="eq-bass-val">+4.2dB</b>)</span>
+          <input id="eq-bass-slider" type="range" min="0" max="12" step="0.5" value="4.2" style="width:200px;accent-color:var(--lime);" />
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          <span>CROSSFADE (<b id="eq-xfade-val">5.0s</b>)</span>
+          <input id="eq-xfade-slider" type="range" min="2" max="8" step="0.5" value="5" style="width:200px;accent-color:var(--lime);" />
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          <span>TEMPO / SPEED (<b id="eq-speed-val">1.00x</b>)</span>
+          <input id="eq-speed-slider" type="range" min="0.85" max="1.25" step="0.05" value="1" style="width:200px;accent-color:var(--lime);" />
+        </label>
+      </div>
+    </div>
+  </div>
+
   <script>
     const API_BASE = 'https://scempyy-cloud-backend.onrender.com';
     const SPLASH_LINES = [
@@ -895,8 +1022,17 @@
     let masterBass = null;
     let masterComp = null;
     let masterAnalyser = null;
+    let pannerNode = null;
+    let leftGainNode = null;
+    let rightGainNode = null;
     let bassBoostOn = true;
-    const crossfadeSec = 5.0;
+    let crossfadeSec = 5.0;
+    let playbackRate = 1.0;
+    let pan8D = false;
+    let panPhase = 0;
+    let leftOn = true;
+    let rightOn = true;
+    let splitCueOn = false;
     let useFallbackYT = false;
 
     function makeEqualPowerCurve(fromVal, toVal, steps = 64) {
@@ -907,6 +1043,12 @@
         curve[i] = fromVal < toVal ? Math.sin(angle) : Math.cos(angle);
       }
       return curve;
+    }
+
+    function applyChannelGains() {
+      if (!audioCtx || !leftGainNode || !rightGainNode) return;
+      leftGainNode.gain.setTargetAtTime(leftOn ? 1 : 0, audioCtx.currentTime, 0.02);
+      rightGainNode.gain.setTargetAtTime(rightOn ? 1 : 0, audioCtx.currentTime, 0.02);
     }
 
     function initPartyAudioGraph() {
@@ -929,11 +1071,25 @@
       masterComp.attack.value = 0.003;
       masterComp.release.value = 0.18;
 
+      pannerNode = audioCtx.createStereoPanner();
+      const splitter = audioCtx.createChannelSplitter(2);
+      const merger = audioCtx.createChannelMerger(2);
+      leftGainNode = audioCtx.createGain();
+      rightGainNode = audioCtx.createGain();
+      leftGainNode.gain.value = leftOn ? 1 : 0;
+      rightGainNode.gain.value = rightOn ? 1 : 0;
+
       masterAnalyser = audioCtx.createAnalyser();
       masterAnalyser.fftSize = 64;
 
       masterBass.connect(masterComp);
-      masterComp.connect(masterAnalyser);
+      masterComp.connect(pannerNode);
+      pannerNode.connect(splitter);
+      splitter.connect(leftGainNode, 0);
+      splitter.connect(rightGainNode, 1);
+      leftGainNode.connect(merger, 0, 0);
+      rightGainNode.connect(merger, 0, 1);
+      merger.connect(masterAnalyser);
       masterAnalyser.connect(audioCtx.destination);
 
       DECK_KEYS.forEach((dk) => {
@@ -1812,16 +1968,147 @@
       });
     };
 
+    document.getElementById('pan-btn').onclick = () => {
+      initPartyAudioGraph();
+      pan8D = !pan8D;
+      document.getElementById('pan-btn').classList.toggle('active', pan8D);
+      if (!pan8D && pannerNode && audioCtx) pannerNode.pan.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+    };
+
+    document.getElementById('left-spk-btn').onclick = () => {
+      initPartyAudioGraph();
+      leftOn = !leftOn;
+      document.getElementById('left-spk-btn').classList.toggle('active', leftOn);
+      applyChannelGains();
+    };
+
+    document.getElementById('right-spk-btn').onclick = () => {
+      initPartyAudioGraph();
+      rightOn = !rightOn;
+      document.getElementById('right-spk-btn').classList.toggle('active', rightOn);
+      applyChannelGains();
+    };
+
+    document.getElementById('split-open-btn').onclick = () => {
+      initPartyAudioGraph();
+      splitCueOn = !splitCueOn;
+      document.getElementById('split-open-btn').classList.toggle('active', splitCueOn);
+      if (pannerNode && audioCtx) {
+        pannerNode.pan.setTargetAtTime(splitCueOn ? -0.65 : 0, audioCtx.currentTime, 0.05);
+      }
+      document.getElementById('agent-status').textContent = splitCueOn ? 'SPLIT CUE ACTIVE: MAIN MIX LEFT · CUE RIGHT' : 'STEREO CLUB MIX RESTORED';
+    };
+
+    const VFX_MODES = ['HYPER', 'CYBER', 'AURORA', 'OFF'];
+    let vfxIdx = 0;
+    const vfxCanvas = document.getElementById('vfx-bg');
+    const vctx = vfxCanvas.getContext('2d');
+    function resizeVfx() { vfxCanvas.width = window.innerWidth; vfxCanvas.height = window.innerHeight; }
+    window.addEventListener('resize', resizeVfx);
+    resizeVfx();
+
+    document.getElementById('vfx-btn').onclick = () => {
+      vfxIdx = (vfxIdx + 1) % VFX_MODES.length;
+      const mode = VFX_MODES[vfxIdx];
+      document.getElementById('vfx-btn').innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> VFX: ${mode}`;
+      document.getElementById('vfx-btn').classList.toggle('active', mode !== 'OFF');
+      if (mode === 'OFF') vctx.clearRect(0, 0, vfxCanvas.width, vfxCanvas.height);
+    };
+
+    document.getElementById('zen-btn').onclick = () => {
+      const on = document.body.classList.toggle('zen-mode');
+      document.getElementById('zen-btn').classList.toggle('active', on);
+    };
+
+    let lastLyricsTrack = '';
+    async function loadPartyLyrics(track) {
+      if (!track || lastLyricsTrack === `${track.title}-${track.artist}`) return;
+      lastLyricsTrack = `${track.title}-${track.artist}`;
+      document.getElementById('lyrics-track-title').textContent = `${track.title} · ${track.artist}`;
+      const box = document.getElementById('lyrics-scroll');
+      box.innerHTML = '<div class="lyr-line active">Fetching synced lyrics...</div>';
+      try {
+        const d = await (await fetch(`${API_BASE}/api/music/lyrics?title=${encodeURIComponent(track.title)}&artist=${encodeURIComponent(track.artist)}`)).json();
+        const lines = d.lines || (d.plain ? d.plain.split('\n').map((t) => ({ text: t })) : []);
+        if (!lines.length) { box.innerHTML = '<div class="lyr-line">No lyrics found for this track.</div>'; return; }
+        box.innerHTML = '';
+        lines.forEach((ln, idx) => {
+          const div = document.createElement('div');
+          div.className = `lyr-line ${idx === 0 ? 'active' : ''}`;
+          div.textContent = ln.text || ln;
+          box.appendChild(div);
+        });
+      } catch (_) {
+        box.innerHTML = '<div class="lyr-line">Lyrics unavailable offline.</div>';
+      }
+    }
+
+    document.getElementById('lyrics-btn').onclick = () => {
+      const drw = document.getElementById('lyrics-drawer');
+      const open = drw.classList.toggle('hidden') === false;
+      document.getElementById('lyrics-btn').classList.toggle('active', open);
+      if (open && setQueue[curIdx]) loadPartyLyrics(setQueue[curIdx]);
+    };
+    document.getElementById('lyrics-close-btn').onclick = () => {
+      document.getElementById('lyrics-drawer').classList.add('hidden');
+      document.getElementById('lyrics-btn').classList.remove('active');
+    };
+
+    document.getElementById('eq-open-btn').onclick = () => document.getElementById('eq-modal').classList.remove('hidden');
+    document.getElementById('eq-close-btn').onclick = () => document.getElementById('eq-modal').classList.add('hidden');
+    document.getElementById('eq-bass-slider').oninput = (e) => {
+      initPartyAudioGraph();
+      const v = parseFloat(e.target.value);
+      document.getElementById('eq-bass-val').textContent = `+${v.toFixed(1)}dB`;
+      if (masterBass && audioCtx) masterBass.gain.setTargetAtTime(v, audioCtx.currentTime, 0.04);
+    };
+    document.getElementById('eq-xfade-slider').oninput = (e) => {
+      crossfadeSec = parseFloat(e.target.value);
+      document.getElementById('eq-xfade-val').textContent = `${crossfadeSec.toFixed(1)}s`;
+    };
+    document.getElementById('eq-speed-slider').oninput = (e) => {
+      playbackRate = parseFloat(e.target.value);
+      document.getElementById('eq-speed-val').textContent = `${playbackRate.toFixed(2)}x`;
+      DECK_KEYS.forEach((dk) => { decks[dk].playbackRate = playbackRate; });
+    };
+
     const freqBuf = new Uint8Array(32);
+    let vfxT = 0;
     setInterval(() => {
-      if (!isPlaying) { document.documentElement.style.setProperty('--beat', '0'); return; }
-      if (masterAnalyser && !useFallbackYT) {
-        masterAnalyser.getByteFrequencyData(freqBuf);
-        const bassAvg = (freqBuf[0] + freqBuf[1] + freqBuf[2] + freqBuf[3]) / (4 * 255);
-        document.documentElement.style.setProperty('--beat', Math.min(1, bassAvg * 1.25).toFixed(2));
-      } else {
-        beatPhase += 0.28;
-        document.documentElement.style.setProperty('--beat', (Math.sin(beatPhase) * 0.5 + 0.5).toFixed(2));
+      let pulse = 0;
+      if (isPlaying) {
+        if (masterAnalyser && !useFallbackYT) {
+          masterAnalyser.getByteFrequencyData(freqBuf);
+          pulse = Math.min(1, ((freqBuf[0] + freqBuf[1] + freqBuf[2] + freqBuf[3]) / (4 * 255)) * 1.25);
+        } else {
+          beatPhase += 0.28;
+          pulse = Math.sin(beatPhase) * 0.5 + 0.5;
+        }
+        if (pan8D && pannerNode && audioCtx) {
+          panPhase += 0.05;
+          pannerNode.pan.setTargetAtTime(Math.sin(panPhase) * 0.82, audioCtx.currentTime, 0.04);
+        }
+      }
+      document.documentElement.style.setProperty('--beat', pulse.toFixed(2));
+
+      const mode = VFX_MODES[vfxIdx];
+      if (mode !== 'OFF' && !playerView.classList.contains('hidden')) {
+        vfxT += 0.04 + pulse * 0.08;
+        const w = vfxCanvas.width, h = vfxCanvas.height;
+        vctx.clearRect(0, 0, w, h);
+        const cx = w * 0.5, cy = h * 0.48;
+        const col = mode === 'HYPER' ? '0, 245, 212' : mode === 'CYBER' ? '168, 85, 247' : '56, 189, 248';
+        for (let r = 0; r < 24; r++) {
+          const ang = (r / 24) * Math.PI * 2 + vfxT * 0.35;
+          const r1 = 90 + pulse * 50;
+          const r2 = Math.max(w, h) * (0.28 + pulse * 0.22);
+          vctx.strokeStyle = `rgba(${col}, ${0.06 + pulse * 0.14})`;
+          vctx.lineWidth = 1.5;
+          vctx.beginPath();
+          vctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+          vctx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
+          vctx.stroke();
+        }
       }
     }, 50);
 
