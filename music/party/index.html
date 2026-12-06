@@ -650,7 +650,10 @@
 </head>
 <body>
   <div class="lime-glow"></div>
-  <div id="yt-party-fb" tabindex="-1" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;pointer-events:none;"></div>
+  <div aria-hidden="true" style="position:fixed;bottom:0;left:0;width:320px;height:180px;opacity:0;pointer-events:none;z-index:-1;overflow:hidden;">
+    <div id="naux-deck-A"></div>
+    <div id="naux-deck-B"></div>
+  </div>
 
   <!-- SPLASH -->
   <section id="splash-view">
@@ -880,31 +883,42 @@
     let fadeId = null;
     let playToken = 0;
     let consecutiveErrors = 0;
+    let pendingPlayIdx = null;
 
-    let ytFb = null, ytReady = false, useYT = false;
+    const ytDecks = { A: null, B: null };
+    const ytReadyDecks = { A: false, B: false };
     window.onYouTubeIframeAPIReady = () => {
-      ytFb = new YT.Player('yt-party-fb', {
-        height: '1', width: '1',
-        playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
-        events: {
-          onReady: () => { ytReady = true; },
-          onStateChange: (ev) => {
-            if (!useYT) return;
-            if (ev.data === YT.PlayerState.PLAYING) consecutiveErrors = 0;
-            if (ev.data === YT.PlayerState.ENDED) skipNext();
-          },
-          onError: () => {
-            if (!useYT) return;
-            consecutiveErrors++;
-            if (consecutiveErrors < 3) {
-              setTimeout(() => { if (useYT) skipNext(); }, 600);
-            } else {
-              isPlaying = false;
-              setPausedUI(true, 0);
-              document.getElementById('agent-status').textContent = 'STREAM BLOCKED OR OFFLINE — TAP SKIP OR RESUME';
+      ['A', 'B'].forEach((dk) => {
+        ytDecks[dk] = new YT.Player(`naux-deck-${dk}`, {
+          height: '180', width: '320',
+          playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, playsinline: 1, rel: 0 },
+          events: {
+            onReady: () => {
+              ytReadyDecks[dk] = true;
+              if (pendingPlayIdx !== null && dk === activeDeck) {
+                const idxToPlay = pendingPlayIdx;
+                pendingPlayIdx = null;
+                playAt(idxToPlay);
+              }
+            },
+            onStateChange: (ev) => {
+              if (dk !== activeDeck) return;
+              if (ev.data === YT.PlayerState.PLAYING) consecutiveErrors = 0;
+              if (ev.data === YT.PlayerState.ENDED && isPlaying) skipNext();
+            },
+            onError: () => {
+              if (dk !== activeDeck) return;
+              consecutiveErrors++;
+              if (consecutiveErrors < 4) {
+                setTimeout(() => { if (dk === activeDeck) skipNext(); }, 350);
+              } else {
+                isPlaying = false;
+                setPausedUI(true, 0);
+                document.getElementById('agent-status').textContent = 'YOUTUBE BLOCKED IN THIS BROWSER — TAP SKIP OR RESUME';
+              }
             }
           }
-        }
+        });
       });
     };
     const ytTag = document.createElement('script');
@@ -1203,60 +1217,66 @@
 
       const track = setQueue[curIdx];
       const cfg = getTrackWindow(track);
-      const prevDeck = decks[activeDeck];
-      activeDeck = activeDeck === 'A' ? 'B' : 'A';
-      const nextDeck = decks[activeDeck];
+      const prevKey = activeDeck;
+      const nextKey = activeDeck === 'A' ? 'B' : 'A';
+      activeDeck = nextKey;
 
       updateDeckUI(track, cfg);
       setPausedUI(false, cfg.start);
       clearInterval(timerId);
       clearInterval(fadeId);
-      prevDeck.onloadedmetadata = null;
-      nextDeck.onloadedmetadata = null;
 
-      const streamSrc = `${API_BASE}/api/radio/stream?id=${encodeURIComponent(track.id)}`;
-      useYT = false;
-      if (ytFb && ytReady) try { ytFb.stopVideo(); } catch (_) {}
+      const pNext = ytDecks[nextKey];
+      const pPrev = ytDecks[prevKey];
+      const ytId = track.yt || track.id;
 
-      nextDeck.src = streamSrc;
-      nextDeck.volume = 0;
-      nextDeck.onloadedmetadata = () => {
-        if (tok !== playToken) return;
-        const dur = nextDeck.duration || 180;
-        if (dur > cfg.start + 15) nextDeck.currentTime = cfg.start;
-      };
-      nextDeck.play().then(() => {
-        if (tok !== playToken) { nextDeck.pause(); return; }
-        consecutiveErrors = 0;
-        isPlaying = true;
-        let step = 0;
-        fadeId = setInterval(() => {
-          if (tok !== playToken) { clearInterval(fadeId); return; }
-          step++;
-          const r = step / 15;
-          nextDeck.volume = Math.min(1, r);
-          prevDeck.volume = Math.max(0, 1 - r);
-          if (step >= 15) { clearInterval(fadeId); prevDeck.pause(); }
-        }, 120);
-      }).catch(() => {
-        if (tok !== playToken) return;
-        const ytId = track.yt || track.id;
-        if (ytReady && ytFb && ytId && ytId.length >= 8) {
-          useYT = true;
-          isPlaying = true;
-          ytFb.loadVideoById({ videoId: ytId, startSeconds: cfg.start });
-        } else {
-          isPlaying = false;
-          setPausedUI(true, cfg.start);
-          document.getElementById('agent-status').textContent = 'STREAM UNAVAILABLE — TAP SKIP OR RESUME';
+      if (!ytReadyDecks[nextKey] || !pNext) {
+        pendingPlayIdx = curIdx;
+        document.getElementById('agent-status').textContent = 'LOADING DECK...';
+        return;
+      }
+
+      isPlaying = true;
+      try {
+        pNext.unMute();
+        pNext.setVolume(0);
+        pNext.loadVideoById({ videoId: ytId, startSeconds: cfg.start });
+      } catch (_) {}
+
+      let step = 0;
+      fadeId = setInterval(() => {
+        if (tok !== playToken) { clearInterval(fadeId); return; }
+        step++;
+        const r = Math.min(1, step / 10);
+        try { pNext.setVolume(Math.round(r * 100)); } catch (_) {}
+        if (pPrev && ytReadyDecks[prevKey]) {
+          try {
+            pPrev.setVolume(Math.round((1 - r) * 100));
+            if (step >= 10) pPrev.pauseVideo();
+          } catch (_) {}
         }
-      });
+        if (step >= 10) clearInterval(fadeId);
+      }, 100);
+
+      // Pre-cue next song on prev deck after crossfade completes
+      const nxtTrack = setQueue[(curIdx + 1) % setQueue.length];
+      if (nxtTrack && nxtTrack.yt && ytReadyDecks[prevKey] && pPrev) {
+        setTimeout(() => {
+          if (tok !== playToken) return;
+          const nCfg = getTrackWindow(nxtTrack);
+          try { pPrev.cueVideoById({ videoId: nxtTrack.yt, startSeconds: nCfg.start }); } catch (_) {}
+        }, 1200);
+      }
 
       timerId = setInterval(() => {
-        if (tok !== playToken || !isPlaying) return;
-        const pos = useYT && ytFb ? (ytFb.getCurrentTime ? ytFb.getCurrentTime() : 0) : nextDeck.currentTime;
-        const dur = useYT && ytFb ? (ytFb.getDuration ? ytFb.getDuration() : 180) : (nextDeck.duration || 180);
-        if (!dur || Number.isNaN(pos)) return;
+        if (tok !== playToken || !isPlaying || !ytReadyDecks[nextKey]) return;
+        let pos = 0, dur = cfg.dur || 180;
+        try {
+          pos = pNext.getCurrentTime ? pNext.getCurrentTime() : 0;
+          const d = pNext.getDuration ? pNext.getDuration() : 0;
+          if (d > 10) dur = d;
+        } catch (_) {}
+        if (Number.isNaN(pos)) return;
         document.getElementById('deck-timer').textContent = `▶ ${fmtSec(pos)} / ${fmtSec(dur)}`;
         const pct = dur ? pos / dur : 0;
         const bars = document.querySelectorAll('#wave-bars .wave-bar');
@@ -1265,7 +1285,7 @@
           b.classList.toggle('played', bp <= pct);
           b.classList.toggle('in-hook', bp >= (cfg.start / dur) && bp <= (cfg.end / dur));
         });
-        if (!playFullThisTrack && pos >= cfg.start + cfg.win && pos < cfg.start + cfg.win + 5) {
+        if (!playFullThisTrack && pos >= cfg.end && pos < cfg.end + 6) {
           clearInterval(timerId);
           skipNext();
         }
@@ -1275,14 +1295,15 @@
     function skipNext() { playAt(curIdx + 1); }
 
     function togglePause() {
-      const a = decks[activeDeck];
-      const pos = useYT && ytFb ? (ytFb.getCurrentTime ? ytFb.getCurrentTime() : 0) : a.currentTime;
+      const p = ytDecks[activeDeck];
+      if (!p || !ytReadyDecks[activeDeck]) return;
+      const pos = p.getCurrentTime ? p.getCurrentTime() : 0;
       if (isPlaying) {
-        if (useYT && ytFb) ytFb.pauseVideo(); else a.pause();
+        try { p.pauseVideo(); } catch (_) {}
         isPlaying = false;
         setPausedUI(true, pos);
       } else {
-        if (useYT && ytFb) ytFb.playVideo(); else a.play().catch(() => {});
+        try { p.playVideo(); } catch (_) {}
         isPlaying = true;
         setPausedUI(false, pos);
       }
@@ -1294,12 +1315,12 @@
     };
     document.getElementById('wave-wrap').onclick = (e) => {
       e.stopPropagation();
+      const p = ytDecks[activeDeck];
+      if (!p || !ytReadyDecks[activeDeck]) return;
       const rect = e.currentTarget.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const a = decks[activeDeck];
-      const dur = useYT && ytFb ? (ytFb.getDuration ? ytFb.getDuration() : 180) : (a.duration || 180);
-      const t = ratio * dur;
-      if (useYT && ytFb) ytFb.seekTo(t, true); else a.currentTime = t;
+      const dur = (p.getDuration && p.getDuration()) || 180;
+      try { p.seekTo(ratio * dur, true); } catch (_) {}
     };
     document.addEventListener('keydown', (e) => {
       if (e.code === 'Space' && !playerView.classList.contains('hidden') && document.getElementById('search-modal').classList.contains('hidden')) {
