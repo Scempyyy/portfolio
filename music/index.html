@@ -491,7 +491,7 @@
         </form>
         <button class="pill-btn" id="search-btn" type="button">SEARCH</button>
         <button class="pill-btn ghost" id="dj-radio-btn" type="button" title="Random Clean Punjabi Radio + DJ Crossfade"><i class="fa-solid fa-radio"></i> PUNJABI RADIO</button>
-        <button class="pill-btn ghost active" id="autovibe-btn" type="button" title="AI Auto-Vibe Queue"><i class="fa-solid fa-wand-sparkles"></i> AUTO-VIBE</button>
+        <button class="pill-btn ghost" id="autovibe-btn" type="button" title="AI Auto-Vibe Queue"><i class="fa-solid fa-wand-sparkles"></i> AUTO-VIBE</button>
         <button class="pill-btn ghost" id="ai-dj-open-btn" type="button" title="Mini Roborabbit AI DJ"><i class="fa-solid fa-robot"></i> AI DJ</button>
         <button class="pill-btn ghost" id="party-open-btn" type="button" title="Listen-Together Party Room & Multi-Device Remote"><i class="fa-solid fa-users"></i> PARTY</button>
         <button class="pill-btn ghost" id="wrapped-open-btn" type="button" title="Listening Wrapped & Stats"><i class="fa-solid fa-chart-simple"></i> WRAPPED</button>
@@ -2715,7 +2715,7 @@
     });
 
     // #2 Wrapped & Stats, #3 Cloud Playlists, #4/#7 Party Room & Multi-Device Remote, #5 DJ Crossfader & Cue, #6 AI Auto-Vibe, #13 Pre-Cache
-    let autoVibeEnabled = true;
+    let autoVibeEnabled = false;
     const autoVibeBtn = document.getElementById('autovibe-btn');
     autoVibeBtn.addEventListener('click', () => {
       autoVibeEnabled = !autoVibeEnabled;
