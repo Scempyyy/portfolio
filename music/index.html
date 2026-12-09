@@ -441,7 +441,7 @@
       </div>
       <div class="side-group">
         <div class="side-title" style="color:#00f5d4;">✨ Discover</div>
-        <a class="nav-item" href="/" style="text-decoration:none;"><i class="fa-solid fa-house"></i> Home</a>
+        <button class="nav-item" data-view="home"><i class="fa-solid fa-house"></i> Home</button>
         <button class="nav-item active" data-view="all">🔥 All Good Vibes</button>
         <button class="nav-item" data-view="search">🔍 Search Online</button>
         <button class="nav-item" data-view="liked">💜 Liked Songs</button>
@@ -1519,6 +1519,7 @@
       if (ar && view !== 'search') ar.style.display = 'none';
       document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
       const titles = {
+        home: 'Home // Jump Back In',
         all: 'All Good Vibes (Spotify Mix)',
         search: 'Online Search Results',
         liked: 'Liked Songs',
@@ -1533,7 +1534,14 @@
         'maa-emotional': 'Maa & Emotional Radio (DJ Mix)',
       };
       viewTitle.textContent = titles[view] || 'Music';
-      if (view === 'search') visibleTracks = searchResults;
+      if (view === 'home') {
+        const seen = new Set();
+        const picks = [];
+        [...history.slice().reverse(), ...liked.slice(0, 8), ...baseTracks.slice(0, 18), ...punjabiDjTracks.slice(0, 8)].forEach((t) => {
+          if (t && t.yt && !seen.has(t.yt)) { seen.add(t.yt); picks.push(t); }
+        });
+        visibleTracks = picks.slice(0, 30);
+      } else if (view === 'search') visibleTracks = searchResults;
       else if (view === 'liked') visibleTracks = liked;
       else if (view === 'queue') visibleTracks = queue;
       else if (view === 'punjabi-dj') visibleTracks = punjabiDjTracks;
