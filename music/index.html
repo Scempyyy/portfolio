@@ -2075,7 +2075,19 @@
     }
 
     function playTrack(t, startSec = 0, useCrossfade = false) {
-      if (!t || !t.yt) return;
+      if (!t) return;
+      if (!t.yt && t.title) {
+        showToast(`Loading "${t.title}"...`);
+        fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(`${t.title} ${t.artist || ''} official audio`)}`)
+          .then((r) => r.json())
+          .then((d) => {
+            const m = (d.results || [])[0];
+            if (m && m.yt) { t.yt = m.yt; playTrack(t, startSec, useCrossfade); }
+            else showToast('Stream unavailable for this track');
+          }).catch(() => showToast('Stream unavailable'));
+        return;
+      }
+      if (!t.yt) return;
       initAudioGraph();
       if (crossfadeTimer) { clearTimeout(crossfadeTimer); crossfadeTimer = null; }
       if (currentTrack && currentTrack.yt !== t.yt) {
@@ -2568,11 +2580,28 @@
         }
       });
 
+      const seenTitle = new Set(localSpotify.map((t) => (t.title || '').toLowerCase().trim()));
       try {
-        const res = await fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q)}`);
-        const data = await res.json();
-        const remote = (data.results || []).filter((t) => t && t.yt && !seenYt.has(t.yt));
-        searchResults = [...localSpotify, ...remote];
+        const [resYt, resSp] = await Promise.all([
+          fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q)}`).then((r) => r.json()).catch(() => ({ results: [] })),
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=6`).then((r) => r.json()).catch(() => ({ results: [] }))
+        ]);
+        const officialTracks = (resSp.results || []).map((item) => ({
+          id: `sp_${item.trackId}`,
+          yt: '',
+          title: item.trackName || 'Unknown',
+          artist: item.artistName || 'Unknown',
+          thumb: (item.artworkUrl100 || '').replace('100x100', '300x300'),
+          duration: Math.round((item.trackTimeMillis || 0) / 1000),
+          source: 'Spotify',
+        })).filter((t) => {
+          const tl = t.title.toLowerCase().trim();
+          if (seenTitle.has(tl)) return false;
+          seenTitle.add(tl);
+          return true;
+        });
+        const remote = (resYt.results || []).filter((t) => t && t.yt && !seenYt.has(t.yt));
+        searchResults = [...localSpotify, ...officialTracks, ...remote];
         searchResults.forEach((t) => {
           const a = (t.artist || '').trim();
           if (a && a.toLowerCase().includes(ql) && !artistMap.has(a.toLowerCase())) {
