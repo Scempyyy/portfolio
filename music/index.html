@@ -366,6 +366,68 @@
     .icon-btn.liked { color: #f43f5e; }
     .icon-btn.active { color: var(--cyan); }
 
+    /* Spotify-inspired Home Hub */
+    #spotify-home { display: none; flex-direction: column; gap: 22px; }
+    #spotify-home.open { display: flex; }
+    .sp-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sp-chip {
+      padding: 7px 14px; border-radius: 999px; border: none;
+      background: rgba(255,255,255,0.08); color: #e2e8f0;
+      font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: all 0.15s;
+    }
+    .sp-chip.active { background: #f8fafc; color: #05080f; }
+    .sp-quick-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+    }
+    @media (max-width: 1120px) { .sp-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px) { .sp-quick-grid { grid-template-columns: 1fr; } }
+    .sp-quick-card {
+      display: flex; align-items: center; gap: 12px; height: 58px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 6px; overflow: hidden; cursor: pointer; padding-right: 12px;
+      transition: background 0.18s, border-color 0.18s;
+    }
+    .sp-quick-card:hover { background: rgba(255,255,255,0.12); border-color: rgba(0,245,212,0.35); }
+    .sp-quick-thumb {
+      width: 58px; height: 58px; flex-shrink: 0; object-fit: cover;
+      display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
+      background: linear-gradient(135deg, rgba(0,245,212,0.25), rgba(168,85,247,0.35));
+    }
+    .sp-quick-title { font-size: 0.86rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .sp-quick-play {
+      width: 34px; height: 34px; border-radius: 50%; background: var(--cyan); color: #041014;
+      display: flex; align-items: center; justify-content: center; font-size: 0.85rem;
+      opacity: 0; transform: translateY(3px); transition: all 0.16s; box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+    }
+    .sp-quick-card:hover .sp-quick-play { opacity: 1; transform: translateY(0); }
+    .sp-shelf-hdr { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+    .sp-shelf-hdr h3 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+    .sp-shelf-hdr button { background: transparent; border: none; color: var(--muted); font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    .sp-shelf-hdr button:hover { color: #fff; text-decoration: underline; }
+    .sp-shelf {
+      display: flex; gap: 14px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin;
+    }
+    .sp-card {
+      flex: 0 0 166px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 10px; padding: 12px; cursor: pointer; position: relative; transition: background 0.18s;
+    }
+    .sp-card:hover { background: rgba(255,255,255,0.08); }
+    .sp-art {
+      width: 100%; aspect-ratio: 1; border-radius: 8px; object-fit: cover; margin-bottom: 10px;
+      background: linear-gradient(135deg, #0b1526, #1b1035); position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; font-size: 2rem;
+    }
+    .sp-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .sp-play-fab {
+      position: absolute; right: 18px; bottom: 62px; width: 40px; height: 40px; border-radius: 50%;
+      background: var(--cyan); color: #041014; display: flex; align-items: center; justify-content: center;
+      font-size: 0.95rem; opacity: 0; transform: translateY(6px); transition: all 0.18s;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.55);
+    }
+    .sp-card:hover .sp-play-fab { opacity: 1; transform: translateY(0); }
+    .sp-card-t { font-size: 0.86rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-card-s { font-size: 0.74rem; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
     .player-bar {
       position: relative;
       z-index: 70;
@@ -441,8 +503,8 @@
       </div>
       <div class="side-group">
         <div class="side-title" style="color:#00f5d4;">✨ Discover</div>
-        <button class="nav-item" data-view="home"><i class="fa-solid fa-house"></i> Home</button>
-        <button class="nav-item active" data-view="all">🔥 All Good Vibes</button>
+        <button class="nav-item active" data-view="home"><i class="fa-solid fa-house"></i> Home</button>
+        <button class="nav-item" data-view="all">🔥 All Good Vibes</button>
         <button class="nav-item" data-view="search">🔍 Search Online</button>
         <button class="nav-item" data-view="liked">💜 Liked Songs</button>
         <button class="nav-item" data-view="queue">📜 Up Next Queue</button>
@@ -525,6 +587,7 @@
       </div>
 
       <div class="content">
+        <div id="spotify-home" class="open"></div>
         <div class="section-hdr">
           <h2 id="view-title">All Good Vibes</h2>
           <div style="display:flex;align-items:center;gap:8px;">
@@ -820,7 +883,7 @@
     let queue = JSON.parse(localStorage.getItem('scempyy_queue') || '[]');
     let history = [];
     let liked = JSON.parse(localStorage.getItem('scempyy_liked') || '[]');
-    let currentView = 'all';
+    let currentView = 'home';
     let currentTrack = null;
     let shuffle = false;
     let djMixMode = false;
@@ -1513,11 +1576,133 @@
       else viewCount.textContent = `${visibleTracks.length} tracks • ${queue.length} queued`;
     }
 
+    let homeChip = 'all';
+    function renderSpotifyHome() {
+      const host = document.getElementById('spotify-home');
+      if (!host) return;
+      const thumbOf = (t) => (t && (t.thumb || (t.yt ? `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg` : ''))) || '/assets/favicon.jpg';
+      const quickItems = [
+        { title: 'Liked Songs', thumb: thumbOf(liked[0]), icon: '💜', act: () => setView('liked') },
+        { title: 'All Good Vibes', thumb: thumbOf(baseTracks[0]), icon: '🔥', act: () => setView('all') },
+        { title: 'Punjabi Radio', thumb: thumbOf(punjabiDjTracks[0]), icon: '🎺', act: () => { setView('punjabi-dj'); if (punjabiDjTracks.length) playTrack(punjabiDjTracks[0], 0, true); } },
+        { title: 'DHH Radio', thumb: thumbOf(baseTracks.find((t) => (t.vibes || []).includes('dhh'))), icon: '🎤', act: () => { setView('dhh'); if (visibleTracks.length) playTrack(visibleTracks[0], 0, true); } },
+        { title: 'Lo-Fi Radio', thumb: thumbOf(baseTracks.find((t) => (t.vibes || []).includes('lofi'))), icon: '🌙', act: () => { setView('lofi'); if (visibleTracks.length) playTrack(visibleTracks[0], 0, true); } },
+        { title: 'Acoustic & Melodic', thumb: thumbOf(baseTracks.find((t) => (t.vibes || []).includes('romantic'))), icon: '🎸', act: () => setView('romantic-love') },
+        { title: 'Maa & Emotional', thumb: thumbOf(maaEmotionalTracks[0]), icon: '🥹', act: () => setView('maa-emotional') },
+        { title: 'Party Aux DJ ↗', thumb: '/assets/favicon.jpg', icon: '🎉', act: () => { location.href = '/music/party/'; } },
+      ];
+
+      const pls = [
+        { name: 'dhhontop', sub: 'Playlist · Scempyy', thumb: thumbOf(baseTracks.find((t) => (t.vibes || []).includes('dhh'))), act: () => document.querySelector('.pl-btn[data-pl="dhhontop"]')?.click() },
+        { name: 'heyy', sub: 'Playlist · Scempyy', thumb: thumbOf(baseTracks[2]), act: () => document.querySelector('.pl-btn[data-pl="heyy"]')?.click() },
+        { name: 'ehhh', sub: 'Playlist · Scempyy', thumb: thumbOf(baseTracks[5]), act: () => document.querySelector('.pl-btn[data-pl="ehhh"]')?.click() },
+        { name: 'en', sub: 'Playlist · Scempyy', thumb: thumbOf(baseTracks[8]), act: () => document.querySelector('.pl-btn[data-pl="en"]')?.click() },
+        { name: 'barish', sub: 'Playlist · Scempyy', thumb: thumbOf(baseTracks.find((t) => (t.vibes || []).includes('lofi'))), act: () => document.querySelector('.pl-btn[data-pl="barish"]')?.click() },
+        ...Object.keys(typeof customPlaylists === 'object' ? customPlaylists : {}).map((pn) => ({
+          name: pn, sub: `${(customPlaylists[pn] || []).length} songs · Custom`, thumb: thumbOf((customPlaylists[pn] || [])[0]),
+          act: () => { visibleTracks = customPlaylists[pn] || []; viewTitle.textContent = pn; document.getElementById('spotify-home').classList.remove('open'); document.querySelector('.section-hdr').style.display = 'flex'; document.getElementById('track-grid').style.display = 'grid'; renderGrid(); }
+        })),
+      ];
+
+      const seen = new Set();
+      const jumpTracks = [];
+      [...history.slice().reverse(), ...liked.slice(0, 6), ...baseTracks.slice(0, 12), ...punjabiDjTracks.slice(0, 8)].forEach((t) => {
+        if (t && t.yt && !seen.has(t.yt)) { seen.add(t.yt); jumpTracks.push(t); }
+      });
+
+      const vibeCards = [
+        { title: 'DHH Hits', sub: 'Seedhe Maut, KRSNA, Raftaar', thumb: thumbOf(baseTracks.find((t) => (t.vibes || []).includes('dhh'))), view: 'dhh' },
+        { title: 'Lo-Fi Chill', sub: 'Late-night mellow beats', thumb: thumbOf(baseTracks.find((t) => (t.vibes || []).includes('lofi'))), view: 'lofi' },
+        { title: 'Melodic Vibes', sub: 'Smooth vocals & hooks', thumb: thumbOf(baseTracks.find((t) => (t.vibes || []).includes('love'))), view: 'love' },
+        { title: 'Acoustic Vibes', sub: 'Stripped & soulful sessions', thumb: thumbOf(baseTracks.find((t) => (t.vibes || []).includes('romantic'))), view: 'romantic' },
+        { title: 'Viral Insta Reels', sub: 'Trending across feeds', thumb: thumbOf(baseTracks.find((t) => (t.vibes || []).includes('viral')) || punjabiDjTracks[2]), view: 'viral' },
+      ];
+
+      host.innerHTML = `
+        <div class="sp-chips">
+          ${[['all', 'All'], ['radios', 'Radios'], ['vibes', 'Music & Vibes'], ['playlists', 'Playlists']].map(([id, lbl]) =>
+            `<button class="sp-chip ${homeChip === id ? 'active' : ''}" data-chip="${id}">${lbl}</button>`
+          ).join('')}
+        </div>
+        <div class="sp-quick-grid" id="sp-quick-grid"></div>
+        ${(homeChip === 'all' || homeChip === 'playlists') ? `
+          <div>
+            <div class="sp-shelf-hdr"><h3>Your playlists</h3><button data-jump="all">Show all</button></div>
+            <div class="sp-shelf" id="sp-pl-shelf"></div>
+          </div>` : ''}
+        ${(homeChip === 'all' || homeChip === 'vibes' || homeChip === 'radios') ? `
+          <div>
+            <div class="sp-shelf-hdr"><h3>Jump back in</h3><button data-jump="all">Show all</button></div>
+            <div class="sp-shelf" id="sp-jump-shelf"></div>
+          </div>` : ''}
+        ${(homeChip === 'all' || homeChip === 'vibes') ? `
+          <div>
+            <div class="sp-shelf-hdr"><h3>Made for your vibe</h3><button data-jump="all">Show all</button></div>
+            <div class="sp-shelf" id="sp-vibes-shelf"></div>
+          </div>` : ''}
+      `;
+
+      host.querySelectorAll('.sp-chip').forEach((b) => {
+        b.onclick = () => { homeChip = b.dataset.chip; renderSpotifyHome(); };
+      });
+      host.querySelectorAll('[data-jump]').forEach((b) => { b.onclick = () => setView(b.dataset.jump); });
+
+      const qg = host.querySelector('#sp-quick-grid');
+      quickItems.forEach((it) => {
+        const card = document.createElement('div');
+        card.className = 'sp-quick-card';
+        card.innerHTML = `<img class="sp-quick-thumb" src="${it.thumb}" alt="" /><div class="sp-quick-title">${it.title}</div><div class="sp-quick-play"><i class="fa-solid fa-play"></i></div>`;
+        card.onclick = it.act;
+        qg.appendChild(card);
+      });
+
+      const plShelf = host.querySelector('#sp-pl-shelf');
+      if (plShelf) {
+        pls.forEach((pl) => {
+          const c = document.createElement('div');
+          c.className = 'sp-card';
+          c.innerHTML = `<div class="sp-art"><img src="${pl.thumb}" alt="" /></div><div class="sp-play-fab"><i class="fa-solid fa-play"></i></div><div class="sp-card-t">${pl.name}</div><div class="sp-card-s">${pl.sub}</div>`;
+          c.onclick = pl.act;
+          plShelf.appendChild(c);
+        });
+      }
+
+      const jShelf = host.querySelector('#sp-jump-shelf');
+      if (jShelf) {
+        jumpTracks.slice(0, 14).forEach((t) => {
+          const c = document.createElement('div');
+          c.className = 'sp-card';
+          c.innerHTML = `<div class="sp-art"><img src="${thumbOf(t)}" alt="" /></div><div class="sp-play-fab"><i class="fa-solid fa-play"></i></div><div class="sp-card-t">${t.title}</div><div class="sp-card-s">${t.artist}</div>`;
+          c.onclick = () => playTrack(t);
+          jShelf.appendChild(c);
+        });
+      }
+
+      const vShelf = host.querySelector('#sp-vibes-shelf');
+      if (vShelf) {
+        vibeCards.forEach((v) => {
+          const c = document.createElement('div');
+          c.className = 'sp-card';
+          c.innerHTML = `<div class="sp-art"><img src="${v.thumb}" alt="" /></div><div class="sp-play-fab"><i class="fa-solid fa-play"></i></div><div class="sp-card-t">${v.title}</div><div class="sp-card-s">${v.sub}</div>`;
+          c.onclick = () => setView(v.view);
+          vShelf.appendChild(c);
+        });
+      }
+    }
+
     function setView(view) {
       currentView = view;
       const ar = document.getElementById('artist-results');
       if (ar && view !== 'search') ar.style.display = 'none';
       document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+      const spHome = document.getElementById('spotify-home');
+      const secHdr = document.querySelector('.section-hdr');
+      const tGrid = document.getElementById('track-grid');
+      const isHome = view === 'home';
+      if (spHome) spHome.classList.toggle('open', isHome);
+      if (secHdr) secHdr.style.display = isHome ? 'none' : 'flex';
+      if (tGrid) tGrid.style.display = isHome ? 'none' : 'grid';
+
       const titles = {
         home: 'Home // Jump Back In',
         all: 'All Good Vibes (Spotify Mix)',
@@ -1535,12 +1720,9 @@
       };
       viewTitle.textContent = titles[view] || 'Music';
       if (view === 'home') {
-        const seen = new Set();
-        const picks = [];
-        [...history.slice().reverse(), ...liked.slice(0, 8), ...baseTracks.slice(0, 18), ...punjabiDjTracks.slice(0, 8)].forEach((t) => {
-          if (t && t.yt && !seen.has(t.yt)) { seen.add(t.yt); picks.push(t); }
-        });
-        visibleTracks = picks.slice(0, 30);
+        visibleTracks = baseTracks;
+        renderSpotifyHome();
+        return;
       } else if (view === 'search') visibleTracks = searchResults;
       else if (view === 'liked') visibleTracks = liked;
       else if (view === 'queue') visibleTracks = queue;
@@ -3283,7 +3465,7 @@
         baseTracks = data;
         punjabiDjTracks = pdj;
         maaEmotionalTracks = maa;
-        setView('all');
+        setView('home');
         try {
           const saved = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
           if (saved && saved.track && saved.track.yt && (Date.now() - saved.updatedAt) < 3600000) {
@@ -3304,10 +3486,6 @@
             nowTitle.textContent = currentTrack.title;
             nowArtist.textContent = currentTrack.artist;
             nowThumb.src = currentTrack.thumb || `https://i.ytimg.com/vi/${currentTrack.yt}/hqdefault.jpg`;
-            renderGrid();
-            if (saved.playing) {
-              playTrack(currentTrack, Math.floor(saved.time || 0), false);
-            }
           }
         } catch (e) {}
       });
