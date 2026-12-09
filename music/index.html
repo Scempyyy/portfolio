@@ -441,6 +441,7 @@
       </div>
       <div class="side-group">
         <div class="side-title" style="color:#00f5d4;">✨ Discover</div>
+        <a class="nav-item" href="/" style="text-decoration:none;"><i class="fa-solid fa-house"></i> Home</a>
         <button class="nav-item active" data-view="all">🔥 All Good Vibes</button>
         <button class="nav-item" data-view="search">🔍 Search Online</button>
         <button class="nav-item" data-view="liked">💜 Liked Songs</button>
@@ -839,8 +840,8 @@
     let pannerNode = null;
     let bassFilter = null;
     let eqFilters = [];
-    const decks = [new Audio(), new Audio()];
-    const deckGains = [null, null];
+    const decks = [new Audio(), new Audio(), new Audio()];
+    const deckGains = [null, null, null];
     let activeDeck = 0;
 
     decks.forEach((a) => {
@@ -991,7 +992,7 @@
       analyser.connect(audioCtx.destination);
       updateSpeakerRouting();
 
-      [0, 1].forEach((i) => {
+      [0, 1, 2].forEach((i) => {
         const src = audioCtx.createMediaElementSource(decks[i]);
         const g = audioCtx.createGain();
         g.gain.value = i === activeDeck ? (Number(volBar.value) / 100) : 0;
@@ -1890,57 +1891,70 @@
       document.getElementById('ab-btn')?.classList.remove('active');
       if (typeof window.__onTrackStarted === 'function') window.__onTrackStarted(t);
 
-      // Pre-warm next 4 tracks on server AND pre-buffer next 2 tracks in browser while current song plays
-      try {
-        const up = [];
-        queue.slice(0, 3).forEach((qItem) => { if (qItem && qItem.yt) up.push(qItem.yt); });
-        const curIdx = visibleTracks.findIndex((x) => x.yt === t.yt);
-        if (curIdx >= 0) {
-          for (let k = 1; k <= 3; k++) {
-            const nxt = visibleTracks[(curIdx + k) % visibleTracks.length];
-            if (nxt && nxt.yt && !up.includes(nxt.yt)) up.push(nxt.yt);
-          }
-        }
-        if (up.length) {
-          fetch(`${API_BASE}/api/music/precache`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ yts: up.slice(0, 4) }),
-          }).catch(() => {});
-          if (!window.__preloadBuffers) {
-            window.__preloadBuffers = [new Audio(), new Audio()];
-            window.__preloadBuffers.forEach((b) => { b.crossOrigin = 'anonymous'; b.preload = 'auto'; });
-          }
-          [0, 1].forEach((slot) => {
-            const nxtYt = up[slot];
-            const buf = window.__preloadBuffers[slot];
-            if (nxtYt && buf.dataset.yt !== nxtYt) {
-              buf.dataset.yt = nxtYt;
-              buf.src = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(nxtYt)}`;
-              buf.load();
-            }
-          });
-        }
-      } catch (_) {}
-
       const streamUrl = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(t.yt)}`;
       const outIdx = activeDeck;
-      const canCrossfade = Boolean(useCrossfade && crossfadeSec > 0 && !useFallbackYT && !decks[outIdx].paused && deckGains[outIdx] && deckGains[1 - outIdx]);
-      const inIdx = canCrossfade ? (1 - outIdx) : activeDeck;
+      const preIdx = decks.findIndex((d, i) => i !== outIdx && d.dataset.preloadedYt === t.yt && d.src);
+      const canCrossfade = Boolean(useCrossfade && crossfadeSec > 0 && !useFallbackYT && !decks[outIdx].paused && deckGains[outIdx]);
+      const inIdx = preIdx !== -1 ? preIdx : (canCrossfade ? ((outIdx + 1) % 3) : activeDeck);
       activeDeck = inIdx;
+
+      const prewarmMusicDecks = (skipDeckIdx) => {
+        try {
+          const up = [];
+          queue.slice(0, 3).forEach((qItem) => { if (qItem && qItem.yt && qItem.yt !== t.yt) up.push(qItem.yt); });
+          const curIdx = visibleTracks.findIndex((x) => x.yt === t.yt);
+          if (curIdx >= 0 && visibleTracks.length) {
+            for (let k = 1; k <= 3; k++) {
+              const nxt = visibleTracks[(curIdx + k) % visibleTracks.length];
+              if (nxt && nxt.yt && nxt.yt !== t.yt && !up.includes(nxt.yt)) up.push(nxt.yt);
+            }
+          }
+          if (up.length) {
+            fetch(`${API_BASE}/api/music/precache`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ yts: up.slice(0, 4) }),
+            }).catch(() => {});
+            [0, 1].forEach((slot) => {
+              const dkIdx = (inIdx + 1 + slot) % 3;
+              const nxtYt = up[slot];
+              if (dkIdx === skipDeckIdx || dkIdx === inIdx || !nxtYt) return;
+              const d = decks[dkIdx];
+              if (d.dataset.preloadedYt !== nxtYt) {
+                d.pause();
+                d.dataset.preloadedYt = nxtYt;
+                d.src = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(nxtYt)}`;
+                d.load();
+              }
+            });
+          }
+        } catch (_) {}
+      };
 
       if (!canCrossfade) {
         crossfading = false;
-        decks[1 - inIdx].pause();
-        if (deckGains[1 - inIdx] && audioCtx) {
-          deckGains[1 - inIdx].gain.cancelScheduledValues(audioCtx.currentTime);
-          deckGains[1 - inIdx].gain.setValueAtTime(0, audioCtx.currentTime);
-        }
+        decks.forEach((d, i) => {
+          if (i !== inIdx) {
+            d.pause();
+            if (deckGains[i] && audioCtx) {
+              deckGains[i].gain.cancelScheduledValues(audioCtx.currentTime);
+              deckGains[i].gain.setValueAtTime(0, audioCtx.currentTime);
+            }
+          }
+        });
       }
 
       const audio = decks[inIdx];
       audio.onplaying = null;
-      audio.src = streamUrl;
+      const isAlreadyBuffered = audio.dataset.preloadedYt === t.yt && audio.src;
+      if (!isAlreadyBuffered) {
+        audio.dataset.preloadedYt = t.yt;
+        audio.src = streamUrl;
+      } else if (startSec > 0 && audio.readyState >= 1 && startSec < audio.duration) {
+        audio.currentTime = startSec;
+      } else if (audio.readyState >= 1 && startSec === 0 && audio.currentTime > 1) {
+        audio.currentTime = 0;
+      }
       audio.playbackRate = playbackRate;
       audio.onloadedmetadata = () => {
         if (startSec > 0 && startSec < audio.duration) audio.currentTime = startSec;
@@ -1958,6 +1972,9 @@
 
       useFallbackYT = false;
       if (ytReady && ytFallback) ytFallback.pauseVideo();
+
+      // Pre-buffer next 2 tracks on the idle decks right away
+      prewarmMusicDecks(canCrossfade ? outIdx : null);
 
       const targetVol = isMuted ? 0 : volToGain(volBar.value);
       if (canCrossfade) {
@@ -1978,10 +1995,11 @@
           crossfadeTimer = setTimeout(() => {
             decks[outIdx].pause();
             crossfading = false;
+            prewarmMusicDecks(null);
           }, dur * 1000 + 80);
         };
         audio.onplaying = startFade;
-        audio.play().catch(() => { crossfading = false; });
+        audio.play().then(() => { if (audio.readyState >= 2) startFade(); }).catch(() => { crossfading = false; });
       } else {
         if (deckGains[inIdx]) {
           const t0 = audioCtx.currentTime;
