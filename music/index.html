@@ -934,7 +934,7 @@
 
       bassFilter = audioCtx.createBiquadFilter();
       bassFilter.type = 'lowshelf';
-      bassFilter.frequency.value = 80;
+      bassFilter.frequency.value = 130;
       bassFilter.gain.value = Number(bassQuick.value);
 
       eqFilters = EQ_FREQS.map((freq, idx) => {
@@ -2127,8 +2127,10 @@
     });
 
     bassQuick.addEventListener('input', () => {
+      initAudioGraph();
       bassQuickLbl.textContent = `+${bassQuick.value}dB`;
       if (bassFilter && audioCtx) bassFilter.gain.setTargetAtTime(Number(bassQuick.value), audioCtx.currentTime, 0.03);
+      if (useFallbackYT) showToast('Bass EQ disabled on YouTube fallback track');
     });
 
     document.querySelectorAll('.eq-slider').forEach((sl) => {
