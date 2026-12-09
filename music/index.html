@@ -2377,7 +2377,16 @@
         });
         const data = await res.json();
         if (!res.ok || !data.tracks) {
-          plErr.textContent = data.error || 'Wrong password';
+          if (res.status === 403) {
+            localStorage.removeItem('scempyy_music_token');
+            localStorage.removeItem('scempyy_music_user');
+            userToken = '';
+            userName = '';
+            refreshAccountUI();
+            plErr.textContent = 'Session expired on server — please sign in as rootscempyy again.';
+          } else {
+            plErr.textContent = data.error || 'Wrong password';
+          }
           plErr.style.display = 'block';
           return;
         }
