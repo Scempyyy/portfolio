@@ -1772,7 +1772,31 @@
         grid.innerHTML = '<div style="color:var(--muted);font-size:0.9rem;padding:18px;">Queue is empty. Drag any song here or click + to add it!</div>';
         return;
       }
-      visibleTracks.forEach((t, idx) => {
+      const isSpotifyTrack = (t) => {
+        const s = (t.source || (t.channel ? 'YouTube Music' : 'Spotify')).toLowerCase();
+        return s.includes('spotify');
+      };
+      let listToRender = visibleTracks;
+      let firstOtherIdx = -1;
+      if (currentView === 'search' && visibleTracks.length) {
+        const sp = visibleTracks.filter(isSpotifyTrack);
+        const ot = visibleTracks.filter((t) => !isSpotifyTrack(t));
+        listToRender = [...sp, ...ot];
+        firstOtherIdx = sp.length;
+        if (sp.length) {
+          const h = document.createElement('div');
+          h.style.cssText = 'grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:4px 0 2px;font-size:0.95rem;font-weight:700;color:#1db954;';
+          h.innerHTML = '<i class="fa-brands fa-spotify"></i> Spotify Tracks';
+          grid.appendChild(h);
+        }
+      }
+      listToRender.forEach((t, idx) => {
+        if (currentView === 'search' && idx === firstOtherIdx && firstOtherIdx >= 0) {
+          const h2 = document.createElement('div');
+          h2.style.cssText = `grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:18px 0 2px;font-size:0.95rem;font-weight:700;color:#f43f5e;${firstOtherIdx > 0 ? 'margin-top:10px;border-top:1px solid rgba(255,255,255,0.08);' : ''}`;
+          h2.innerHTML = '<i class="fa-brands fa-youtube"></i> YouTube &amp; Other Platforms';
+          grid.appendChild(h2);
+        }
         const thumb = t.thumb || `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg`;
         const card = document.createElement('div');
         card.className = 't-card' + (currentTrack && currentTrack.yt === t.yt ? ' playing' : '');
@@ -2533,10 +2557,22 @@
       };
       renderArtistPills();
 
+      const localSpotify = [];
+      const seenYt = new Set();
+      [...baseTracks, ...punjabiDjTracks, ...maaEmotionalTracks].forEach((t) => {
+        if (!t || !t.yt || seenYt.has(t.yt)) return;
+        const hay = `${t.title || ''} ${t.artist || ''}`.toLowerCase();
+        if (hay.includes(ql)) {
+          seenYt.add(t.yt);
+          localSpotify.push({ ...t, source: t.source || 'Spotify' });
+        }
+      });
+
       try {
         const res = await fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q)}`);
         const data = await res.json();
-        searchResults = data.results || [];
+        const remote = (data.results || []).filter((t) => t && t.yt && !seenYt.has(t.yt));
+        searchResults = [...localSpotify, ...remote];
         searchResults.forEach((t) => {
           const a = (t.artist || '').trim();
           if (a && a.toLowerCase().includes(ql) && !artistMap.has(a.toLowerCase())) {
@@ -2547,7 +2583,13 @@
         visibleTracks = searchResults;
         renderGrid();
       } catch (e) {
-        viewCount.textContent = 'Search backend offline';
+        if (localSpotify.length) {
+          searchResults = localSpotify;
+          visibleTracks = searchResults;
+          renderGrid();
+        } else {
+          viewCount.textContent = 'Search backend offline';
+        }
       }
     }
 
