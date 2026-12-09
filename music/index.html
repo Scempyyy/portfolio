@@ -1890,7 +1890,7 @@
       document.getElementById('ab-btn')?.classList.remove('active');
       if (typeof window.__onTrackStarted === 'function') window.__onTrackStarted(t);
 
-      // Pre-warm next 4 tracks in background so Next/Autoplay starts instantly
+      // Pre-warm next 4 tracks on server AND pre-buffer next 2 tracks in browser while current song plays
       try {
         const up = [];
         queue.slice(0, 3).forEach((qItem) => { if (qItem && qItem.yt) up.push(qItem.yt); });
@@ -1907,6 +1907,19 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ yts: up.slice(0, 4) }),
           }).catch(() => {});
+          if (!window.__preloadBuffers) {
+            window.__preloadBuffers = [new Audio(), new Audio()];
+            window.__preloadBuffers.forEach((b) => { b.crossOrigin = 'anonymous'; b.preload = 'auto'; });
+          }
+          [0, 1].forEach((slot) => {
+            const nxtYt = up[slot];
+            const buf = window.__preloadBuffers[slot];
+            if (nxtYt && buf.dataset.yt !== nxtYt) {
+              buf.dataset.yt = nxtYt;
+              buf.src = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(nxtYt)}`;
+              buf.load();
+            }
+          });
         }
       } catch (_) {}
 
@@ -2378,12 +2391,12 @@
         const data = await res.json();
         if (!res.ok || !data.tracks) {
           if (res.status === 403) {
-            localStorage.removeItem('scempyy_music_token');
-            localStorage.removeItem('scempyy_music_user');
+            localStorage.removeItem('scempyy_user_tok');
+            localStorage.removeItem('scempyy_user_name');
             userToken = '';
             userName = '';
-            refreshAccountUI();
-            plErr.textContent = 'Session expired on server — please sign in as rootscempyy again.';
+            updateAcctUI();
+            plErr.textContent = 'Session expired on server — click LOGIN top-right and sign in as rootscempyy again.';
           } else {
             plErr.textContent = data.error || 'Wrong password';
           }
@@ -2912,7 +2925,6 @@
       repeatBtn.classList.toggle('active', repeatMode > 0);
       document.getElementById('pl-repeat-btn').classList.toggle('active', repeatMode === 1);
       showToast(repeatMode === 1 ? 'Repeat Playlist: ON' : 'Repeat Playlist: OFF');
-      if (repeatMode === 1 && visibleTracks.length && !isPlaying) playTrack(visibleTracks[0]);
     });
     renderCustomPlaylists();
 
