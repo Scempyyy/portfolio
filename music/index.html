@@ -493,10 +493,85 @@
       width: 100%; background: #05080f; color: var(--text); border: 1px solid rgba(255,255,255,0.14);
       border-radius: 8px; padding: 8px 10px; accent-color: var(--cyan);
     }
+    .mob-mini-player, .mob-bottom-nav, .mob-now-modal { display: none; }
     @media (max-width: 780px) {
-      .now-right { display: none; }
-      .now-left { width: 135px; }
+      .player-bar { display: none !important; }
+      .content { padding-bottom: 132px !important; }
       .viz-strip { flex-direction: column; align-items: stretch; }
+      .mob-mini-player.visible {
+        display: flex;
+        position: fixed;
+        bottom: 60px;
+        left: 8px;
+        right: 8px;
+        height: 58px;
+        background: linear-gradient(135deg, #172336, #0d1522);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 10px;
+        padding: 6px 10px;
+        align-items: center;
+        gap: 10px;
+        z-index: 95;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+        overflow: hidden;
+      }
+      .mob-mini-player img { width: 42px; height: 42px; border-radius: 6px; object-fit: cover; flex-shrink: 0; background: #1e293b; }
+      .mob-mini-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+      .mob-mini-title { font-size: 0.84rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mob-mini-artist { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mob-mini-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+      .mob-mini-btn {
+        width: 36px; height: 36px; border-radius: 50%; border: none; background: transparent;
+        color: #fff; font-size: 1.05rem; display: grid; place-items: center; cursor: pointer;
+      }
+      .mob-mini-prog-wrap { position: absolute; left: 10px; right: 10px; bottom: 0; height: 2.5px; background: rgba(255,255,255,0.12); border-radius: 2px; overflow: hidden; }
+      .mob-mini-prog { height: 100%; width: 0%; background: var(--cyan); transition: width 0.25s linear; }
+      .mob-bottom-nav {
+        display: flex;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 54px;
+        background: rgba(6, 10, 18, 0.96);
+        backdrop-filter: blur(18px);
+        border-top: 1px solid rgba(255, 255, 255, 0.09);
+        justify-content: space-around;
+        align-items: center;
+        z-index: 96;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      .mob-nav-btn {
+        background: none; border: none; color: var(--muted); font-family: 'Space Grotesk', sans-serif;
+        font-size: 0.66rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px;
+        cursor: pointer; text-decoration: none; padding: 4px 12px;
+      }
+      .mob-nav-btn i { font-size: 1.08rem; }
+      .mob-nav-btn.active { color: var(--cyan); }
+      .mob-now-modal.open {
+        display: flex;
+        position: fixed;
+        inset: 0;
+        z-index: 260;
+        background: linear-gradient(180deg, #152238 0%, #070b14 65%, #04070d 100%);
+        flex-direction: column;
+        padding: 20px 22px 28px;
+        gap: 16px;
+        overflow-y: auto;
+      }
+      .mob-now-top { display: flex; align-items: center; justify-content: space-between; }
+      .mob-now-art {
+        width: 100%; max-width: 320px; aspect-ratio: 1 / 1; border-radius: 14px; object-fit: cover;
+        margin: 8px auto; box-shadow: 0 20px 50px rgba(0,0,0,0.7); background: #0f172a;
+      }
+      .mob-now-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .mob-now-title { font-size: 1.25rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mob-now-artist { font-size: 0.9rem; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mob-now-ctrls { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; }
+      .mob-now-play {
+        width: 62px; height: 62px; border-radius: 50%; border: none; background: #fff; color: #05080f;
+        font-size: 1.45rem; display: grid; place-items: center; cursor: pointer; box-shadow: 0 8px 24px rgba(255,255,255,0.2);
+      }
     }
   </style>
 </head>
@@ -653,6 +728,61 @@
       </div>
     </div>
   </footer>
+
+  <div class="mob-mini-player" id="mob-mini-player">
+    <img id="mob-mini-thumb" src="" alt="" />
+    <div class="mob-mini-info" id="mob-mini-open">
+      <div class="mob-mini-title" id="mob-mini-title">Select a track</div>
+      <div class="mob-mini-artist" id="mob-mini-artist">SCEMPYY Music</div>
+    </div>
+    <div class="mob-mini-actions">
+      <button class="mob-mini-btn" id="mob-mini-play" type="button" aria-label="Play or Pause"><i class="fa-solid fa-play" id="mob-mini-play-icon"></i></button>
+      <button class="mob-mini-btn" id="mob-mini-next" type="button" aria-label="Next Track"><i class="fa-solid fa-forward-step"></i></button>
+    </div>
+    <div class="mob-mini-prog-wrap"><div class="mob-mini-prog" id="mob-mini-prog"></div></div>
+  </div>
+
+  <nav class="mob-bottom-nav" id="mob-bottom-nav">
+    <button class="mob-nav-btn active" data-mob-view="home" type="button"><i class="fa-solid fa-house"></i><span>Home</span></button>
+    <button class="mob-nav-btn" data-mob-view="search" type="button"><i class="fa-solid fa-magnifying-glass"></i><span>Search</span></button>
+    <button class="mob-nav-btn" data-mob-view="liked" type="button"><i class="fa-solid fa-heart"></i><span>Library</span></button>
+    <a class="mob-nav-btn" href="/music/party/"><i class="fa-solid fa-compact-disc"></i><span>Party DJ</span></a>
+  </nav>
+
+  <div class="mob-now-modal" id="mob-now-modal">
+    <div class="mob-now-top">
+      <button class="mob-mini-btn" id="mob-now-close" type="button"><i class="fa-solid fa-chevron-down"></i></button>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;letter-spacing:1.2px;color:var(--muted);">NOW PLAYING</div>
+      <button class="mob-mini-btn" id="mob-now-lyrics" type="button" title="Lyrics"><i class="fa-solid fa-align-left"></i></button>
+    </div>
+    <img class="mob-now-art" id="mob-now-art" src="" alt="" />
+    <div class="mob-now-meta">
+      <div style="min-width:0;flex:1;">
+        <div class="mob-now-title" id="mob-now-title">Select a track</div>
+        <div class="mob-now-artist" id="mob-now-artist">SCEMPYY Music</div>
+        <div id="mob-now-source" style="font-size:0.7rem;color:var(--cyan);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+      </div>
+      <button class="mob-mini-btn" id="mob-now-like" type="button" title="Like"><i class="fa-regular fa-heart" id="mob-now-like-icon"></i></button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <input id="mob-seek-bar" type="range" min="0" max="100" value="0" style="width:100%;accent-color:var(--cyan);" />
+      <div style="display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--muted);">
+        <span id="mob-time-cur">0:00</span>
+        <span id="mob-time-dur">0:00</span>
+      </div>
+    </div>
+    <div class="mob-now-ctrls">
+      <button class="mob-mini-btn" id="mob-now-shuffle" type="button"><i class="fa-solid fa-shuffle"></i></button>
+      <button class="mob-mini-btn" id="mob-now-prev" type="button" style="font-size:1.45rem;"><i class="fa-solid fa-backward-step"></i></button>
+      <button class="mob-now-play" id="mob-now-play" type="button"><i class="fa-solid fa-play" id="mob-now-play-icon"></i></button>
+      <button class="mob-mini-btn" id="mob-now-next" type="button" style="font-size:1.45rem;"><i class="fa-solid fa-forward-step"></i></button>
+      <button class="mob-mini-btn" id="mob-now-repeat" type="button"><i class="fa-solid fa-repeat"></i></button>
+    </div>
+    <div style="display:flex;justify-content:space-around;padding-top:6px;">
+      <button class="pill-btn ghost" id="mob-now-queue" type="button"><i class="fa-solid fa-list-ol"></i> Up Next</button>
+      <button class="pill-btn ghost" id="mob-now-dl" type="button"><i class="fa-solid fa-download"></i> Save MP3</button>
+    </div>
+  </div>
 
   <div class="lyrics-panel" id="lyrics-panel">
     <div class="lyrics-hdr">
@@ -2148,6 +2278,22 @@
         nowSourceEl.textContent = `Taken from ${sLbl} • Original: ${oCh}`;
       }
       nowThumb.src = thumbUrl;
+      const mobMini = document.getElementById('mob-mini-player');
+      if (mobMini) mobMini.classList.add('visible');
+      const mobMiniThumb = document.getElementById('mob-mini-thumb');
+      const mobNowArt = document.getElementById('mob-now-art');
+      if (mobMiniThumb) mobMiniThumb.src = thumbUrl;
+      if (mobNowArt) mobNowArt.src = thumbUrl;
+      const mobMiniTitle = document.getElementById('mob-mini-title');
+      const mobMiniArtist = document.getElementById('mob-mini-artist');
+      const mobNowTitle = document.getElementById('mob-now-title');
+      const mobNowArtist = document.getElementById('mob-now-artist');
+      const mobNowSource = document.getElementById('mob-now-source');
+      if (mobMiniTitle) mobMiniTitle.textContent = t.title || 'Unknown';
+      if (mobMiniArtist) mobMiniArtist.textContent = t.artist || 'SCEMPYY';
+      if (mobNowTitle) mobNowTitle.textContent = t.title || 'Unknown';
+      if (mobNowArtist) mobNowArtist.textContent = t.artist || 'SCEMPYY';
+      if (mobNowSource && nowSourceEl) mobNowSource.textContent = nowSourceEl.textContent;
       if ('mediaSession' in navigator) {
         try {
           navigator.mediaSession.metadata = new MediaMetadata({
@@ -2156,15 +2302,44 @@
             album: 'SCEMPYY Audio',
             artwork: [{ src: thumbUrl, sizes: '512x512', type: 'image/jpeg' }]
           });
+          navigator.mediaSession.playbackState = 'playing';
           navigator.mediaSession.setActionHandler('play', () => { if (!isPlaying) playBtn.click(); });
           navigator.mediaSession.setActionHandler('pause', () => { if (isPlaying) playBtn.click(); });
           navigator.mediaSession.setActionHandler('nexttrack', () => nextBtn.click());
           navigator.mediaSession.setActionHandler('previoustrack', () => prevBtn.click());
+          navigator.mediaSession.setActionHandler('seekto', (details) => {
+            if (details && typeof details.seekTime === 'number') {
+              if (useFallbackYT && ytReady && ytFallback) ytFallback.seekTo(details.seekTime, true);
+              else if (decks[activeDeck]) decks[activeDeck].currentTime = details.seekTime;
+            }
+          });
+        } catch (_) {}
+      }
+      if (window.ScempyyNativeMedia) {
+        try {
+          window.ScempyyNativeMedia.updateTrack(
+            t.title || 'SCEMPYY Music',
+            t.artist || 'SCEMPYY',
+            thumbUrl,
+            Number(t.duration || 0),
+            true,
+            Number(startSec || 0)
+          );
         } catch (_) {}
       }
       if (spicetifyBg) spicetifyBg.style.backgroundImage = `url("${thumbUrl}")`;
       isPlaying = true;
       playIcon.className = 'fa-solid fa-pause';
+      const mobMiniPlayIcon = document.getElementById('mob-mini-play-icon');
+      const mobNowPlayIcon = document.getElementById('mob-now-play-icon');
+      if (mobMiniPlayIcon) mobMiniPlayIcon.className = 'fa-solid fa-pause';
+      if (mobNowPlayIcon) mobNowPlayIcon.className = 'fa-solid fa-pause';
+      const mobLikeIcon = document.getElementById('mob-now-like-icon');
+      if (mobLikeIcon) {
+        const isL = likedYts.has(t.yt);
+        mobLikeIcon.className = isL ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+        mobLikeIcon.style.color = isL ? 'var(--cyan)' : '';
+      }
       try { localStorage.setItem('scempyy_now_playing', JSON.stringify({ title: t.title, artist: t.artist, playing: true, ts: Date.now() })); } catch (_) {}
       renderGrid();
       saveSharedState(startSec);
@@ -2315,17 +2490,42 @@
       playTrack(list[(idx - 1 + list.length) % list.length], 0, crossfadeSec > 0);
     }
 
+    let lastMediaSyncTs = 0;
+    function syncMediaPosition(c, d, force) {
+      const now = Date.now();
+      if (!force && now - lastMediaSyncTs < 1500) return;
+      lastMediaSyncTs = now;
+      if ('mediaSession' in navigator && typeof navigator.mediaSession.setPositionState === 'function' && d > 0 && isFinite(d)) {
+        try {
+          navigator.mediaSession.setPositionState({ duration: d, playbackRate: isPlaying ? 1.0 : 0.0, position: Math.min(d, Math.max(0, c)) });
+        } catch (_) {}
+      }
+      if (window.ScempyyNativeMedia) {
+        try { window.ScempyyNativeMedia.updatePlayback(Boolean(isPlaying), Number(c || 0), Number(d || 0)); } catch (_) {}
+      }
+    }
+
     setInterval(() => {
       const a = decks[activeDeck];
       const d = useFallbackYT && ytReady && ytFallback ? (ytFallback.getDuration() || 0) : (a.duration || 0);
       const c = useFallbackYT && ytReady && ytFallback ? (ytFallback.getCurrentTime() || 0) : (a.currentTime || 0);
       if (d > 0 && isFinite(d)) {
-        seekBar.value = String(Math.floor((c / d) * 100));
+        const pct = Math.floor((c / d) * 100);
+        seekBar.value = String(pct);
         timeCur.textContent = fmtTime(c);
         timeDur.textContent = fmtTime(d);
+        const mobProg = document.getElementById('mob-mini-prog');
+        const mobSeek = document.getElementById('mob-seek-bar');
+        const mobCur = document.getElementById('mob-time-cur');
+        const mobDur = document.getElementById('mob-time-dur');
+        if (mobProg) mobProg.style.width = `${Math.min(100, Math.max(0, (c / d) * 100))}%`;
+        if (mobSeek) mobSeek.value = String(pct);
+        if (mobCur) mobCur.textContent = fmtTime(c);
+        if (mobDur) mobDur.textContent = fmtTime(d);
         if (isPlaying) {
           saveSharedState(c);
           syncLyrics(c);
+          syncMediaPosition(c, d, false);
           if (sbEnabled && skipSegments.length) {
             for (const [s0, s1] of skipSegments) {
               if (c >= s0 && c < s1 - 0.5) {
@@ -2347,16 +2547,23 @@
       }
     }, 300);
 
-    seekBar.addEventListener('input', () => {
+    function seekToPct(pctVal) {
       const a = decks[activeDeck];
+      let c = 0, d = 0;
       if (useFallbackYT && ytReady && ytFallback) {
-        const t = (Number(seekBar.value) / 100) * (ytFallback.getDuration() || 0);
-        ytFallback.seekTo(t, true);
+        d = ytFallback.getDuration() || 0;
+        c = (Number(pctVal) / 100) * d;
+        ytFallback.seekTo(c, true);
       } else if (a.duration) {
-        a.currentTime = (Number(seekBar.value) / 100) * a.duration;
+        d = a.duration;
+        c = (Number(pctVal) / 100) * d;
+        a.currentTime = c;
       }
       saveSharedState();
-    });
+      syncMediaPosition(c, d, true);
+    }
+
+    seekBar.addEventListener('input', () => seekToPct(seekBar.value));
 
     const volPct = document.getElementById('vol-pct');
 
@@ -2389,6 +2596,22 @@
       applyVolume();
     });
 
+    function syncPlayPauseIcons() {
+      const cls = isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+      playIcon.className = cls;
+      const m1 = document.getElementById('mob-mini-play-icon');
+      const m2 = document.getElementById('mob-now-play-icon');
+      if (m1) m1.className = cls;
+      if (m2) m2.className = cls;
+      if ('mediaSession' in navigator) {
+        try { navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused'; } catch (_) {}
+      }
+      const a = decks[activeDeck];
+      const d = useFallbackYT && ytReady && ytFallback ? (ytFallback.getDuration() || 0) : (a.duration || 0);
+      const c = useFallbackYT && ytReady && ytFallback ? (ytFallback.getCurrentTime() || 0) : (a.currentTime || 0);
+      syncMediaPosition(c, d, true);
+    }
+
     playBtn.addEventListener('click', () => {
       if (!currentTrack) { playNext(false); return; }
       initAudioGraph();
@@ -2397,15 +2620,66 @@
         if (useFallbackYT && ytReady && ytFallback) ytFallback.pauseVideo();
         else a.pause();
         isPlaying = false;
-        playIcon.className = 'fa-solid fa-play';
       } else {
         if (useFallbackYT && ytReady && ytFallback) ytFallback.playVideo();
         else if (a.src) a.play().catch(() => {});
         else playTrack(currentTrack);
         isPlaying = true;
-        playIcon.className = 'fa-solid fa-pause';
       }
+      syncPlayPauseIcons();
       saveSharedState();
+    });
+
+    window.__nativeMediaAction = (action, posMs) => {
+      if (action === 'play') { if (!isPlaying) playBtn.click(); }
+      else if (action === 'pause') { if (isPlaying) playBtn.click(); }
+      else if (action === 'next') { nextBtn.click(); }
+      else if (action === 'prev') { prevBtn.click(); }
+      else if (action === 'seek' && typeof posMs === 'number') {
+        const sec = Math.max(0, posMs / 1000);
+        const a = decks[activeDeck];
+        if (useFallbackYT && ytReady && ytFallback) ytFallback.seekTo(sec, true);
+        else if (a) a.currentTime = sec;
+        syncMediaPosition(sec, (a && a.duration) || 0, true);
+      }
+    };
+
+    const mobNowModal = document.getElementById('mob-now-modal');
+    document.getElementById('mob-mini-open')?.addEventListener('click', () => mobNowModal?.classList.add('open'));
+    document.getElementById('mob-mini-thumb')?.addEventListener('click', () => mobNowModal?.classList.add('open'));
+    document.getElementById('mob-now-close')?.addEventListener('click', () => mobNowModal?.classList.remove('open'));
+    document.getElementById('mob-mini-play')?.addEventListener('click', () => playBtn.click());
+    document.getElementById('mob-mini-next')?.addEventListener('click', () => nextBtn.click());
+    document.getElementById('mob-now-play')?.addEventListener('click', () => playBtn.click());
+    document.getElementById('mob-now-next')?.addEventListener('click', () => nextBtn.click());
+    document.getElementById('mob-now-prev')?.addEventListener('click', () => prevBtn.click());
+    document.getElementById('mob-now-shuffle')?.addEventListener('click', () => { shuffleBtn.click(); document.getElementById('mob-now-shuffle')?.classList.toggle('active', shuffle); });
+    document.getElementById('mob-now-repeat')?.addEventListener('click', () => { repeatBtn.click(); document.getElementById('mob-now-repeat')?.classList.toggle('active', repeatMode > 0); });
+    document.getElementById('mob-seek-bar')?.addEventListener('input', (e) => seekToPct(e.target.value));
+    document.getElementById('mob-now-lyrics')?.addEventListener('click', () => { mobNowModal?.classList.remove('open'); document.getElementById('lyrics-toggle-btn')?.click(); });
+    document.getElementById('mob-now-queue')?.addEventListener('click', () => { mobNowModal?.classList.remove('open'); document.querySelector('.nav-item[data-view="queue"]')?.click(); });
+    document.getElementById('mob-now-dl')?.addEventListener('click', () => document.getElementById('now-dl-btn')?.click());
+    document.getElementById('mob-now-like')?.addEventListener('click', () => {
+      if (!currentTrack) return;
+      if (likedYts.has(currentTrack.yt)) likedYts.delete(currentTrack.yt);
+      else likedYts.add(currentTrack.yt);
+      saveLiked();
+      const ic = document.getElementById('mob-now-like-icon');
+      if (ic) {
+        const isL = likedYts.has(currentTrack.yt);
+        ic.className = isL ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+        ic.style.color = isL ? 'var(--cyan)' : '';
+      }
+      renderGrid();
+    });
+    document.querySelectorAll('.mob-nav-btn[data-mob-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const view = btn.dataset.mobView;
+        document.querySelectorAll('.mob-nav-btn[data-mob-view]').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelector(`.nav-item[data-view="${view}"]`)?.click();
+        if (view === 'search') setTimeout(() => document.getElementById('search-input')?.focus(), 120);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
     });
 
     nextBtn.addEventListener('click', () => playNext(crossfadeSec > 0));
