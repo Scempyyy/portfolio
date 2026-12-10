@@ -2116,10 +2116,15 @@
       if (!t) return;
       if (!t.yt && t.title) {
         showToast(`Loading "${t.title}"...`);
-        fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(`${t.title} ${t.artist || ''} official audio`)}`)
+        const cleanQ = `${t.title} ${t.artist || ''}`.replace(/\(feat\.[^)]+\)/gi, '').trim();
+        fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(cleanQ)}`)
           .then((r) => r.json())
-          .then((d) => {
-            const m = (d.results || [])[0];
+          .then(async (d) => {
+            let m = (d.results || [])[0];
+            if (!m || !m.yt) {
+              const r2 = await fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(t.title)}`).then((x) => x.json()).catch(() => ({}));
+              m = (r2.results || [])[0];
+            }
             if (m && m.yt) { t.yt = m.yt; playTrack(t, startSec, useCrossfade); }
             else showToast('Stream unavailable for this track');
           }).catch(() => showToast('Stream unavailable'));
@@ -2633,12 +2638,22 @@
       });
 
       const seenTitle = new Set(localSpotify.map((t) => (t.title || '').toLowerCase().trim()));
+      const isShortQuery = q.trim().split(/\s+/).length <= 2 && !/punjabi|hindi|indian/i.test(q);
       try {
-        const [resYt, resSp] = await Promise.all([
+        const [resYt, resSp, resYtPunj, resSpPunj] = await Promise.all([
           fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q)}`).then((r) => r.json()).catch(() => ({ results: [] })),
-          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=6`).then((r) => r.json()).catch(() => ({ results: [] }))
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=IN&entity=song&limit=6`).then((r) => r.json()).catch(() => ({ results: [] })),
+          isShortQuery ? fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q + ' punjabi')}`).then((r) => r.json()).catch(() => ({ results: [] })) : Promise.resolve({ results: [] }),
+          isShortQuery ? fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q + ' punjabi')}&country=IN&entity=song&limit=4`).then((r) => r.json()).catch(() => ({ results: [] })) : Promise.resolve({ results: [] })
         ]);
-        const officialTracks = (resSp.results || []).map((item) => ({
+        const remote = [];
+        for (const t of [...(resYtPunj.results || []), ...(resYt.results || [])]) {
+          if (t && t.yt && !seenYt.has(t.yt)) {
+            seenYt.add(t.yt);
+            remote.push(t);
+          }
+        }
+        const mapItunes = (item) => ({
           id: `sp_${item.trackId}`,
           yt: '',
           title: item.trackName || 'Unknown',
@@ -2646,13 +2661,23 @@
           thumb: (item.artworkUrl100 || '').replace('100x100', '300x300'),
           duration: Math.round((item.trackTimeMillis || 0) / 1000),
           source: 'Spotify',
-        })).filter((t) => {
-          const tl = t.title.toLowerCase().trim();
-          if (seenTitle.has(tl)) return false;
-          seenTitle.add(tl);
-          return true;
         });
-        const remote = (resYt.results || []).filter((t) => t && t.yt && !seenYt.has(t.yt));
+        const officialTracks = [...(resSpPunj.results || []), ...(resSp.results || [])]
+          .map(mapItunes)
+          .filter((t) => {
+            const tl = t.title.toLowerCase().trim();
+            if (seenTitle.has(tl)) return false;
+            seenTitle.add(tl);
+            const tWords = tl.split(/[^a-z0-9]+/).filter(Boolean);
+            const aFirst = (t.artist || '').toLowerCase().split(/[^a-z0-9]+/).find(Boolean) || '';
+            const match = remote.find((r) => {
+              const rt = (r.title || '').toLowerCase();
+              const ra = (r.artist || '').toLowerCase();
+              return tWords.every((w) => rt.includes(w)) && (!aFirst || rt.includes(aFirst) || ra.includes(aFirst));
+            });
+            if (match) t.yt = match.yt;
+            return true;
+          });
         searchResults = [...localSpotify, ...officialTracks, ...remote];
         searchResults.forEach((t) => {
           const a = (t.artist || '').trim();
