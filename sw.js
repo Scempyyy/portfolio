@@ -1,4 +1,4 @@
-const CACHE = 'scempyy-pwa-v3';
+const CACHE = 'scempyy-pwa-v4';
 const AUDIO_CACHE = 'scempyy-audio-v1';
 const LYRICS_CACHE = 'scempyy-lyrics-v1';
 const STATIC = [
@@ -103,11 +103,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
 
-  // Audio stream caching (supports offline playback + Range requests)
-  if (u.pathname === '/api/music/stream') {
-    e.respondWith(handleAudioStream(e.request));
-    return;
-  }
+  // Let browser/WebView handle /api/music/stream Range requests & 302 redirects natively
 
   // Lyrics caching for offline playback
   if (u.pathname === '/api/music/lyrics') {
