@@ -11,6 +11,10 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://scempyy.me/assets/og-banner.jpg" />
   <link rel="icon" href="/assets/favicon.jpg" type="image/jpeg" />
+  <link rel="manifest" href="/music/manifest.json" />
+  <meta name="theme-color" content="#05080f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="apple-touch-icon" href="/assets/favicon.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
@@ -2139,6 +2143,20 @@
         nowSourceEl.textContent = `Taken from ${sLbl} • Original: ${oCh}`;
       }
       nowThumb.src = thumbUrl;
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: t.title || 'SCEMPYY Music',
+            artist: t.artist || 'SCEMPYY',
+            album: 'SCEMPYY Audio',
+            artwork: [{ src: thumbUrl, sizes: '512x512', type: 'image/jpeg' }]
+          });
+          navigator.mediaSession.setActionHandler('play', () => { if (!isPlaying) playBtn.click(); });
+          navigator.mediaSession.setActionHandler('pause', () => { if (isPlaying) playBtn.click(); });
+          navigator.mediaSession.setActionHandler('nexttrack', () => nextBtn.click());
+          navigator.mediaSession.setActionHandler('previoustrack', () => prevBtn.click());
+        } catch (_) {}
+      }
       if (spicetifyBg) spicetifyBg.style.backgroundImage = `url("${thumbUrl}")`;
       isPlaying = true;
       playIcon.className = 'fa-solid fa-pause';

@@ -1,0 +1,17 @@
+{
+  "name": "SCEMPYY Music",
+  "short_name": "SCEMPYY Music",
+  "start_url": "/music/",
+  "scope": "/music/",
+  "display": "standalone",
+  "background_color": "#05080f",
+  "theme_color": "#00f5d4",
+  "icons": [
+    {
+      "src": "/assets/favicon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
