@@ -2244,6 +2244,9 @@
 
     function playTrack(t, startSec = 0, useCrossfade = false) {
       if (!t) return;
+      if (!t.yt && t.directUrl) {
+        t.yt = t.id || `js_${Date.now()}`;
+      }
       if (!t.yt && t.title) {
         showToast(`Loading "${t.title}"...`);
         const cleanQ = `${t.title} ${t.artist || ''}`.replace(/\(feat\.[^)]+\)/gi, '').trim();
@@ -2349,7 +2352,7 @@
       document.getElementById('ab-btn')?.classList.remove('active');
       if (typeof window.__onTrackStarted === 'function') window.__onTrackStarted(t);
 
-      const streamUrl = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(t.yt)}&q=${encodeURIComponent(((t.title || '') + ' ' + (t.artist || '')).trim())}`;
+      const streamUrl = t.directUrl || `${API_BASE}/api/music/stream?yt=${encodeURIComponent(t.yt)}&q=${encodeURIComponent(((t.title || '') + ' ' + (t.artist || '')).trim())}`;
       const outIdx = activeDeck;
       const preIdx = decks.findIndex((d, i) => i !== outIdx && d.dataset.preloadedYt === t.yt && d.src);
       const canCrossfade = Boolean(useCrossfade && crossfadeSec > 0 && !useFallbackYT && !decks[outIdx].paused && deckGains[outIdx]);
@@ -2358,30 +2361,42 @@
 
       const prewarmMusicDecks = (skipDeckIdx) => {
         try {
-          const up = [];
-          queue.slice(0, 3).forEach((qItem) => { if (qItem && qItem.yt && qItem.yt !== t.yt) up.push(qItem.yt); });
+          const upTracks = [];
+          const seenUp = new Set();
+          queue.slice(0, 3).forEach((qItem) => {
+            if (qItem && qItem.yt && qItem.yt !== t.yt && !seenUp.has(qItem.yt)) {
+              seenUp.add(qItem.yt);
+              upTracks.push(qItem);
+            }
+          });
           const curIdx = visibleTracks.findIndex((x) => x.yt === t.yt);
           if (curIdx >= 0 && visibleTracks.length) {
             for (let k = 1; k <= 3; k++) {
               const nxt = visibleTracks[(curIdx + k) % visibleTracks.length];
-              if (nxt && nxt.yt && nxt.yt !== t.yt && !up.includes(nxt.yt)) up.push(nxt.yt);
+              if (nxt && nxt.yt && nxt.yt !== t.yt && !seenUp.has(nxt.yt)) {
+                seenUp.add(nxt.yt);
+                upTracks.push(nxt);
+              }
             }
           }
-          if (up.length) {
-            fetch(`${API_BASE}/api/music/precache`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ yts: up.slice(0, 4) }),
-            }).catch(() => {});
+          if (upTracks.length) {
+            const ytIds = upTracks.map((x) => x.yt).filter((id) => id && !id.startsWith('js_') && !id.startsWith('sp_'));
+            if (ytIds.length) {
+              fetch(`${API_BASE}/api/music/precache`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ yts: ytIds.slice(0, 4) }),
+              }).catch(() => {});
+            }
             [0, 1].forEach((slot) => {
               const dkIdx = (inIdx + 1 + slot) % 3;
-              const nxtYt = up[slot];
-              if (dkIdx === skipDeckIdx || dkIdx === inIdx || !nxtYt) return;
+              const nxtTr = upTracks[slot];
+              if (dkIdx === skipDeckIdx || dkIdx === inIdx || !nxtTr || !nxtTr.yt) return;
               const d = decks[dkIdx];
-              if (d.dataset.preloadedYt !== nxtYt) {
+              if (d.dataset.preloadedYt !== nxtTr.yt) {
                 d.pause();
-                d.dataset.preloadedYt = nxtYt;
-                d.src = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(nxtYt)}`;
+                d.dataset.preloadedYt = nxtTr.yt;
+                d.src = nxtTr.directUrl || `${API_BASE}/api/music/stream?yt=${encodeURIComponent(nxtTr.yt)}&q=${encodeURIComponent(((nxtTr.title || '') + ' ' + (nxtTr.artist || '')).trim())}`;
                 d.load();
               }
             });
@@ -2911,22 +2926,45 @@
         }
       });
 
-      const seenTitle = new Set(localSpotify.map((t) => (t.title || '').toLowerCase().trim()));
+      const seenKey = new Set(localSpotify.map((t) => `${(t.title || '').toLowerCase().trim()}|${(t.artist || '').toLowerCase().trim()}`));
       const isShortQuery = q.trim().split(/\s+/).length <= 2 && !/punjabi|hindi|indian/i.test(q);
       try {
-        const [resYt, resSp, resYtPunj, resSpPunj] = await Promise.all([
+        const [resYt, resSaavn, resSp, resYtPunj, resSpPunj] = await Promise.all([
           fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q)}`).then((r) => r.json()).catch(() => ({ results: [] })),
-          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=IN&entity=song&limit=6`).then((r) => r.json()).catch(() => ({ results: [] })),
+          fetch(`https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(q)}&limit=10`).then((r) => r.json()).catch(() => ({ data: { results: [] } })),
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=IN&entity=song&limit=8`).then((r) => r.json()).catch(() => ({ results: [] })),
           isShortQuery ? fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q + ' punjabi')}`).then((r) => r.json()).catch(() => ({ results: [] })) : Promise.resolve({ results: [] }),
           isShortQuery ? fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q + ' punjabi')}&country=IN&entity=song&limit=4`).then((r) => r.json()).catch(() => ({ results: [] })) : Promise.resolve({ results: [] })
         ]);
         const remote = [];
-        for (const t of [...(resYtPunj.results || []), ...(resYt.results || [])]) {
+        for (const t of [...(resYt.results || []), ...(resYtPunj.results || [])]) {
           if (t && t.yt && !seenYt.has(t.yt)) {
             seenYt.add(t.yt);
             remote.push(t);
           }
         }
+        const saavnTracks = ((resSaavn.data && resSaavn.data.results) || []).map((item) => {
+          const dls = item.downloadUrl || [];
+          const link = (dls[dls.length - 1] && dls[dls.length - 1].link) || (dls[0] && dls[0].link) || '';
+          const imgs = item.image || [];
+          const img = (imgs[imgs.length - 1] && imgs[imgs.length - 1].link) || (imgs[0] && imgs[0].link) || '';
+          return {
+            id: `js_${item.id}`,
+            yt: `js_${item.id}`,
+            directUrl: link,
+            title: (item.name || 'Unknown').replace(/&amp;/g, '&').replace(/&quot;/g, '"'),
+            artist: (item.primaryArtists || 'Unknown').replace(/&amp;/g, '&'),
+            thumb: img,
+            duration: Number(item.duration || 0),
+            source: 'Spotify',
+          };
+        }).filter((t) => {
+          if (!t.directUrl) return false;
+          const k = `${t.title.toLowerCase().trim()}|${t.artist.toLowerCase().trim()}`;
+          if (seenKey.has(k)) return false;
+          seenKey.add(k);
+          return true;
+        });
         const mapItunes = (item) => ({
           id: `sp_${item.trackId}`,
           yt: '',
@@ -2936,14 +2974,16 @@
           duration: Math.round((item.trackTimeMillis || 0) / 1000),
           source: 'Spotify',
         });
-        const officialTracks = [...(resSpPunj.results || []), ...(resSp.results || [])]
+        const officialTracks = [...(resSp.results || []), ...(resSpPunj.results || [])]
           .map(mapItunes)
           .filter((t) => {
             const tl = t.title.toLowerCase().trim();
-            if (seenTitle.has(tl)) return false;
-            seenTitle.add(tl);
+            const al = t.artist.toLowerCase().trim();
+            const k = `${tl}|${al}`;
+            if (seenKey.has(k)) return false;
+            seenKey.add(k);
             const tWords = tl.split(/[^a-z0-9]+/).filter(Boolean);
-            const aFirst = (t.artist || '').toLowerCase().split(/[^a-z0-9]+/).find(Boolean) || '';
+            const aFirst = al.split(/[^a-z0-9]+/).find(Boolean) || '';
             const match = remote.find((r) => {
               const rt = (r.title || '').toLowerCase();
               const ra = (r.artist || '').toLowerCase();
@@ -2952,7 +2992,7 @@
             if (match) t.yt = match.yt;
             return true;
           });
-        searchResults = [...localSpotify, ...officialTracks, ...remote];
+        searchResults = [...localSpotify, ...saavnTracks, ...officialTracks, ...remote];
         searchResults.forEach((t) => {
           const a = (t.artist || '').trim();
           if (a && a.toLowerCase().includes(ql) && !artistMap.has(a.toLowerCase())) {
