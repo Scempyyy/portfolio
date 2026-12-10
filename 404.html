@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>404 — This page sank | SCEMPYY</title>
+  <link rel="icon" type="image/jpeg" href="/assets/favicon.jpg" />
+  <link rel="stylesheet" href="/assets/fa/all.min.css" />
+  <style>
+    :root {
+      --bg-top: #05080f;
+      --bg-mid: #081523;
+      --cyan: #22d3ee;
+      --glass: rgba(16, 26, 42, 0.45);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 15%, #0e1d33 0%, #05080f 65%, #020409 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+    }
+    canvas#ocean {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+      cursor: grab; touch-action: none;
+    }
+    canvas#ocean.grabbing { cursor: grabbing; }
+
+    /* Top Nav */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 28px; pointer-events: none;
+    }
+    .brand {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 10px;
+      color: #fff; text-decoration: none; font-weight: 700; font-size: 1rem; letter-spacing: 0.4px;
+    }
+    .brand img { width: 26px; height: 26px; border-radius: 7px; box-shadow: 0 0 14px rgba(34, 211, 238, 0.45); }
+    .nav-actions { pointer-events: auto; display: flex; align-items: center; gap: 12px; }
+    .nav-link {
+      color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.88rem; font-weight: 500;
+      padding: 7px 12px; border-radius: 999px; transition: 0.2s;
+    }
+    .nav-link:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .nav-pill {
+      background: #fff; color: #05080f; text-decoration: none; font-size: 0.85rem; font-weight: 700;
+      padding: 8px 18px; border-radius: 999px; box-shadow: 0 6px 20px rgba(255,255,255,0.2);
+      transition: transform 0.15s;
+    }
+    .nav-pill:hover { transform: translateY(-1px); }
+
+    /* Center Hero Copy */
+    .hero-copy {
+      position: fixed; top: 14%; left: 50%; transform: translateX(-50%);
+      text-align: center; z-index: 10; pointer-events: none; width: min(92vw, 620px);
+    }
+    .hero-copy h1 {
+      font-size: clamp(2.3rem, 5.5vw, 4rem); font-weight: 800; letter-spacing: -0.03em;
+      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+    }
+    .hero-copy p {
+      margin-top: 10px; font-size: clamp(0.9rem, 1.8vw, 1.05rem); line-height: 1.5;
+      color: rgba(226, 232, 240, 0.72);
+    }
+
+    /* Liquid Glass Controls Panel */
+    .glass-panel {
+      position: fixed; left: 22px; top: 50%; transform: translateY(-50%); z-index: 30;
+      width: 248px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.12), rgba(15,23,42,0.45));
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      color: #fff;
+      transition: opacity 0.2s;
+    }
+    .glass-panel.collapsed .panel-body { display: none; }
+    .panel-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.68rem; font-weight: 700; letter-spacing: 1.1px; color: rgba(255,255,255,0.7);
+      text-transform: uppercase; cursor: move; padding-bottom: 8px;
+    }
+    .panel-hdr button {
+      background: rgba(255,255,255,0.1); border: none; color: #fff; width: 22px; height: 22px;
+      border-radius: 50%; cursor: pointer; font-size: 0.7rem; display: grid; place-items: center;
+    }
+    .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .glass-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff; border-radius: 12px; padding: 9px 8px;
+      font-size: 0.74rem; font-weight: 600; cursor: pointer;
+      display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .glass-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .glass-btn:active { transform: scale(0.97); }
+    .glass-btn.active { background: rgba(34, 211, 238, 0.22); border-color: rgba(34, 211, 238, 0.55); color: #a5f3fc; }
+    .glass-btn i { font-size: 0.85rem; opacity: 0.9; }
+    .slider-row { margin: 8px 0; }
+    .slider-lbl {
+      display: flex; justify-content: space-between; font-size: 0.72rem;
+      color: rgba(255,255,255,0.8); margin-bottom: 4px;
+    }
+    .slider-row input[type=range] {
+      width: 100%; accent-color: #22d3ee; height: 5px; cursor: pointer;
+    }
+    .panel-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .mini-btn {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+      color: #fff; border-radius: 10px; padding: 7px 8px; font-size: 0.72rem; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .mini-btn:hover { background: rgba(255,255,255,0.16); }
+
+    /* Bottom-right Sound Pill */
+    .sound-pill {
+      position: fixed; right: 22px; bottom: 22px; z-index: 30;
+      background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.18); color: #fff;
+      border-radius: 999px; padding: 9px 16px; font-size: 0.78rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+    .sound-pill:hover { background: rgba(30, 41, 59, 0.8); }
+
+    @media (max-width: 760px) {
+      .glass-panel { left: 12px; top: auto; bottom: 14px; transform: none; width: 215px; padding: 11px; }
+      .sound-pill { right: 12px; bottom: 14px; padding: 8px 12px; font-size: 0.74rem; }
+      .topbar { padding: 14px 16px; }
+      .nav-link { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="ocean"></canvas>
+
+  <header class="topbar">
+    <a class="brand" href="/">
+      <img src="/assets/favicon.jpg" alt="" />
+      <span>SCEMPYY</span>
+    </a>
+    <div class="nav-actions">
+      <a class="nav-link" href="/music/">Music</a>
+      <a class="nav-link" href="/about/">About</a>
+      <a class="nav-pill" href="/">Home</a>
+    </div>
+  </header>
+
+  <div class="hero-copy">
+    <h1>This page sank</h1>
+    <p>Give the window a shake to stir the water,<br />or fish a digit out and toss it back in.</p>
+  </div>
+
+  <aside class="glass-panel" id="glass-panel">
+    <div class="panel-hdr" id="panel-drag">
+      <span><i class="fa-solid fa-water" style="color:#22d3ee;margin-right:5px;"></i> Water Controls</span>
+      <button id="panel-toggle" type="button" title="Collapse/Expand"><i class="fa-solid fa-minus"></i></button>
+    </div>
+    <div class="panel-body">
+      <div class="ctrl-grid">
+        <button class="glass-btn" id="btn-wave" type="button"><i class="fa-solid fa-water"></i><span>Send a wave</span></button>
+        <button class="glass-btn" id="btn-shake" type="button"><i class="fa-solid fa-arrows-left-right"></i><span>Shake water</span></button>
+        <button class="glass-btn" id="btn-toss" type="button"><i class="fa-solid fa-arrow-up-from-water-pump"></i><span>Toss a digit</span></button>
+        <button class="glass-btn active" id="btn-bubbles" type="button"><i class="fa-solid fa-soap"></i><span>Bubbles</span></button>
+      </div>
+      <div class="slider-row">
+        <div class="slider-lbl"><span>Water level</span><span id="lbl-level">36%</span></div>
+        <input id="rng-level" type="range" min="15" max="72" value="36" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-lbl"><span>Gravity</span><span id="lbl-grav">1.0x</span></div>
+        <input id="rng-grav" type="range" min="2" max="25" value="10" />
+      </div>
+      <div class="panel-foot">
+        <button class="mini-btn" id="btn-reset" type="button"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+        <button class="mini-btn" id="btn-full" type="button"><i class="fa-solid fa-expand"></i> Fullscreen</button>
+      </div>
+    </div>
+  </aside>
+
+  <button class="sound-pill" id="btn-sound" type="button">
+    <i class="fa-solid fa-volume-xmark" id="sound-icon"></i>
+    <span id="sound-lbl">Unmute the water</span>
+  </button>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('ocean');
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+      // Physics & config
+      let waterLevelPct = 0.36;
+      let gravityScale = 1.0;
+      let bubblesEnabled = true;
+
+      // 1D spring-wave columns
+      const COL_SPACING = 8;
+      let cols = [];
+      let numCols = 0;
+
+      // Buoyant bodies: 4, 0, 4, and "Take me home" pill
+      let bodies = [];
+      let bubbles = [];
+      let fish = [];
+      let kelps = [];
+      let crab = { x: 160, dir: 1, legPhase: 0 };
+
+      // Pointer drag state
+      let dragBody = null;
+      let dragOffX = 0, dragOffY = 0;
+      let lastPtrX = 0, lastPtrY = 0, ptrVX = 0, ptrVY = 0;
+
+      // Window shake detection
+      let lastWinX = window.screenX, lastWinY = window.screenY;
+
+      // Web Audio synthesized water ambience + splash
+      let audioCtx = null;
+      let soundOn = false;
+      let noiseNode = null, ambientGain = null;
+
+      function initSound() {
+        if (audioCtx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        const bufSize = audioCtx.sampleRate * 2;
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = data[i];
+          data[i] *= 2.5;
+        }
+        noiseNode = audioCtx.createBufferSource();
+        noiseNode.buffer = buf;
+        noiseNode.loop = true;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 380;
+        ambientGain = audioCtx.createGain();
+        ambientGain.gain.value = 0;
+        noiseNode.connect(filter);
+        filter.connect(ambientGain);
+        ambientGain.connect(audioCtx.destination);
+        noiseNode.start();
+      }
+
+      function playSplashSound(intensity = 0.5) {
+        if (!soundOn || !audioCtx) return;
+        try {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const now = audioCtx.currentTime;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(220 + Math.random() * 140, now);
+          osc.frequency.exponentialRampToValueAtTime(65, now + 0.22);
+          gain.gain.setValueAtTime(Math.min(0.18, intensity * 0.14), now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } catch (_) {}
+      }
+
+      function toggleSound() {
+        initSound();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        soundOn = !soundOn;
+        if (ambientGain && audioCtx) {
+          ambientGain.gain.setTargetAtTime(soundOn ? 0.12 : 0, audioCtx.currentTime, 0.15);
+        }
+        document.getElementById('sound-icon').className = soundOn ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+        document.getElementById('sound-lbl').textContent = soundOn ? 'Sound on' : 'Unmute the water';
+      }
+
+      function baseWaterY() {
+        return H * (1 - waterLevelPct);
+      }
+
+      function initColumns() {
+        numCols = Math.ceil(W / COL_SPACING) + 2;
+        const wy = baseWaterY();
+        cols = [];
+        for (let i = 0; i < numCols; i++) {
+          cols.push({ y: wy, targetY: wy, vy: 0 });
+        }
+      }
+
+      function initEcosystem() {
+        kelps = [];
+        const kelpCount = Math.max(8, Math.floor(W / 110));
+        for (let i = 0; i < kelpCount; i++) {
+          kelps.push({
+            x: (i + 0.3 + Math.random() * 0.5) * (W / kelpCount),
+            h: 70 + Math.random() * 120,
+            segs: 7,
+            phase: Math.random() * Math.PI * 2,
+            hue: 135 + Math.random() * 25
+          });
+        }
+        fish = [];
+        const fishColors = ['#38bdf8', '#22d3ee', '#818cf8', '#34d399', '#60a5fa'];
+        for (let i = 0; i < 8; i++) {
+          fish.push({
+            x: Math.random() * W,
+            y: H - 50 - Math.random() * Math.max(60, H * waterLevelPct - 70),
+            vx: (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.9),
+            size: 7 + Math.random() * 7,
+            color: fishColors[i % fishColors.length],
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+        crab.x = W * 0.25;
+      }
+
+      function resetBodies() {
+        const wy = baseWaterY();
+        const scale = Math.min(1, W / 1000);
+        const digitSize = Math.max(120, Math.min(250, W * 0.19));
+        bodies = [
+          { type: 'digit', text: '4', x: W * 0.26, y: wy - 10, vx: 0, vy: 0, angle: -0.14, va: 0, r: digitSize * 0.44, size: digitSize, density: 0.72, wasInWater: true },
+          { type: 'digit', text: '0', x: W * 0.50, y: wy + 25, vx: 0, vy: 0, angle: 0.18, va: 0, r: digitSize * 0.44, size: digitSize, density: 0.80, wasInWater: true },
+          { type: 'digit', text: '4', x: W * 0.74, y: wy - 5, vx: 0, vy: 0, angle: -0.08, va: 0, r: digitSize * 0.44, size: digitSize, density: 0.72, wasInWater: true },
+          { type: 'pill', text: 'Take me home  ↗', x: W * 0.62, y: wy - 18, vx: 0, vy: 0, angle: 0.04, va: 0, w: Math.max(138, 155 * scale + 30), h: 42, r: 28, density: 0.42, wasInWater: true }
+        ];
+      }
+
+      function splashAt(x, force, radius = 3) {
+        const idx = Math.floor(x / COL_SPACING);
+        for (let i = idx - radius; i <= idx + radius; i++) {
+          if (i >= 0 && i < cols.length) {
+            const falloff = 1 - Math.abs(i - idx) / (radius + 1);
+            cols[i].vy += force * falloff;
+          }
+        }
+        if (bubblesEnabled) {
+          const count = Math.min(14, Math.max(2, Math.floor(Math.abs(force) * 0.35)));
+          const wy = waterHeightAt(x);
+          for (let b = 0; b < count; b++) {
+            bubbles.push({
+              x: x + (Math.random() - 0.5) * 40,
+              y: wy + Math.random() * 25,
+              r: 2 + Math.random() * 4.5,
+              vy: -(1.2 + Math.random() * 2.2),
+              vx: (Math.random() - 0.5) * 0.8,
+              alpha: 0.75
+            });
+          }
+        }
+      }
+
+      function waterHeightAt(x) {
+        if (!cols.length) return baseWaterY();
+        const f = Math.max(0, Math.min(cols.length - 1.001, x / COL_SPACING));
+        const i = Math.floor(f);
+        const t = f - i;
+        return cols[i].y * (1 - t) + cols[i + 1].y * t;
+      }
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = W * DPR;
+        canvas.height = H * DPR;
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        initColumns();
+        initEcosystem();
+        if (!bodies.length) resetBodies();
+      }
+
+      function stepPhysics(timeSec) {
+        const wy = baseWaterY();
+
+        // Detect browser window movement -> slosh water
+        const dxWin = window.screenX - lastWinX;
+        const dyWin = window.screenY - lastWinY;
+        lastWinX = window.screenX;
+        lastWinY = window.screenY;
+        if (Math.abs(dxWin) > 1 || Math.abs(dyWin) > 1) {
+          const slosh = Math.max(-28, Math.min(28, dxWin * 0.45));
+          for (let i = 0; i < cols.length; i++) {
+            const norm = (i / cols.length) - 0.5;
+            cols[i].vy += norm * slosh * 0.25 + dyWin * 0.08;
+          }
+        }
+
+        // Gentle ambient wave
+        for (let i = 0; i < cols.length; i++) {
+          const target = wy + Math.sin(timeSec * 1.4 + i * 0.09) * 3.5;
+          const c = cols[i];
+          const force = 0.028 * (target - c.y);
+          c.vy += force;
+          c.vy *= 0.965;
+          c.y += c.vy;
+        }
+
+        // Propagate neighbor wave height
+        const leftD = new Float32Array(cols.length);
+        const rightD = new Float32Array(cols.length);
+        const SPREAD = 0.22;
+        for (let pass = 0; pass < 4; pass++) {
+          for (let i = 0; i < cols.length; i++) {
+            if (i > 0) {
+              leftD[i] = SPREAD * (cols[i].y - cols[i - 1].y);
+              cols[i - 1].vy += leftD[i];
+            }
+            if (i < cols.length - 1) {
+              rightD[i] = SPREAD * (cols[i].y - cols[i + 1].y);
+              cols[i + 1].vy += rightD[i];
+            }
+          }
+          for (let i = 0; i < cols.length; i++) {
+            if (i > 0) cols[i - 1].y += leftD[i];
+            if (i < cols.length - 1) cols[i + 1].y += rightD[i];
+          }
+        }
+
+        // Bodies physics
+        const g = 0.42 * gravityScale;
+        const seabed = H - 24;
+        for (const b of bodies) {
+          if (b === dragBody) continue;
+          b.vy += g;
+          const surfY = waterHeightAt(b.x);
+          const bottom = b.y + b.r * 0.85;
+          const top = b.y - b.r * 0.85;
+          const submerged = Math.max(0, Math.min(1, (bottom - surfY) / (b.r * 1.7)));
+
+          if (submerged > 0) {
+            if (!b.wasInWater && b.vy > 3) {
+              splashAt(b.x, Math.min(45, b.vy * 3.2), 5);
+              playSplashSound(Math.min(1, b.vy / 15));
+            }
+            b.wasInWater = true;
+            // Buoyancy up-force
+            const buoyancy = (g / b.density) * submerged * 1.15;
+            b.vy -= buoyancy;
+            // Water drag + gentle wave push
+            const slope = waterHeightAt(b.x + 12) - waterHeightAt(b.x - 12);
+            b.vx += slope * 0.02;
+            b.vx *= 0.965;
+            b.vy *= 0.92;
+            b.va += slope * 0.0012 - b.angle * 0.003;
+            b.va *= 0.92;
+          } else {
+            b.wasInWater = false;
+            b.vx *= 0.994;
+            b.va *= 0.99;
+          }
+
+          b.x += b.vx;
+          b.y += b.vy;
+          b.angle += b.va;
+
+          // Bounds & seabed
+          if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.5; }
+          if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * 0.5; }
+          if (b.y > seabed - b.r * 0.7) {
+            b.y = seabed - b.r * 0.7;
+            b.vy *= -0.35;
+            b.vx *= 0.85;
+          }
+          if (b.y < 70) { b.y = 70; b.vy = Math.abs(b.vy) * 0.4; }
+        }
+
+        // Body-body soft collisions
+        for (let i = 0; i < bodies.length; i++) {
+          for (let j = i + 1; j < bodies.length; j++) {
+            const a = bodies[i], b = bodies[j];
+            if (a === dragBody || b === dragBody) continue;
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const minD = (a.r + b.r) * 0.82;
+            if (dist < minD) {
+              const overlap = (minD - dist) * 0.5;
+              const nx = dx / dist, ny = dy / dist;
+              a.x -= nx * overlap; a.y -= ny * overlap;
+              b.x += nx * overlap; b.y += ny * overlap;
+              a.vx -= nx * 0.35; a.vy -= ny * 0.35;
+              b.vx += nx * 0.35; b.vy += ny * 0.35;
+            }
+          }
+        }
+
+        // Bubbles
+        if (bubblesEnabled && Math.random() < 0.12) {
+          const bx = Math.random() * W;
+          bubbles.push({
+            x: bx, y: H - 24, r: 1.5 + Math.random() * 3.5,
+            vy: -(0.7 + Math.random() * 1.4), vx: (Math.random() - 0.5) * 0.4, alpha: 0.65
+          });
+        }
+        for (let i = bubbles.length - 1; i >= 0; i--) {
+          const bb = bubbles[i];
+          bb.x += bb.vx + Math.sin(timeSec * 3 + i) * 0.25;
+          bb.y += bb.vy;
+          if (bb.y <= waterHeightAt(bb.x)) bubbles.splice(i, 1);
+        }
+
+        // Fish
+        for (const f of fish) {
+          f.x += f.vx;
+          f.y += Math.sin(timeSec * 2 + f.phase) * 0.25;
+          const minY = waterHeightAt(f.x) + 28;
+          if (f.y < minY) f.y = minY;
+          if (f.y > H - 40) f.y = H - 40;
+          if (f.x < -30) f.x = W + 25;
+          if (f.x > W + 30) f.x = -25;
+        }
+
+        // Crab
+        crab.x += crab.dir * 0.45;
+        crab.legPhase += 0.18;
+        if (crab.x < 80) crab.dir = 1;
+        if (crab.x > W - 80) crab.dir = -1;
+      }
+
+      function drawScene(timeSec) {
+        ctx.clearRect(0, 0, W, H);
+
+        // Background underwater light rays
+        ctx.save();
+        for (let r = 0; r < 5; r++) {
+          const rx = W * (0.15 + r * 0.18) + Math.sin(timeSec * 0.4 + r) * 35;
+          const grad = ctx.createLinearGradient(rx, baseWaterY(), rx + 60, H);
+          grad.addColorStop(0, 'rgba(34, 211, 238, 0.08)');
+          grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(rx - 25, baseWaterY());
+          ctx.lineTo(rx + 35, baseWaterY());
+          ctx.lineTo(rx + 120, H);
+          ctx.lineTo(rx - 60, H);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Draw seabed kelp behind digits
+        for (const k of kelps) {
+          ctx.save();
+          ctx.strokeStyle = `hsla(${k.hue}, 55%, 32%, 0.75)`;
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          let px = k.x, py = H - 16;
+          ctx.moveTo(px, py);
+          const segH = k.h / k.segs;
+          for (let s = 1; s <= k.segs; s++) {
+            const sway = Math.sin(timeSec * 1.6 + k.phase + s * 0.5) * (s * 3.5);
+            const nx = k.x + sway;
+            const ny = py - segH;
+            ctx.quadraticCurveTo(px, (py + ny) * 0.5, nx, ny);
+            px = nx; py = ny;
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw fish
+        for (const f of fish) {
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          if (f.vx < 0) ctx.scale(-1, 1);
+          ctx.fillStyle = f.color;
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, f.size, f.size * 0.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-f.size * 0.85, 0);
+          ctx.lineTo(-f.size * 1.45, -f.size * 0.45);
+          ctx.lineTo(-f.size * 1.45, f.size * 0.45);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Draw buoyant 404 digits & pill
+        for (const b of bodies) {
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.angle);
+          if (b.type === 'digit') {
+            ctx.font = `900 ${b.size}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            // 3D depth extrusion
+            ctx.fillStyle = 'rgba(15, 35, 58, 0.9)';
+            ctx.fillText(b.text, 8, 10);
+            const gDigit = ctx.createLinearGradient(0, -b.size * 0.5, 0, b.size * 0.5);
+            gDigit.addColorStop(0, '#f8fafc');
+            gDigit.addColorStop(0.55, '#cbd5e1');
+            gDigit.addColorStop(1, '#64748b');
+            ctx.fillStyle = gDigit;
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+            ctx.shadowBlur = 24;
+            ctx.fillText(b.text, 0, 0);
+          } else {
+            // "Take me home" floating pill
+            const hw = b.w * 0.5, hh = b.h * 0.5;
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.22)';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(-hw, -hh, b.w, b.h, 21);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 13px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(b.text, 0, 1);
+          }
+          ctx.restore();
+        }
+
+        // Draw translucent water body over submerged parts
+        if (cols.length) {
+          ctx.save();
+          const waterGrad = ctx.createLinearGradient(0, baseWaterY(), 0, H);
+          waterGrad.addColorStop(0, 'rgba(34, 211, 238, 0.26)');
+          waterGrad.addColorStop(0.35, 'rgba(14, 116, 144, 0.34)');
+          waterGrad.addColorStop(1, 'rgba(8, 47, 73, 0.68)');
+          ctx.fillStyle = waterGrad;
+          ctx.beginPath();
+          ctx.moveTo(0, H);
+          for (let i = 0; i < cols.length; i++) {
+            ctx.lineTo(i * COL_SPACING, cols[i].y);
+          }
+          ctx.lineTo(W, H);
+          ctx.closePath();
+          ctx.fill();
+
+          // Glowing water crest line
+          ctx.strokeStyle = 'rgba(165, 243, 252, 0.85)';
+          ctx.lineWidth = 3;
+          ctx.shadowColor = 'rgba(34, 211, 238, 0.8)';
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          for (let i = 0; i < cols.length; i++) {
+            const x = i * COL_SPACING, y = cols[i].y;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw bubbles
+        for (const bb of bubbles) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(224, 242, 254, ${bb.alpha})`;
+          ctx.fillStyle = `rgba(186, 230, 253, ${bb.alpha * 0.28})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(bb.x, bb.y, bb.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw sandy seabed
+        const sandGrad = ctx.createLinearGradient(0, H - 30, 0, H);
+        sandGrad.addColorStop(0, '#473c2d');
+        sandGrad.addColorStop(1, '#261f16');
+        ctx.fillStyle = sandGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let x = 0; x <= W; x += 40) {
+          ctx.lineTo(x, H - 22 + Math.sin(x * 0.015) * 4);
+        }
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.fill();
+
+        // Draw little crab on seabed
+        ctx.save();
+        const cy = H - 26 + Math.sin(crab.x * 0.015) * 4;
+        ctx.translate(crab.x, cy);
+        ctx.fillStyle = '#ea580c';
+        // Legs
+        ctx.strokeStyle = '#c2410c';
+        ctx.lineWidth = 2.2;
+        for (let l = -1; l <= 1; l++) {
+          const w = Math.sin(crab.legPhase + l) * 3;
+          ctx.beginPath();
+          ctx.moveTo(-10, 2); ctx.lineTo(-18 + l * 2, 8 + w);
+          ctx.moveTo(10, 2); ctx.lineTo(18 + l * 2, 8 - w);
+          ctx.stroke();
+        }
+        // Shell
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Eyes
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(-5, -9, 2.5, 0, Math.PI * 2);
+        ctx.arc(5, -9, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Pointer interaction
+      let downPos = null;
+      canvas.addEventListener('pointerdown', (e) => {
+        const x = e.clientX, y = e.clientY;
+        downPos = { x, y, t: Date.now() };
+        lastPtrX = x; lastPtrY = y; ptrVX = 0; ptrVY = 0;
+        for (let i = bodies.length - 1; i >= 0; i--) {
+          const b = bodies[i];
+          const hitR = b.type === 'pill' ? b.w * 0.55 : b.r;
+          if (Math.hypot(x - b.x, y - b.y) <= hitR) {
+            dragBody = b;
+            dragOffX = b.x - x;
+            dragOffY = b.y - y;
+            canvas.classList.add('grabbing');
+            canvas.setPointerCapture(e.pointerId);
+            return;
+          }
+        }
+        // Clicked in water -> splash!
+        splashAt(x, 26, 6);
+        playSplashSound(0.6);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const x = e.clientX, y = e.clientY;
+        ptrVX = x - lastPtrX;
+        ptrVY = y - lastPtrY;
+        lastPtrX = x;
+        lastPtrY = y;
+        if (dragBody) {
+          dragBody.x = x + dragOffX;
+          dragBody.y = y + dragOffY;
+          dragBody.vx = ptrVX;
+          dragBody.vy = ptrVY;
+          if (Math.abs(dragBody.y - waterHeightAt(dragBody.x)) < 60 && Math.hypot(ptrVX, ptrVY) > 3) {
+            splashAt(dragBody.x, ptrVY * 0.65, 4);
+          }
+        } else if (y > waterHeightAt(x) - 25 && Math.hypot(ptrVX, ptrVY) > 2) {
+          splashAt(x, ptrVY * 0.45, 3);
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (dragBody) {
+          const moved = downPos ? Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) : 99;
+          if (dragBody.type === 'pill' && moved < 6) {
+            window.location.href = '/';
+            return;
+          }
+          dragBody.vx = Math.max(-22, Math.min(22, ptrVX * 1.15));
+          dragBody.vy = Math.max(-22, Math.min(22, ptrVY * 1.15));
+          dragBody = null;
+          canvas.classList.remove('grabbing');
+        }
+      });
+
+      // Controls wiring
+      document.getElementById('btn-wave').addEventListener('click', () => {
+        splashAt(W * 0.1, -48, 8);
+        setTimeout(() => splashAt(W * 0.35, 35, 6), 140);
+        playSplashSound(0.8);
+      });
+      document.getElementById('btn-shake').addEventListener('click', () => {
+        for (let i = 0; i < cols.length; i++) {
+          cols[i].vy += (Math.sin(i * 0.35) * 28);
+        }
+        bodies.forEach((b) => { b.vy -= 8 + Math.random() * 6; b.vx += (Math.random() - 0.5) * 10; });
+        playSplashSound(0.9);
+      });
+      document.getElementById('btn-toss').addEventListener('click', () => {
+        const b = bodies[Math.floor(Math.random() * 3)];
+        if (b) {
+          b.vy = -18 * Math.sqrt(gravityScale);
+          b.vx = (Math.random() - 0.5) * 12;
+          b.va = (Math.random() - 0.5) * 0.18;
+          splashAt(b.x, 30, 5);
+          playSplashSound(0.7);
+        }
+      });
+      const btnBubbles = document.getElementById('btn-bubbles');
+      btnBubbles.addEventListener('click', () => {
+        bubblesEnabled = !bubblesEnabled;
+        btnBubbles.classList.toggle('active', bubblesEnabled);
+      });
+      document.getElementById('rng-level').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        waterLevelPct = v / 100;
+        document.getElementById('lbl-level').textContent = `${v}%`;
+      });
+      document.getElementById('rng-grav').addEventListener('input', (e) => {
+        const v = Number(e.target.value) / 10;
+        gravityScale = v;
+        document.getElementById('lbl-grav').textContent = `${v.toFixed(1)}x`;
+      });
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        waterLevelPct = 0.36; gravityScale = 1.0;
+        document.getElementById('rng-level').value = '36';
+        document.getElementById('lbl-level').textContent = '36%';
+        document.getElementById('rng-grav').value = '10';
+        document.getElementById('lbl-grav').textContent = '1.0x';
+        resetBodies();
+      });
+      document.getElementById('btn-full').addEventListener('click', () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      });
+      document.getElementById('btn-sound').addEventListener('click', toggleSound);
+
+      // Draggable Liquid Glass panel
+      const panel = document.getElementById('glass-panel');
+      const dragHdr = document.getElementById('panel-drag');
+      document.getElementById('panel-toggle').addEventListener('click', (e) => {
+        e.stopPropagation();
+        panel.classList.toggle('collapsed');
+      });
+      let pDrag = false, pOffX = 0, pOffY = 0;
+      dragHdr.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        pDrag = true;
+        const rect = panel.getBoundingClientRect();
+        panel.style.transform = 'none';
+        panel.style.top = rect.top + 'px';
+        panel.style.left = rect.left + 'px';
+        pOffX = e.clientX - rect.left;
+        pOffY = e.clientY - rect.top;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!pDrag) return;
+        panel.style.left = Math.max(8, Math.min(W - panel.offsetWidth - 8, e.clientX - pOffX)) + 'px';
+        panel.style.top = Math.max(8, Math.min(H - panel.offsetHeight - 8, e.clientY - pOffY)) + 'px';
+      });
+      window.addEventListener('pointerup', () => { pDrag = false; });
+
+      // Mobile shake support
+      if (window.DeviceMotionEvent) {
+        window.addEventListener('devicemotion', (ev) => {
+          const acc = ev.accelerationIncludingGravity;
+          if (!acc) return;
+          const mag = Math.hypot(acc.x || 0, acc.y || 0);
+          if (mag > 22) splashAt(Math.random() * W, 24, 5);
+        });
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      function loop(ms) {
+        const t = ms * 0.001;
+        stepPhysics(t);
+        drawScene(t);
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
