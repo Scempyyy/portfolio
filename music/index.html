@@ -2339,7 +2339,7 @@
       if (mobNowPlayIcon) mobNowPlayIcon.className = 'fa-solid fa-pause';
       const mobLikeIcon = document.getElementById('mob-now-like-icon');
       if (mobLikeIcon) {
-        const isL = likedYts.has(t.yt);
+        const isL = isLiked(t.yt);
         mobLikeIcon.className = isL ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
         mobLikeIcon.style.color = isL ? 'var(--cyan)' : '';
       }
@@ -2674,18 +2674,15 @@
     document.getElementById('mob-now-lyrics')?.addEventListener('click', () => { mobNowModal?.classList.remove('open'); document.getElementById('lyrics-toggle-btn')?.click(); });
     document.getElementById('mob-now-queue')?.addEventListener('click', () => { mobNowModal?.classList.remove('open'); document.querySelector('.nav-item[data-view="queue"]')?.click(); });
     document.getElementById('mob-now-dl')?.addEventListener('click', () => document.getElementById('now-dl-btn')?.click());
-    document.getElementById('mob-now-like')?.addEventListener('click', () => {
+    document.getElementById('mob-now-like')?.addEventListener('click', (ev) => {
       if (!currentTrack) return;
-      if (likedYts.has(currentTrack.yt)) likedYts.delete(currentTrack.yt);
-      else likedYts.add(currentTrack.yt);
-      saveLiked();
+      toggleLike(currentTrack, ev);
       const ic = document.getElementById('mob-now-like-icon');
       if (ic) {
-        const isL = likedYts.has(currentTrack.yt);
+        const isL = isLiked(currentTrack.yt);
         ic.className = isL ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
         ic.style.color = isL ? 'var(--cyan)' : '';
       }
-      renderGrid();
     });
     document.querySelectorAll('.mob-nav-btn[data-mob-view]').forEach((btn) => {
       btn.addEventListener('click', () => {
