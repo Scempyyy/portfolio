@@ -2349,7 +2349,7 @@
       document.getElementById('ab-btn')?.classList.remove('active');
       if (typeof window.__onTrackStarted === 'function') window.__onTrackStarted(t);
 
-      const streamUrl = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(t.yt)}`;
+      const streamUrl = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(t.yt)}&q=${encodeURIComponent(((t.title || '') + ' ' + (t.artist || '')).trim())}`;
       const outIdx = activeDeck;
       const preIdx = decks.findIndex((d, i) => i !== outIdx && d.dataset.preloadedYt === t.yt && d.src);
       const canCrossfade = Boolean(useCrossfade && crossfadeSec > 0 && !useFallbackYT && !decks[outIdx].paused && deckGains[outIdx]);
