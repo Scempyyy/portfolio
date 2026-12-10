@@ -1600,15 +1600,41 @@
         { title: 'Party Aux DJ ↗', thumb: '/assets/favicon.jpg', icon: '🎉', act: () => { location.href = '/music/party/'; } },
       ];
 
-      const pls = [
+      const isOwner = Boolean(userToken && userName === 'rootscempyy');
+      const openTrackList = (title, tracks) => {
+        visibleTracks = tracks;
+        viewTitle.textContent = title;
+        document.getElementById('spotify-home').classList.remove('open');
+        document.querySelector('.section-hdr').style.display = 'flex';
+        document.getElementById('track-grid').style.display = 'grid';
+        renderGrid();
+      };
+      const allPool = [...baseTracks, ...punjabiDjTracks, ...maaEmotionalTracks];
+      const publicPls = [
+        { name: 'Punjabi Party Hits', sub: 'Public · 30+ Bangers', tracks: punjabiDjTracks.slice(0, 40) },
+        { name: 'Desi Hip-Hop Club', sub: 'Public · DHH Anthems', tracks: baseTracks.filter((t) => (t.vibes || []).includes('dhh')) },
+        { name: 'Bollywood & Shaadi', sub: 'Public · Dancefloor', tracks: allPool.filter((t) => (t.vibes || []).some((v) => /party|dance|banger|club/.test(v))) },
+        { name: 'Himachali & Nati Mix', sub: 'Public · Pahadi Vibes', tracks: allPool.filter((t) => (t.vibes || []).includes('himachali')) },
+        { name: 'Late Night Lo-Fi', sub: 'Public · Chill & Slow', tracks: baseTracks.filter((t) => (t.vibes || []).includes('lofi')) },
+        { name: 'Acoustic & Melodic', sub: 'Public · Soulful Mix', tracks: baseTracks.filter((t) => (t.vibes || []).some((v) => /romantic|love/.test(v))) },
+      ].filter((p) => p.tracks.length > 0).map((p) => ({
+        name: p.name, sub: p.sub, thumb: thumbOf(p.tracks[0]), act: () => openTrackList(p.name, p.tracks)
+      }));
+
+      const ownerPls = isOwner ? [
         { name: 'dhhontop', sub: 'Playlist · Scempyy', thumb: thumbOf(baseTracks.find((t) => (t.vibes || []).includes('dhh'))), act: () => document.querySelector('.pl-btn[data-pl="dhhontop"]')?.click() },
         { name: 'heyy', sub: 'Playlist · Scempyy', thumb: thumbOf(baseTracks[2]), act: () => document.querySelector('.pl-btn[data-pl="heyy"]')?.click() },
         { name: 'ehhh', sub: 'Playlist · Scempyy', thumb: thumbOf(baseTracks[5]), act: () => document.querySelector('.pl-btn[data-pl="ehhh"]')?.click() },
         { name: 'en', sub: 'Playlist · Scempyy', thumb: thumbOf(baseTracks[8]), act: () => document.querySelector('.pl-btn[data-pl="en"]')?.click() },
         { name: 'barish', sub: 'Playlist · Scempyy', thumb: thumbOf(baseTracks.find((t) => (t.vibes || []).includes('lofi'))), act: () => document.querySelector('.pl-btn[data-pl="barish"]')?.click() },
+      ] : [];
+
+      const pls = [
+        ...ownerPls,
+        ...publicPls,
         ...Object.keys(typeof customPlaylists === 'object' ? customPlaylists : {}).map((pn) => ({
           name: pn, sub: `${(customPlaylists[pn] || []).length} songs · Custom`, thumb: thumbOf((customPlaylists[pn] || [])[0]),
-          act: () => { visibleTracks = customPlaylists[pn] || []; viewTitle.textContent = pn; document.getElementById('spotify-home').classList.remove('open'); document.querySelector('.section-hdr').style.display = 'flex'; document.getElementById('track-grid').style.display = 'grid'; renderGrid(); }
+          act: () => openTrackList(pn, customPlaylists[pn] || [])
         })),
       ];
 
@@ -1635,7 +1661,7 @@
         <div class="sp-quick-grid" id="sp-quick-grid"></div>
         ${(homeChip === 'all' || homeChip === 'playlists') ? `
           <div>
-            <div class="sp-shelf-hdr"><h3>Your playlists</h3><button data-jump="all">Show all</button></div>
+            <div class="sp-shelf-hdr"><h3>${isOwner ? 'Your playlists' : 'Featured playlists'}</h3><button data-jump="all">Show all</button></div>
             <div class="sp-shelf" id="sp-pl-shelf"></div>
           </div>` : ''}
         ${(homeChip === 'all' || homeChip === 'vibes' || homeChip === 'radios') ? `
