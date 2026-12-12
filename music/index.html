@@ -1948,8 +1948,7 @@
       viewCount.textContent = `${visibleTracks.length} tracks${queue.length ? ' • ' + queue.length + ' queued' : ''}`;
       grid.innerHTML = '';
       if (currentView === 'queue' && !visibleTracks.length) {
-        grid.innerHTML = '<div style="color:var(--muted);font-size:0.9rem;padding:18px;">Queue is empty. Drag any song here or click + to add it!</div>';
-        return;
+        grid.innerHTML = '<div style="grid-column:1/-1;color:var(--muted);font-size:0.88rem;padding:10px 4px;">Queue is empty — Auto-Mix Post-Queue is lined up below. Drag any song or click + to queue manually!</div>';
       }
       const isSpotifyTrack = (t) => {
         const s = (t.source || (t.channel ? 'YouTube Music' : 'Spotify')).toLowerCase();
@@ -2065,13 +2064,100 @@
         card.addEventListener('click', () => playTrack(t));
         grid.appendChild(card);
       });
+
+      if (currentView === 'queue') {
+        if (!postQueue.length && (currentTrack || baseTracks.length)) {
+          buildPostQueue(currentTrack || baseTracks[0]);
+        }
+        const pqHdr = document.createElement('div');
+        pqHdr.style.cssText = 'grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:16px 0 4px;margin-top:8px;border-top:1px solid rgba(255,255,255,0.08);';
+        pqHdr.innerHTML = `<span style="font-size:0.92rem;font-weight:700;color:var(--cyan);"><i class="fa-solid fa-wand-magic-sparkles"></i> Post-Queue • Auto-Mix${postQueueLabel ? ' (' + postQueueLabel + ')' : ''}</span><span style="font-size:0.74rem;color:var(--muted);">${postQueue.length} upcoming</span>`;
+        grid.appendChild(pqHdr);
+        postQueue.slice(0, 12).forEach((t) => {
+          const card = document.createElement('div');
+          card.className = 't-card';
+          const thumb = t.thumb || `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg`;
+          card.innerHTML = `
+            <img src="${thumb}" alt="" loading="lazy" />
+            <div class="t-meta">
+              <div class="t-name">${t.title}</div>
+              <div class="t-sub">${t.artist || ''}</div>
+            </div>
+            <div class="t-actions">
+              <button class="icon-btn pq-add-btn" title="Move to Queue"><i class="fa-solid fa-plus"></i></button>
+              <button class="icon-btn l-btn ${isLiked(t.yt) ? 'liked' : ''}" title="Like"><i class="fa-solid fa-heart"></i></button>
+            </div>
+          `;
+          card.querySelector('.pq-add-btn').addEventListener('click', (ev) => addToQueue(t, ev));
+          card.querySelector('.l-btn').addEventListener('click', (ev) => toggleLike(t, ev));
+          card.addEventListener('click', () => playTrack(t));
+          grid.appendChild(card);
+        });
+      }
+    }
+
+    let postQueue = [];
+    let postQueueLabel = '';
+    let consecutiveSkips = 0;
+
+    function buildPostQueue(seedTrack) {
+      const allPool = [...baseTracks, ...punjabiDjTracks, ...maaEmotionalTracks];
+      let pool = [];
+      let label = '';
+      if (visibleTracks && visibleTracks.length > 1 && currentView !== 'queue') {
+        pool = visibleTracks;
+        label = (viewTitle && viewTitle.textContent) || currentView;
+      } else if (seedTrack && Array.isArray(seedTrack.vibes) && seedTrack.vibes.length) {
+        const vibeSet = new Set(seedTrack.vibes);
+        pool = allPool.filter((x) => Array.isArray(x.vibes) && x.vibes.some((v) => vibeSet.has(v)));
+        label = seedTrack.vibes[0].toUpperCase();
+      }
+      if (pool.length < 4) {
+        pool = allPool.length ? allPool : baseTracks;
+        if (!label) label = 'All Vibes';
+      }
+      const queuedIds = new Set(queue.map((q) => q && q.yt).filter(Boolean));
+      if (seedTrack && seedTrack.yt) queuedIds.add(seedTrack.yt);
+      const seen = new Set();
+      const candidates = [];
+      for (const item of pool) {
+        if (!item || !item.yt || queuedIds.has(item.yt) || seen.has(item.yt)) continue;
+        seen.add(item.yt);
+        candidates.push(item);
+      }
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+      postQueue = candidates.slice(0, 25);
+      postQueueLabel = label;
+    }
+
+    function skipUnavailableTrack(failedTrack) {
+      const name = (failedTrack && failedTrack.title) || 'This track';
+      consecutiveSkips += 1;
+      if (consecutiveSkips >= 6) {
+        consecutiveSkips = 0;
+        isPlaying = false;
+        playIcon.className = 'fa-solid fa-play';
+        showToast(`⚠️ "${name}" is unavailable (too many skips, paused)`);
+        return;
+      }
+      showToast(`⚠️ "${name}" is unavailable — skipping...`);
+      setTimeout(() => playNext(false), 350);
     }
 
     function pickNextTrack() {
       if (queue.length > 0) { const nx = queue.shift(); refreshQueueBadge(); return nx; }
+      if (repeatMode === 2 && currentTrack) return currentTrack;
+      if (!postQueue.length) buildPostQueue(currentTrack);
+      if (postQueue.length > 0) {
+        const nx = postQueue.shift();
+        if (postQueue.length < 4) buildPostQueue(nx);
+        return nx;
+      }
       const list = visibleTracks.length ? visibleTracks : baseTracks;
       if (!list.length) return null;
-      if (repeatMode === 2 && currentTrack) return currentTrack;
       if (shuffle) {
         const pool = list.length > 1 && currentTrack ? list.filter((x) => x.yt !== currentTrack.yt) : list;
         return pool[Math.floor(Math.random() * pool.length)];
@@ -2106,9 +2192,18 @@
           },
           onStateChange: (ev) => {
             if (!useFallbackYT) return;
-            if (ev.data === YT.PlayerState.ENDED) playNext(false);
+            if (ev.data === YT.PlayerState.PLAYING) {
+              consecutiveSkips = 0;
+              if (window.__ytWatchdog) { clearTimeout(window.__ytWatchdog); window.__ytWatchdog = null; }
+            } else if (ev.data === YT.PlayerState.ENDED) {
+              playNext(false);
+            }
           },
-          onError: () => { if (useFallbackYT) playNext(false); }
+          onError: () => {
+            if (!useFallbackYT) return;
+            if (window.__ytWatchdog) { clearTimeout(window.__ytWatchdog); window.__ytWatchdog = null; }
+            skipUnavailableTrack(currentTrack);
+          }
         }
       });
     };
@@ -2363,7 +2458,25 @@
       document.getElementById('ab-btn')?.classList.remove('active');
       if (typeof window.__onTrackStarted === 'function') window.__onTrackStarted(t);
 
+      // Maintain Post-Queue from current genre/playlist
+      postQueue = postQueue.filter((x) => x && x.yt !== t.yt);
+      if (postQueue.length < 4) buildPostQueue(t);
+
       const directUrlCache = window.__directUrlCache || (window.__directUrlCache = {});
+      const normTitle = (s) => String(s || '')
+        .replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#039;/gi, "'")
+        .replace(/\(.*?\)|\[.*?\]|official\s*(music\s*)?(video|audio|lyric(s|al)?)|full\s*video|4k|hd/gi, ' ')
+        .toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      const titleMatches = (wanted, candidate) => {
+        const w = normTitle(wanted);
+        const c = normTitle(candidate);
+        if (!w || !c) return true;
+        if (c.includes(w) || w.includes(c)) return true;
+        const wWords = w.split(' ').filter((x) => x.length > 1);
+        if (!wWords.length) return true;
+        const hits = wWords.filter((x) => c.includes(x)).length;
+        return (hits / wWords.length) >= 0.6;
+      };
       const resolveDirectStreamUrl = async (tr) => {
         if (!tr) return '';
         if (tr.directUrl) return tr.directUrl;
@@ -2381,12 +2494,13 @@
           try {
             const ctrl = new AbortController();
             const tid = setTimeout(() => ctrl.abort(), 3500);
-            const resp = await fetch(`https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(rawQ)}&limit=3`, { signal: ctrl.signal });
+            const resp = await fetch(`https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(rawQ)}&limit=5`, { signal: ctrl.signal });
             clearTimeout(tid);
             if (resp.ok) {
               const data = await resp.json();
               const results = (data && data.data && data.data.results) || [];
               for (const item of results) {
+                if (!titleMatches(tr.title, item && item.name)) continue;
                 const dls = item && item.downloadUrl;
                 if (Array.isArray(dls) && dls.length) {
                   const link = (dls[dls.length - 1] && dls[dls.length - 1].link) || (dls[0] && dls[0].link);
@@ -2413,22 +2527,13 @@
         try {
           const upTracks = [];
           const seenUp = new Set();
-          queue.slice(0, 3).forEach((qItem) => {
+          [...queue, ...postQueue].forEach((qItem) => {
+            if (upTracks.length >= 2) return;
             if (qItem && qItem.yt && qItem.yt !== t.yt && !seenUp.has(qItem.yt)) {
               seenUp.add(qItem.yt);
               upTracks.push(qItem);
             }
           });
-          const curIdx = visibleTracks.findIndex((x) => x.yt === t.yt);
-          if (curIdx >= 0 && visibleTracks.length) {
-            for (let k = 1; k <= 3; k++) {
-              const nxt = visibleTracks[(curIdx + k) % visibleTracks.length];
-              if (nxt && nxt.yt && nxt.yt !== t.yt && !seenUp.has(nxt.yt)) {
-                seenUp.add(nxt.yt);
-                upTracks.push(nxt);
-              }
-            }
-          }
           if (upTracks.length) {
             [0, 1].forEach((slot) => {
               const dkIdx = (inIdx + 1 + slot) % 3;
@@ -2464,13 +2569,14 @@
       }
 
       if (window.__streamWatchdog) { clearTimeout(window.__streamWatchdog); window.__streamWatchdog = null; }
+      if (window.__ytWatchdog) { clearTimeout(window.__ytWatchdog); window.__ytWatchdog = null; }
       const audio = decks[inIdx];
       audio.onplaying = null;
       audio.oncanplay = null;
       const isAlreadyBuffered = audio.dataset.preloadedYt === t.yt && audio.src;
       audio.playbackRate = playbackRate;
       audio.onloadedmetadata = () => {
-        if (startSec > 0 && startSec < audio.duration) audio.currentTime = startSec;
+        if (startSec > 0 && startSec < audio.duration - 2) audio.currentTime = startSec;
       };
       const triggerYTFallback = () => {
         if (window.__streamWatchdog) { clearTimeout(window.__streamWatchdog); window.__streamWatchdog = null; }
@@ -2483,6 +2589,12 @@
           ytFallback.loadVideoById({ videoId: t.yt, startSeconds: startSec });
           ytFallback.playVideo();
         }
+        window.__ytWatchdog = setTimeout(() => {
+          if (currentTrack === t && useFallbackYT) {
+            const st = ytReady && ytFallback && ytFallback.getPlayerState ? ytFallback.getPlayerState() : -1;
+            if (st !== 1) skipUnavailableTrack(t);
+          }
+        }, 5500);
       };
       audio.onerror = triggerYTFallback;
 
@@ -2501,6 +2613,7 @@
           }
         }, 6500);
         const clearWd = () => {
+          consecutiveSkips = 0;
           if (window.__streamWatchdog) { clearTimeout(window.__streamWatchdog); window.__streamWatchdog = null; }
         };
         audio.oncanplay = clearWd;
