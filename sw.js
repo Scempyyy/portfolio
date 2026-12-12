@@ -1,4 +1,4 @@
-const CACHE = 'scempyy-pwa-v10';
+const CACHE = 'scempyy-pwa-v11';
 const AUDIO_CACHE = 'scempyy-audio-v1';
 const LYRICS_CACHE = 'scempyy-lyrics-v1';
 const STATIC = [

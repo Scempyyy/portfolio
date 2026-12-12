@@ -2144,7 +2144,8 @@
         return;
       }
       showToast(`⚠️ "${name}" is unavailable — skipping...`);
-      setTimeout(() => playNext(false), 350);
+      if (window.__skipTimer) clearTimeout(window.__skipTimer);
+      window.__skipTimer = setTimeout(() => { window.__skipTimer = null; playNext(false); }, 350);
     }
 
     function pickNextTrack() {
@@ -2370,6 +2371,9 @@
         return;
       }
       if (!t.yt) return;
+      const myGen = (window.__playGen = (window.__playGen || 0) + 1);
+      if (window.__skipTimer) { clearTimeout(window.__skipTimer); window.__skipTimer = null; }
+      if (window.__prewarmTimer) { clearTimeout(window.__prewarmTimer); window.__prewarmTimer = null; }
       initAudioGraph();
       if (crossfadeTimer) { clearTimeout(crossfadeTimer); crossfadeTimer = null; }
       if (currentTrack && currentTrack.yt !== t.yt) {
@@ -2559,6 +2563,10 @@
         crossfading = false;
         decks.forEach((d, i) => {
           if (i !== inIdx) {
+            d.onplaying = null;
+            d.oncanplay = null;
+            d.onerror = null;
+            d.onloadedmetadata = null;
             d.pause();
             if (deckGains[i] && audioCtx) {
               deckGains[i].gain.cancelScheduledValues(audioCtx.currentTime);
@@ -2573,14 +2581,17 @@
       const audio = decks[inIdx];
       audio.onplaying = null;
       audio.oncanplay = null;
+      audio.onerror = null;
+      audio.onloadedmetadata = null;
       const isAlreadyBuffered = audio.dataset.preloadedYt === t.yt && audio.src;
       audio.playbackRate = playbackRate;
       audio.onloadedmetadata = () => {
+        if (myGen !== window.__playGen) return;
         if (startSec > 0 && startSec < audio.duration - 2) audio.currentTime = startSec;
       };
       const triggerYTFallback = () => {
         if (window.__streamWatchdog) { clearTimeout(window.__streamWatchdog); window.__streamWatchdog = null; }
-        if (currentTrack !== t || activeDeck !== inIdx) return;
+        if (myGen !== window.__playGen || currentTrack !== t || activeDeck !== inIdx) return;
         crossfading = false;
         useFallbackYT = true;
         window.__resumeSec = startSec;
@@ -2590,7 +2601,7 @@
           ytFallback.playVideo();
         }
         window.__ytWatchdog = setTimeout(() => {
-          if (currentTrack === t && useFallbackYT) {
+          if (myGen === window.__playGen && currentTrack === t && useFallbackYT) {
             const st = ytReady && ytFallback && ytFallback.getPlayerState ? ytFallback.getPlayerState() : -1;
             if (st !== 1) skipUnavailableTrack(t);
           }
@@ -2601,18 +2612,21 @@
       useFallbackYT = false;
       if (ytReady && ytFallback) ytFallback.pauseVideo();
 
-      // Pre-buffer next 2 tracks on the idle decks right away
-      prewarmMusicDecks(canCrossfade ? outIdx : null);
+      // Debounce pre-buffering next 2 tracks so rapid skipping doesn't flood network
+      window.__prewarmTimer = setTimeout(() => {
+        if (myGen === window.__playGen) prewarmMusicDecks(canCrossfade ? outIdx : null);
+      }, 500);
 
       const startAudioPlayback = () => {
-        if (currentTrack !== t || activeDeck !== inIdx) return;
+        if (myGen !== window.__playGen || currentTrack !== t || activeDeck !== inIdx) return;
         const targetVol = isMuted ? 0 : volToGain(volBar.value);
         window.__streamWatchdog = setTimeout(() => {
-          if (currentTrack === t && activeDeck === inIdx && audio.readyState < 2) {
+          if (myGen === window.__playGen && currentTrack === t && activeDeck === inIdx && audio.readyState < 2) {
             triggerYTFallback();
           }
         }, 6500);
         const clearWd = () => {
+          if (myGen !== window.__playGen) return;
           consecutiveSkips = 0;
           if (window.__streamWatchdog) { clearTimeout(window.__streamWatchdog); window.__streamWatchdog = null; }
         };
@@ -2625,7 +2639,7 @@
           let faded = false;
           const startFade = () => {
             clearWd();
-            if (faded || activeDeck !== inIdx) return;
+            if (myGen !== window.__playGen || faded || activeDeck !== inIdx) return;
             faded = true;
             const t0 = audioCtx.currentTime;
             const dur = Math.max(1, crossfadeSec);
@@ -2636,11 +2650,11 @@
             crossfadeTimer = setTimeout(() => {
               decks[outIdx].pause();
               crossfading = false;
-              prewarmMusicDecks(null);
+              if (myGen === window.__playGen) prewarmMusicDecks(null);
             }, dur * 1000 + 80);
           };
           audio.onplaying = startFade;
-          audio.play().then(() => { if (audio.readyState >= 2) startFade(); }).catch(() => { crossfading = false; });
+          audio.play().then(() => { if (myGen === window.__playGen && audio.readyState >= 2) startFade(); }).catch(() => { crossfading = false; });
         } else {
           audio.onplaying = clearWd;
           if (deckGains[inIdx]) {
@@ -2653,7 +2667,7 @@
       };
 
       if (isAlreadyBuffered) {
-        if (startSec > 0 && audio.readyState >= 1 && startSec < audio.duration) {
+        if (startSec > 0 && audio.readyState >= 1 && startSec < audio.duration - 2) {
           audio.currentTime = startSec;
         } else if (audio.readyState >= 1 && startSec === 0 && audio.currentTime > 1) {
           audio.currentTime = 0;
@@ -2665,7 +2679,7 @@
         startAudioPlayback();
       } else {
         resolveDirectStreamUrl(t).then((resolvedUrl) => {
-          if (currentTrack !== t || activeDeck !== inIdx) return;
+          if (myGen !== window.__playGen || currentTrack !== t || activeDeck !== inIdx) return;
           audio.dataset.preloadedYt = t.yt;
           audio.src = resolvedUrl;
           startAudioPlayback();
@@ -2885,7 +2899,7 @@
       });
     });
 
-    nextBtn.addEventListener('click', () => playNext(crossfadeSec > 0));
+    nextBtn.addEventListener('click', () => playNext(false));
     prevBtn.addEventListener('click', playPrev);
     shuffleBtn.addEventListener('click', () => {
       shuffle = !shuffle;
