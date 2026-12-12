@@ -2654,10 +2654,16 @@
         if (window.__streamWatchdog) { clearTimeout(window.__streamWatchdog); window.__streamWatchdog = null; }
         if (myGen !== window.__playGen || currentTrack !== t || activeDeck !== inIdx) return;
         crossfading = false;
+        decks.forEach((d) => { try { d.pause(); } catch (_) {} });
+        try { audio.removeAttribute('src'); audio.load(); } catch (_) {}
         useFallbackYT = true;
         window.__resumeSec = startSec;
         ensureYTFallback();
         if (ytReady && ytFallback) {
+          ytFallback.setVolume(isMuted ? 0 : Number(volBar.value));
+          if (typeof ytFallback.setPlaybackRate === 'function') {
+            try { ytFallback.setPlaybackRate(playbackRate); } catch (_) {}
+          }
           ytFallback.loadVideoById({ videoId: t.yt, startSeconds: startSec });
           ytFallback.playVideo();
         }
@@ -2671,7 +2677,9 @@
       audio.onerror = triggerYTFallback;
 
       useFallbackYT = false;
-      if (ytReady && ytFallback) ytFallback.pauseVideo();
+      if (ytReady && ytFallback) {
+        try { ytFallback.stopVideo ? ytFallback.stopVideo() : ytFallback.pauseVideo(); } catch (_) {}
+      }
 
       // Debounce pre-buffering next 2 tracks so rapid skipping doesn't flood network
       window.__prewarmTimer = setTimeout(() => {
