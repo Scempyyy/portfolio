@@ -11,7 +11,7 @@ function getBackendUrl() {
     localStorage.getItem('autopilot_backend_url') ||
     (location.hostname === '127.0.0.1' || location.hostname === 'localhost'
       ? ''
-      : 'https://compile-penguin-belle-frontpage.trycloudflare.com')
+      : 'https://virtually-alumni-consultant-enormous.trycloudflare.com')
   ).replace(/\/+$/, '');
 }
 
