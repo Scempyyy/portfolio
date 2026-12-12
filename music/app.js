@@ -506,6 +506,7 @@
       try {
         await activeDeck.play();
         started = true;
+        window.__scempyyFails = 0;
         clearTimeout(watchdog);
         state.playing = true;
         state.sourceStatus = url.includes('saavn') || url.includes('aac') ? '320kbps Direct' : 'Stream Ready';
@@ -527,9 +528,28 @@
           updatePlayerLive();
         }
       }
+    } else if (t.yt) {
+      state.sourceStatus = 'YouTube Fallback';
+      await loadYtApi();
+      if (gen === playGen && ytPlayer && ytReady) {
+        ytFallbackActive = true;
+        ytPlayer.loadVideoById(t.yt);
+      } else if (gen === playGen) {
+        state.playing = false;
+        toast('Stream unavailable');
+        updatePlayerLive();
+      }
     } else {
-      toast('Track unavailable — skipping');
-      advance(1);
+      window.__scempyyFails = (window.__scempyyFails || 0) + 1;
+      if (window.__scempyyFails < 2) {
+        toast('Track unavailable — skipping');
+        advance(1);
+      } else {
+        window.__scempyyFails = 0;
+        state.playing = false;
+        toast('Tracks unavailable right now');
+        updatePlayerLive();
+      }
     }
   };
 
@@ -844,7 +864,7 @@
     window.__scempyyLists[listId] = items;
     return items.map((track, index) => {
       const playing = isSameTrack(track, state.current);
-      return `<div class="track-row ${playing ? 'is-playing' : ''}" draggable="true" data-drag-list="${listId}" data-drag-idx="${index}"><span class="swipe-queue-badge">+ Queue</span><span class="track-number">${playing ? '▶' : String(index + 1).padStart(2, '0')}</span><button class="track-main" data-play-list="${listId}" data-play-idx="${index}"><img src="${esc(thumbOf(track))}" alt=""><span><strong>${esc(track.title)}</strong><small class="artist-link" data-artist-open="${esc(track.artist)}">${esc(track.artist)}</small></span></button><span class="track-album">${esc((track.vibes || ['Track'])[0])}</span><button class="icon-button track-heart ${isLiked(track) ? 'is-liked' : ''}" data-like-list="${listId}" data-like-idx="${index}" title="${isLiked(track) ? 'Unlike' : 'Like'}" aria-label="Like ${esc(track.title)}">${icon('heart', 17)}</button><span class="track-time">${track.dur ? fmtTime(track.dur) : (track.duration || '3:00')}</span><div class="track-actions"><button class="icon-button desktop-only-act desktop-hover-act" data-play-list="${listId}" data-play-idx="${index}" title="Play now" aria-label="Play ${esc(track.title)}">${icon('play', 15)}</button><button class="icon-button desktop-only-act desktop-hover-act" data-add-list="${listId}" data-add-idx="${index}" title="Add to Queue" aria-label="Add to queue">${icon('plus', 16)}</button><button class="icon-button desktop-only-act desktop-hover-act" data-pick-pl-list="${listId}" data-pick-pl-idx="${index}" title="Add to Playlist" aria-label="Add to playlist">${icon('library', 15)}</button><button class="icon-button" data-more-list="${listId}" data-more-idx="${index}" title="More options" aria-label="More options for ${esc(track.title)}">${icon('more', 17)}</button></div></div>`;
+      return `<div class="track-row ${playing ? 'is-playing' : ''}" draggable="true" data-drag-list="${listId}" data-drag-idx="${index}"><span class="swipe-queue-badge">+ Queue</span><span class="track-number">${playing ? '▶' : String(index + 1).padStart(2, '0')}</span><button class="track-main" data-play-list="${listId}" data-play-idx="${index}"><img src="${esc(thumbOf(track))}" alt="" onerror="this.style.opacity='0'"><span><strong>${esc(track.title)}</strong><small class="artist-link" data-artist-open="${esc(track.artist)}">${esc(track.artist)}</small></span></button><span class="track-album">${esc((track.vibes || ['Track'])[0])}</span><button class="icon-button track-heart ${isLiked(track) ? 'is-liked' : ''}" data-like-list="${listId}" data-like-idx="${index}" title="${isLiked(track) ? 'Unlike' : 'Like'}" aria-label="Like ${esc(track.title)}">${icon('heart', 17)}</button><span class="track-time">${track.dur ? fmtTime(track.dur) : (track.duration || '3:00')}</span><div class="track-actions"><button class="icon-button desktop-only-act desktop-hover-act" data-play-list="${listId}" data-play-idx="${index}" title="Play now" aria-label="Play ${esc(track.title)}">${icon('play', 15)}</button><button class="icon-button desktop-only-act desktop-hover-act" data-add-list="${listId}" data-add-idx="${index}" title="Add to Queue" aria-label="Add to queue">${icon('plus', 16)}</button><button class="icon-button desktop-only-act desktop-hover-act" data-pick-pl-list="${listId}" data-pick-pl-idx="${index}" title="Add to Playlist" aria-label="Add to playlist">${icon('library', 15)}</button><button class="icon-button" data-more-list="${listId}" data-more-idx="${index}" title="More options" aria-label="More options for ${esc(track.title)}">${icon('more', 17)}</button></div></div>`;
     }).join('');
   };
 
@@ -1237,11 +1257,12 @@
       toast(`Downloading ${t.title}...`); return;
     }
     if (target.dataset.filter) {
-      state.filter = target.dataset.filter;
+      const f = target.dataset.filter;
       if (state.route === 'home') {
         const dest = { Music: 'discover', Radio: 'radio', 'Your library': 'library' };
-        if (dest[state.filter]) { openRoute(dest[state.filter]); return; }
+        if (dest[f]) { state.filter = 'All'; openRoute(dest[f]); return; }
       }
+      state.filter = f;
       if (state.route === 'search') { state.search = state.filter; runOnlineSearch(state.search); render(); return; }
       render(); return;
     }
