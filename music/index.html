@@ -21,15 +21,15 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     :root {
-      --bg: #05080f;
-      --sidebar: #090e1a;
-      --card: #0e1626;
-      --hover: #152136;
-      --border: rgba(0, 245, 212, 0.18);
+      --bg: #0b0b0e;
+      --sidebar: #0e0e11;
+      --card: #131317;
+      --hover: #1b1b22;
+      --border: #25252c;
       --cyan: #00f5d4;
-      --purple: #a855f7;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
+      --purple: #b9a0ff;
+      --text: #f4f2f7;
+      --muted: #85858f;
       --beat: 0;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -200,19 +200,36 @@
       gap: 14px;
       overflow-y: auto;
     }
+    .studio-drawer {
+      display: none;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(14, 14, 17, 0.96);
+    }
+    .studio-drawer.open { display: flex; }
+    .mob-brand-bar { display: none; }
     @media (max-width: 780px) {
       body { height: auto; min-height: 100dvh; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
       .app { flex-direction: column; overflow: visible; }
       .main { overflow: visible; }
-      .content { overflow: visible; padding: 12px 12px 135px; }
-      .sidebar { width: 100%; flex-direction: row; align-items: center; gap: 10px; overflow-x: auto; padding: max(10px, env(safe-area-inset-top, 10px)) 12px 10px; border-right: none; border-bottom: 1px solid var(--border); flex-shrink: 0; scrollbar-width: none; }
-      .sidebar::-webkit-scrollbar { display: none; }
-      .side-group { display: flex; gap: 6px; flex-shrink: 0; }
-      .side-title { display: none; }
-      .nav-item { width: auto; white-space: nowrap; padding: 7px 10px; font-size: 0.8rem; }
-      .topbar { padding: 8px 12px; gap: 6px; }
-      .search-box { flex: 1 1 60%; min-width: 0; }
-      .topbar .pill-btn { padding: 6px 10px; font-size: 0.7rem; }
+      .content { overflow: visible; padding: 10px 12px 140px; }
+      .sidebar { display: none !important; }
+      .hero-banner { display: none !important; }
+      .mob-brand-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: max(10px, env(safe-area-inset-top, 10px)) 14px 8px;
+        background: var(--sidebar);
+        border-bottom: 1px solid var(--border);
+      }
+      .studio-drawer { padding: 8px 12px; gap: 6px; }
+      .studio-drawer .pill-btn { padding: 6px 10px; font-size: 0.7rem; }
+      .topbar { padding: 8px 12px; gap: 6px; flex-wrap: nowrap; }
+      .search-box { flex: 1 1 auto; min-width: 0; }
+      .topbar .pill-btn { padding: 7px 10px; font-size: 0.7rem; }
       .player-bar { position: fixed; bottom: 0; left: 0; right: 0; height: auto; padding: 10px 12px; flex-wrap: wrap; gap: 8px; }
       .now-left { width: 100%; }
       .now-center { width: 100%; max-width: none; }
@@ -651,12 +668,24 @@
     </aside>
 
     <main class="main">
+      <div class="mob-brand-bar">
+        <div class="mob-brand-title"><i class="fa-solid fa-bolt" style="color:var(--cyan);"></i> SCEMPYY <span>MUSIC</span></div>
+        <div class="mob-brand-actions">
+          <button class="pill-btn ghost" id="mob-queue-btn" type="button" title="Queue"><i class="fa-solid fa-list-ol"></i> Queue</button>
+          <button class="pill-btn ghost" id="mob-studio-btn" type="button" title="Studio Tools"><i class="fa-solid fa-wand-magic-sparkles"></i> Studio</button>
+        </div>
+      </div>
       <div class="topbar">
         <form class="search-box" id="search-form">
           <i class="fa-solid fa-magnifying-glass"></i>
           <input id="search-input" type="text" placeholder="Search songs, artists, vibes..." />
         </form>
         <button class="pill-btn" id="search-btn" type="button">SEARCH</button>
+        <button class="pill-btn ghost" id="studio-toggle-btn" type="button" title="Studio &amp; Radio Tools"><i class="fa-solid fa-wand-magic-sparkles"></i> STUDIO</button>
+        <button class="pill-btn ghost" id="eq-open-btn" type="button" title="Equalizer, Bass & Crossfade"><i class="fa-solid fa-sliders"></i> EQ &amp; FX</button>
+        <button class="pill-btn ghost" id="acct-open-btn" type="button" title="Listener Account"><i class="fa-solid fa-user"></i> LOGIN</button>
+      </div>
+      <div class="studio-drawer" id="studio-drawer">
         <button class="pill-btn ghost" id="dj-radio-btn" type="button" title="Random Clean Punjabi Radio + DJ Crossfade"><i class="fa-solid fa-radio"></i> PUNJABI RADIO</button>
         <button class="pill-btn ghost" id="autovibe-btn" type="button" title="AI Auto-Vibe Queue"><i class="fa-solid fa-wand-sparkles"></i> AUTO-VIBE</button>
         <button class="pill-btn ghost" id="ai-dj-open-btn" type="button" title="Mini Roborabbit AI DJ"><i class="fa-solid fa-robot"></i> AI DJ</button>
@@ -669,11 +698,9 @@
         <button class="pill-btn ghost active" id="vfx-btn" type="button" title="Cycle VFX Modes (HYPER / CYBER / AURORA / OFF)"><i class="fa-solid fa-wand-magic-sparkles"></i> VFX: HYPER</button>
         <button class="pill-btn ghost" id="zen-btn" type="button" title="Zen Cinema Mode"><i class="fa-solid fa-expand"></i> ZEN</button>
         <button class="pill-btn ghost" id="lyrics-btn" type="button" title="Live Synced Lyrics"><i class="fa-solid fa-align-left"></i> LYRICS</button>
-        <button class="pill-btn ghost" id="eq-open-btn" type="button" title="Equalizer, Bass & Crossfade"><i class="fa-solid fa-sliders"></i> EQ &amp; FX</button>
-        <button class="pill-btn ghost" id="acct-open-btn" type="button" title="Listener Account"><i class="fa-solid fa-user"></i> LOGIN</button>
       </div>
 
-      <div style="margin:12px 20px 0;border-radius:14px;padding:14px 18px;background:linear-gradient(95deg,rgba(5,8,15,0.88),rgba(168,85,247,0.28),rgba(0,245,212,0.18)),url('/assets/og-banner.jpg') center/cover;border:1px solid rgba(0,245,212,0.28);display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 28px rgba(0,0,0,0.45);">
+      <div class="hero-banner" style="margin:12px 20px 0;border-radius:14px;padding:14px 18px;background:linear-gradient(95deg,rgba(5,8,15,0.88),rgba(168,85,247,0.28),rgba(0,245,212,0.18)),url('/assets/og-banner.jpg') center/cover;border:1px solid rgba(0,245,212,0.28);display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 28px rgba(0,0,0,0.45);">
         <div>
           <div style="font-size:1.12rem;font-weight:700;letter-spacing:0.6px;color:#f8fafc;">SCEMPYY <span style="color:var(--cyan);">MUSIC</span></div>
           <div style="font-size:0.75rem;color:#cbd5e1;margin-top:2px;">Playlists • Live Radios • Studio FX</div>
@@ -2944,6 +2971,22 @@
         syncMediaPosition(sec, (a && a.duration) || 0, true);
       }
     };
+
+    const studioDrawer = document.getElementById('studio-drawer');
+    const studioToggleBtn = document.getElementById('studio-toggle-btn');
+    const mobStudioBtn = document.getElementById('mob-studio-btn');
+    const toggleStudioDrawer = () => {
+      if (!studioDrawer) return;
+      const open = studioDrawer.classList.toggle('open');
+      studioToggleBtn?.classList.toggle('active', open);
+      mobStudioBtn?.classList.toggle('active', open);
+    };
+    studioToggleBtn?.addEventListener('click', toggleStudioDrawer);
+    mobStudioBtn?.addEventListener('click', toggleStudioDrawer);
+    document.getElementById('mob-queue-btn')?.addEventListener('click', () => {
+      if (typeof setView === 'function') setView('queue');
+      else document.querySelector('.nav-item[data-view="queue"]')?.click();
+    });
 
     const mobNowModal = document.getElementById('mob-now-modal');
     document.getElementById('mob-mini-open')?.addEventListener('click', () => mobNowModal?.classList.add('open'));
