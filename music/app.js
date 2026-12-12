@@ -77,6 +77,9 @@
     vfxMode: localStorage.getItem('scempyy_vfx_mode') || 'HYPER',
     zenMode: false,
     autoVibe: true,
+    sbEnabled: true,
+    skipSegments: [],
+    sbCache: {},
     sleepEndAt: 0,
     sleepTimerId: 0,
     abLoop: { a: null, b: null },
@@ -110,6 +113,8 @@
     splitPlaying: false,
     splitVol: 65,
     splitTrackIdx: 0,
+    splitTrack: null,
+    pendingAddTrack: null,
     splitDevices: [],
     sourceStatus: ''
   };
@@ -389,6 +394,11 @@
       if (deck !== activeDeck || ytFallbackActive) return;
       state.curTime = deck.currentTime || 0;
       state.durTime = deck.duration || state.current.dur || 0;
+      if (state.sbEnabled && state.skipSegments.length) {
+        for (const [a, b] of state.skipSegments) {
+          if (state.curTime >= a && state.curTime < b - 0.5) { deck.currentTime = b; toast('Skipped non-music segment'); break; }
+        }
+      }
       if (state.abLoop.a != null && state.abLoop.b != null && state.curTime >= state.abLoop.b) {
         deck.currentTime = state.abLoop.a;
       }
@@ -398,6 +408,22 @@
   };
   bindDeckEvents(audioA);
   bindDeckEvents(audioB);
+
+  const loadSkipSegments = async yt => {
+    state.skipSegments = [];
+    if (!state.sbEnabled || !yt) return;
+    if (state.sbCache[yt]) { state.skipSegments = state.sbCache[yt]; return; }
+    try {
+      const cats = encodeURIComponent(JSON.stringify(['sponsor', 'selfpromo', 'interaction', 'intro', 'outro', 'music_offtopic']));
+      const r = await fetch(`https://sponsor.ajay.app/api/skipSegments?videoID=${encodeURIComponent(yt)}&categories=${cats}`);
+      if (r.ok) {
+        const arr = await r.json();
+        const segs = Array.isArray(arr) ? arr.map(x => x.segment).filter(s => Array.isArray(s) && s.length === 2) : [];
+        state.sbCache[yt] = segs;
+        if (state.current?.yt === yt) state.skipSegments = segs;
+      }
+    } catch {}
+  };
 
   const playTrackObj = async (t, useXfade = true) => {
     if (!t) return;
@@ -414,7 +440,9 @@
     saveLocal();
     render();
     fetchLyrics(state.current);
+    if (t.yt) loadSkipSegments(t.yt);
     prebufferNext();
+    if (state.partyRoomCode && state.partyRole === 'host') partyAction({ action: 'sync', track: state.current, playing: true, position: 0 });
     if (state.userToken) fetch(`${API_BASE}/api/music/stats`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.userToken}` }, body: JSON.stringify({ event: 'play', track: state.current }) }).catch(() => {});
     fetch(`${API_BASE}/api/music/discord_rpc`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: state.current.title, artist: state.current.artist, yt: state.current.yt || '' }) }).catch(() => {});
 
@@ -795,7 +823,10 @@
   // --- UI Templates ---
   const routeLink = (route, label, ic, active) => `<a href="#/${route}" class="${active ? 'active' : ''}" data-route="${route}">${icon(ic)}<span>${label}</span></a>`;
   const header = () => `<header class="mobile-topbar"><a href="#/home" class="brand" data-route="home"><span class="brand-mark"><span>✳</span></span><span>SCEMPYY<small>MUSIC</small></span></a><button class="mobile-search-button" aria-label="Search music" data-route="search">${icon('search', 20)}</button><button class="top-avatar" aria-label="Open account" data-overlay="Account">${esc((state.userName || 'S')[0].toUpperCase())}</button></header>`;
-  const sidebar = () => `<aside class="sidebar"><a href="#/home" class="brand" data-route="home"><span class="brand-mark"><span>✳</span></span><span>SCEMPYY<small>MUSIC</small></span></a><div class="side-label">MENU</div><nav class="side-nav">${routeLink('home', 'Home', 'home', state.route === 'home')}${routeLink('discover', 'Discover', 'spark', state.route === 'discover')}${routeLink('search', 'Search', 'search', state.route === 'search')}${routeLink('library', 'Library', 'library', state.route === 'library')}</nav><div class="side-label library-label">YOUR LIBRARY <button aria-label="Create playlist" data-create-pl>${icon('plus', 17)}</button></div><nav class="side-nav"><a href="#/library" data-route="library">${icon('heart')}<span>Liked Songs</span></a><a href="#/library" data-route="library">${icon('library')}<span>Playlists</span></a>${routeLink('radio', 'Radio Stations', 'radio', state.route === 'radio')}</nav><div class="side-spacer"></div><a class="party-promo" href="/music/party/index.html"><span class="party-icon">${icon('party', 19)}</span><span><strong>Party Aux DJ</strong><small>Set the mood, your way</small></span>${icon('arrow', 16)}</a><div class="side-bottom"><span class="avatar">${esc((state.userName || 'S')[0].toUpperCase())}</span><span><strong>${esc(state.userName || 'Music lover')}</strong><small>${state.userToken ? 'Cloud Sync Active' : 'Tap to Sign In'}</small></span><button class="icon-button" data-overlay="Account">···</button></div></aside>`;
+  const sidebar = () => {
+    const plNames = Object.keys(customPlaylists);
+    return `<aside class="sidebar"><a href="#/home" class="brand" data-route="home"><span class="brand-mark"><span>✳</span></span><span>SCEMPYY<small>MUSIC</small></span></a><div class="side-label">MENU</div><nav class="side-nav">${routeLink('home', 'Home', 'home', state.route === 'home')}${routeLink('discover', 'Discover', 'spark', state.route === 'discover')}${routeLink('search', 'Search', 'search', state.route === 'search')}${routeLink('library', 'Library', 'library', state.route === 'library')}</nav><div class="side-label library-label">YOUR LIBRARY <button aria-label="Create playlist" data-create-pl>${icon('plus', 17)}</button></div><nav class="side-nav"><a href="#/library" data-route="library">${icon('heart')}<span>Liked Songs</span></a><a href="#/library" data-route="library">${icon('library')}<span>Playlists</span></a>${routeLink('radio', 'Radio Stations', 'radio', state.route === 'radio')}${plNames.slice(0, 6).map(n => `<a href="#/playlist" data-custom-pl="${esc(n)}">${icon('library')}<span>${esc(n)}</span></a>`).join('')}</nav><div class="side-spacer"></div><a class="party-promo" href="/music/party/index.html"><span class="party-icon">${icon('party', 19)}</span><span><strong>Party Aux DJ</strong><small>Set the mood, your way</small></span>${icon('arrow', 16)}</a><div class="side-bottom"><span class="avatar">${esc((state.userName || 'S')[0].toUpperCase())}</span><span><strong>${esc(state.userName || 'Guest Listener')}</strong><small>${state.userToken ? 'Cloud Sync Active' : 'Guest Mode · Sign In'}</small></span><button class="icon-button" data-overlay="Account">···</button></div></aside>`;
+  };
   const topbar = () => `<header class="topbar"><div class="history-buttons"><button class="icon-button circle" data-back aria-label="Go back">‹</button><button class="icon-button circle" data-forward aria-label="Go forward">›</button></div><button class="top-search" data-route="search">${icon('search')}<span>What do you want to listen to?</span><kbd>⌘ K</kbd></button><div class="top-actions"><span class="demo-label"><span></span> ${esc(state.sourceStatus || '320KBPS STUDIO')}</span><button class="icon-button" data-overlay="Studio Tools" title="Studio FX">${icon('studio', 19)}</button><button class="top-avatar" aria-label="Open account" data-overlay="Account">${esc((state.userName || 'S')[0].toUpperCase())}</button></div></header>`;
   const chips = (labels, selected = state.filter) => `<div class="chips">${labels.map(label => `<button class="filter-chip ${label === selected ? 'is-selected' : ''}" data-filter="${esc(label)}">${esc(label)}</button>`).join('')}</div>`;
   const mixCards = (items = mixes) => `<div class="mix-grid">${items.map(mix => `<button class="mix-card" data-mix="${mixes.indexOf(mix)}"><div class="cover cover-${mix.color}"><img src="${mix.image}" alt=""><div class="cover-shade"></div><span class="cover-brand">✳ SCEMPYY</span><span class="cover-title">${esc(mix.title)}</span><span class="cover-play">${icon('play', 17)}</span></div><strong>${esc(mix.title)}</strong><small>${esc(mix.subtitle)}</small></button>`).join('')}</div>`;
@@ -803,7 +834,7 @@
   const trackRows = (items, listId = 'pool') => {
     window.__scempyyLists = window.__scempyyLists || {};
     window.__scempyyLists[listId] = items;
-    return items.map((track, index) => `<div class="track-row"><span class="track-number">${String(index + 1).padStart(2, '0')}</span><button class="track-main" data-play-list="${listId}" data-play-idx="${index}"><img src="${esc(thumbOf(track))}" alt=""><span><strong>${esc(track.title)}</strong><small>${esc(track.artist)}</small></span></button><span class="track-album">${esc((track.vibes || ['Track'])[0])}</span><button class="icon-button track-heart ${isLiked(track) ? 'is-liked' : ''}" data-like-list="${listId}" data-like-idx="${index}" aria-label="Like ${esc(track.title)}">${icon('heart', 18)}</button><span class="track-time">${track.dur ? fmtTime(track.dur) : (track.duration || '3:00')}</span><button class="icon-button" data-add-list="${listId}" data-add-idx="${index}" aria-label="Add to queue">${icon('plus', 18)}</button></div>`).join('');
+    return items.map((track, index) => `<div class="track-row" draggable="true" data-drag-list="${listId}" data-drag-idx="${index}"><span class="track-number">${String(index + 1).padStart(2, '0')}</span><button class="track-main" data-play-list="${listId}" data-play-idx="${index}"><img src="${esc(thumbOf(track))}" alt=""><span><strong>${esc(track.title)}</strong><small class="artist-link" data-artist-open="${esc(track.artist)}">${esc(track.artist)}</small></span></button><span class="track-album">${esc((track.vibes || ['Track'])[0])}</span><button class="icon-button track-heart ${isLiked(track) ? 'is-liked' : ''}" data-like-list="${listId}" data-like-idx="${index}" aria-label="Like ${esc(track.title)}">${icon('heart', 18)}</button><span class="track-time">${track.dur ? fmtTime(track.dur) : (track.duration || '3:00')}</span><div style="display:flex;gap:2px;"><button class="icon-button" data-pick-pl-list="${listId}" data-pick-pl-idx="${index}" title="Add to Playlist" aria-label="Add to playlist">${icon('library', 16)}</button><button class="icon-button" data-add-list="${listId}" data-add-idx="${index}" title="Add to Queue" aria-label="Add to queue">${icon('plus', 18)}</button></div></div>`).join('');
   };
 
   const sectionHeading = (kicker, titleText, action = 'discover') => `<div class="section-heading"><div><div class="section-kicker">${kicker}</div><h2>${titleText}</h2></div><button class="see-all" data-route="${action}">Explore all ${icon('arrow', 16)}</button></div>`;
@@ -850,7 +881,10 @@
 
   const radioPage = () => `${title('LIVE STATIONS', 'DJ Radio Stations', 'Non-stop curated mixes with crossfade.')}<div class="station-grid">${stations.map((s, i) => `<button class="station" data-station="${i}">${icon('radio', 28)}<strong>${esc(s.title)}</strong><small>${esc(s.desc)}</small></button>`).join('')}</div>`;
 
-  const playlistPage = () => `${title(state.mix.tag || 'PLAYLIST', state.mix.title, state.mix.subtitle || '')}<div style="display:flex;gap:10px;margin-bottom:20px;"><button class="primary-button" data-play-list="mix" data-play-idx="0">${icon('play', 15)} Play All</button><button class="secondary-button" data-shuffle-play-mix>Shuffle Play</button></div>${trackRows(state.mixTracks.slice(0, 80), 'mix')}`;
+  const playlistPage = () => {
+    const isCloud = state.mix.tag === 'CLOUD';
+    return `${title(state.mix.tag || 'PLAYLIST', state.mix.title, state.mix.subtitle || '')}<div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;"><button class="primary-button" data-play-list="mix" data-play-idx="0">${icon('play', 15)} Play All</button><button class="secondary-button" data-shuffle-play-mix>Shuffle Play</button>${isCloud ? `<button class="secondary-button" data-ren-pl="${esc(state.mix.title)}">Rename</button><button class="secondary-button" data-del-pl="${esc(state.mix.title)}" style="color:#ff86a8;">Delete</button>` : ''}</div>${trackRows(state.mixTracks.slice(0, 80), 'mix')}`;
+  };
 
   const partyPage = () => `<div class="party-screen"><div class="party-heading"><div><div class="eyebrow"><span class="status-dot"></span> SCEMPYY PARTY AUX</div><h1>Party Aux DJ</h1><p>Host or join a live multi-device party room with queue voting &amp; sync.</p></div><span class="party-live"><span></span> LIVE SYNC</span></div><div style="display:flex;gap:12px;flex-wrap:wrap;margin:20px 0;"><a class="primary-button" href="/music/party/index.html" style="text-decoration:none;">Open Full Party Aux DJ ↗</a><button class="secondary-button" data-overlay="Party Room">Quick Room Sync</button><button class="secondary-button" data-overlay="Studio Tools">Studio FX &amp; EQ</button></div><div class="dj-console mobile-dj"><div class="deck-grid">${[state.current, state.queue[0] || baseTracks[1] || state.current, baseTracks[2] || state.current, baseTracks[3] || state.current].map((track, index) => `<div class="deck"><div class="section-kicker">DECK ${String.fromCharCode(65 + index)} · ${index === 0 ? 'NOW PLAYING' : 'UP NEXT'}</div><img src="${esc(thumbOf(track))}" alt=""><strong>${esc(track.title)}</strong><small>${esc(track.artist)}</small><button class="deck-play" data-play-direct="${index}">${icon('play', 18)}</button></div>`).join('')}</div><div class="dj-buttons"><button data-play-toggle>${state.playing ? 'Pause' : 'Play'}</button><button data-next>Skip (Crossfade)</button><button data-overlay="Studio Tools">Effects &amp; EQ</button><button data-overlay="Queue">Queue (${state.queue.length})</button></div></div></div>`;
 
@@ -860,7 +894,7 @@
     const pct = state.durTime > 0 ? Math.min(100, (state.curTime / state.durTime) * 100) : 0;
     const shufTitle = ['Shuffle: OFF', 'Shuffle: Playlist', 'Shuffle: Taste Mix'][state.shuffleMode];
     const repTitle = ['Repeat: OFF', 'Repeat: All', 'Repeat: One'][state.repeatMode];
-    return `<div class="player"><button class="player-track" data-overlay="Now Playing"><img src="${esc(thumbOf(state.current))}" alt=""><span><strong>${esc(state.current.title)}</strong><small>${esc(state.current.artist)}</small></span></button><button class="icon-button player-like ${isLiked(state.current) ? 'is-liked' : ''}" data-like-current aria-label="Like current song">${icon('heart', 19)}</button><div class="player-center"><div class="player-controls"><button class="icon-button ${state.shuffleMode ? 'is-liked' : ''}" data-shuffle title="${shufTitle}">${icon('shuffle', 18)}${state.shuffleMode === 2 ? '<sup style="font-size:9px">T</sup>' : ''}</button><button class="icon-button" data-seek-delta="-10" title="Rewind 10s">${icon('rw', 17)}</button><button class="icon-button" data-previous aria-label="Previous">${icon('previous', 19)}</button><button class="play-button" data-play-toggle aria-label="Play or pause">${icon(state.playing ? 'pause' : 'play', 18)}</button><button class="icon-button" data-next aria-label="Next">${icon('next', 19)}</button><button class="icon-button" data-seek-delta="10" title="Forward 10s">${icon('fw', 17)}</button><button class="icon-button ${state.repeatMode ? 'is-liked' : ''}" data-repeat title="${repTitle}">${icon('repeat', 18)}${state.repeatMode === 2 ? '<sup style="font-size:9px">1</sup>' : ''}</button></div><div class="progress"><span id="p-cur">${fmtTime(state.curTime)}</span><input id="p-seek" type="range" min="0" max="1000" value="${Math.round(pct * 10)}" aria-label="Track progress"><span id="p-dur">${fmtTime(state.durTime)}</span></div></div><div class="player-extra"><button class="icon-button" data-overlay="Lyrics" title="Synced Lyrics">♫</button><button class="icon-button" data-overlay="Studio Tools" title="Studio Tools">${icon('studio', 19)}</button><button class="icon-button" data-overlay="Queue" title="Queue (${state.queue.length})">${icon('queue', 19)}</button><button class="icon-button" data-download-current title="Save MP3">${icon('download', 18)}</button><button class="icon-button" data-mute title="Mute (M)">${icon(state.muted ? 'mute' : 'vol', 18)}</button><input id="p-vol" type="range" min="0" max="100" value="${state.muted ? 0 : state.volume}" aria-label="Volume"></div><button class="mobile-play" data-play-toggle aria-label="Play or pause">${icon(state.playing ? 'pause' : 'play', 21)}</button></div>`;
+    return `<div class="player"><button class="player-track" data-overlay="Now Playing"><img src="${esc(thumbOf(state.current))}" alt=""><span><strong>${esc(state.current.title)}</strong><small>${esc(state.current.artist)}</small></span></button><button class="icon-button player-like ${isLiked(state.current) ? 'is-liked' : ''}" data-like-current aria-label="Like current song">${icon('heart', 19)}</button><div class="player-center"><div class="player-controls"><button class="icon-button ${state.shuffleMode ? 'is-liked' : ''}" data-shuffle title="${shufTitle}">${icon('shuffle', 18)}${state.shuffleMode === 2 ? '<sup style="font-size:9px">T</sup>' : ''}</button><button class="icon-button" data-seek-delta="-10" title="Rewind 10s">${icon('rw', 17)}</button><button class="icon-button" data-previous aria-label="Previous">${icon('previous', 19)}</button><button class="play-button" data-play-toggle aria-label="Play or pause">${icon(state.playing ? 'pause' : 'play', 18)}</button><button class="icon-button" data-next aria-label="Next">${icon('next', 19)}</button><button class="icon-button" data-seek-delta="10" title="Forward 10s">${icon('fw', 17)}</button><button class="icon-button ${state.repeatMode ? 'is-liked' : ''}" data-repeat title="${repTitle}">${icon('repeat', 18)}${state.repeatMode === 2 ? '<sup style="font-size:9px">1</sup>' : ''}</button></div><div class="progress"><span id="p-cur">${fmtTime(state.curTime)}</span><input id="p-seek" type="range" min="0" max="1000" value="${Math.round(pct * 10)}" aria-label="Track progress"><span id="p-dur">${fmtTime(state.durTime)}</span></div></div><div class="player-extra"><button class="icon-button" data-overlay="Lyrics" title="Synced Lyrics">♫</button><button class="icon-button" data-overlay="Studio Tools" title="Studio Tools">${icon('studio', 19)}</button><button class="icon-button" data-overlay="Queue" title="Queue (${state.queue.length})">${icon('queue', 19)}</button><button class="icon-button" data-download-current title="Save MP3">${icon('download', 18)}</button><button class="icon-button" data-mute title="Mute (M)">${icon(state.muted ? 'mute' : 'vol', 18)}</button><input id="p-vol" type="range" min="0" max="100" value="${state.muted ? 0 : state.volume}" aria-label="Volume"></div><button class="mobile-play" data-play-toggle aria-label="Play or pause">${icon(state.playing ? 'pause' : 'play', 21)}</button><div class="mob-mini-prog"><i id="mob-prog-bar" style="width:${pct}%"></i></div></div>`;
   };
 
   const studioBody = () => {
@@ -874,35 +908,43 @@
         <div class="studio-ctrl"><label>EQ Presets</label><div class="chips" style="margin:6px 0 0">${['Flat', 'Bass Beast', 'Vocal', 'Night'].map(p => `<button class="filter-chip ${state.eqPreset === p ? 'is-selected' : ''}" data-eq-preset="${p}">${p}</button>`).join('')}</div></div>
         <div class="studio-ctrl"><label>5-Band EQ (60 / 230 / 910 / 4k / 14k)</label><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px;">${state.eqGains.map((g, i) => `<input type="range" min="-12" max="12" value="${g}" data-eq-band="${i}">`).join('')}</div></div>
       </div>`;
-    if (t === 1) return `
+    if (t === 1) {
+      const sharePool = [...baseTracks, ...punjabiTracks].slice(0, 60);
+      return `
       <div class="studio-list">
         <button data-toggle="pan8D"><span><strong>8D Spatial Auto-Pan</strong><small>${state.pan8D ? 'ON · Orbiting Stereo' : 'OFF'}</small></span><span>${state.pan8D ? 'ON' : 'OFF'}</span></button>
         <button data-toggle="leftOn"><span><strong>Left Speaker (L)</strong><small>${state.leftOn ? 'Active' : 'Muted'}</small></span><span>${state.leftOn ? 'ON' : 'MUTED'}</span></button>
         <button data-toggle="rightOn"><span><strong>Right Speaker (R)</strong><small>${state.rightOn ? 'Active' : 'Muted'}</small></span><span>${state.rightOn ? 'ON' : 'MUTED'}</span></button>
-        <button data-split-toggle><span><strong>Split Dual-Song Deck</strong><small>${state.splitDualOn ? 'Playing 2nd Track on Split Deck' : 'Tap to start 2nd independent track'}</small></span><span>${state.splitDualOn ? 'ON' : 'OFF'}</span></button>
-        <button data-scan-sinks><span><strong>Scan Audio Output Devices</strong><small>${state.splitDevices.length ? `${state.splitDevices.length} output(s) detected` : 'Route to Bluetooth / Wired (Chromium)'}</small></span>${icon('arrow', 18)}</button>
       </div>
+      <div class="studio-ctrl" style="margin-top:10px;"><label>Split Dual-Song Track <span>${state.splitDualOn ? 'Playing' : 'Stopped'}</span></label><select id="split-track-sel" class="auth-input" style="margin-bottom:8px;">${sharePool.map((x, i) => `<option value="${i}" ${i === state.splitTrackIdx ? 'selected' : ''}>${esc(x.title)} — ${esc(x.artist)}</option>`).join('')}</select><div style="display:flex;gap:8px;align-items:center;"><button class="primary-button" data-split-toggle>${state.splitDualOn ? 'Stop Split' : 'Play Split'}</button><button class="secondary-button" data-split-next>Next Split</button><input type="range" min="0" max="100" value="${state.splitVol}" data-set="splitVol" style="flex:1;"></div></div>
+      <div class="studio-list" style="margin-top:8px;"><button data-scan-sinks><span><strong>Scan Audio Output Devices</strong><small>${state.splitDevices.length ? `${state.splitDevices.length} output(s) detected` : 'Route to Bluetooth / Wired (Chromium)'}</small></span>${icon('arrow', 18)}</button></div>
       ${state.splitDevices.length ? `<div class="chips" style="margin-top:10px;">${state.splitDevices.map(d => `<button class="filter-chip" data-sink-id="${esc(d.deviceId)}">${esc(d.label || 'Audio Output')}</button>`).join('')}</div>` : ''}`;
+    }
     if (t === 2) return `
       <div class="studio-list">
         <button data-shuffle><span><strong>Shuffle Mode</strong><small>${['OFF', 'Playlist Shuffle', 'Taste Mix (Playlist + Suggested)'][state.shuffleMode]}</small></span><span>Cycle</span></button>
+        <button data-toggle="sbEnabled"><span><strong>SponsorBlock Skip</strong><small>${state.sbEnabled ? 'ON · Auto-skip intros/outros' : 'OFF'}</small></span><span>${state.sbEnabled ? 'ON' : 'OFF'}</span></button>
         <button data-server-autovibe><span><strong>Server Auto-Vibe Queue</strong><small>Load AI-curated queue for current vibe</small></span>${icon('arrow', 18)}</button>
         <button data-ai-dj-prompt><span><strong>Roborabbit AI DJ</strong><small>${esc(state.aiDjReply || 'Generate a custom mood queue')}</small></span>${icon('arrow', 18)}</button>
         <button data-sleep-cycle><span><strong>Sleep Timer</strong><small>${state.sleepEndAt ? `Ends in ${Math.max(1, Math.ceil((state.sleepEndAt - Date.now()) / 60000))}m` : 'OFF'}</small></span><span>Set</span></button>
         <button data-ab-cycle><span><strong>A-B Drop Loop</strong><small>${state.abLoop.a == null ? 'Tap to set Point A' : state.abLoop.b == null ? `A: ${fmtTime(state.abLoop.a)} · Tap for B` : `Looping ${fmtTime(state.abLoop.a)} → ${fmtTime(state.abLoop.b)}`}</small></span><span>A-B</span></button>
       </div>`;
     if (t === 3) return `
-      <div class="studio-ctrl" style="margin-top:12px;"><label>Live Beat Visualizer</label><canvas id="beat-canvas" width="420" height="54" style="width:100%;height:54px;border-radius:6px;background:#0e0e12;"></canvas></div>
+      <div class="studio-ctrl" style="margin-top:12px;"><label>Live Beat Visualizer <span>${state.bpm ? `${state.bpm} BPM` : '-- BPM'}</span></label><canvas id="beat-canvas" width="420" height="54" style="width:100%;height:54px;border-radius:6px;background:#0e0e12;"></canvas></div>
       <div class="studio-list">
         <button data-vfx-cycle><span><strong>VFX Mode</strong><small>Current: ${state.vfxMode}</small></span><span>Cycle</span></button>
         <button data-toggle="zenMode"><span><strong>Zen Cinema Mode</strong><small>${state.zenMode ? 'Active' : 'OFF'}</small></span><span>${state.zenMode ? 'ON' : 'OFF'}</span></button>
       </div>`;
     return `
       <div class="studio-ctrl" style="margin-top:12px;"><label>DJ Crossfader (Deck A ↔ Split Deck) <span>${state.djFader}%</span></label><input type="range" min="0" max="100" value="${state.djFader}" data-set="djFader"></div>
+      <div class="chips" style="margin:10px 0 6px;">
+        <button class="filter-chip" data-sfx="airhorn">Airhorn</button>
+        <button class="filter-chip" data-sfx="drop">808 Drop</button>
+        <button class="filter-chip" data-sfx="laser">Laser</button>
+        <button class="filter-chip" data-sfx="riser">Riser</button>
+      </div>
       <div class="studio-list">
         <button data-overlay="Party Room"><span><strong>Party Room &amp; Remote Sync</strong><small>${state.partyRoomCode ? `Room: ${state.partyRoomCode}` : 'Host or join a live room'}</small></span>${icon('arrow', 18)}</button>
-        <button data-sfx="horn"><span><strong>DJ Soundboard · Airhorn</strong><small>Live synth drop</small></span><span>Play</span></button>
-        <button data-sfx="boom"><span><strong>DJ Soundboard · Sub Boom</strong><small>808 bass drop</small></span><span>Play</span></button>
         <button data-cue-set><span><strong>Set Hot Cue</strong><small>${state.cuePoint != null ? `Cue @ ${fmtTime(state.cuePoint)}` : 'Mark drop position'}</small></span><span>Set</span></button>
         <button data-cue-jump><span><strong>Jump to Cue</strong><small>Instant drop return</small></span><span>Jump</span></button>
       </div>`;
@@ -910,9 +952,13 @@
 
   const overlay = () => {
     const close = `<button class="icon-button circle" data-close-overlay aria-label="Close">${icon('close', 20)}</button>`;
+    if (state.overlay === 'AddToPlaylist' && state.pendingAddTrack) {
+      const plNames = Object.keys(customPlaylists);
+      return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Add to Playlist"><div class="sheet-head"><div><div class="section-kicker">${esc(state.pendingAddTrack.title)}</div><h2>Add to Playlist</h2></div>${close}</div>${plNames.length ? `<div class="studio-list">${plNames.map(n => `<button data-add-to-pl="${esc(n)}"><span><strong>${esc(n)}</strong><small>${(customPlaylists[n] || []).length} songs</small></span>${icon('plus', 18)}</button>`).join('')}</div>` : '<p class="quick-note">No playlists yet.</p>'}<div style="margin-top:14px;"><button class="primary-button" data-create-pl>+ Create New Playlist</button></div></section></div>`;
+    }
     if (state.overlay === 'Now Playing') {
       const pct = state.durTime > 0 ? Math.min(100, (state.curTime / state.durTime) * 100) : 0;
-      return `<div class="modal-backdrop open" data-backdrop><section class="sheet now-playing" role="dialog" aria-modal="true" aria-label="Now Playing"><div class="sheet-head"><div><div class="section-kicker">SCEMPYY MUSIC</div></div>${close}</div><img class="now-art" src="${esc(thumbOf(state.current))}" alt=""><div class="now-title"><div><h2>${esc(state.current.title)}</h2><p>${esc(state.current.artist)}</p></div><button class="icon-button ${isLiked(state.current) ? 'is-liked' : ''}" data-like-current aria-label="Like track">${icon('heart', 25)}</button></div><div class="progress now-progress"><span id="m-cur">${fmtTime(state.curTime)}</span><input id="m-seek" type="range" min="0" max="1000" value="${Math.round(pct * 10)}" aria-label="Track progress"><span id="m-dur">${fmtTime(state.durTime)}</span></div><div class="now-waveform" aria-hidden="true">${Array.from({ length: 56 }, (_, i) => `<i style="height:${8 + ((i * 17 + i * i * 7) % 37)}%"></i>`).join('')}</div><div class="now-controls"><button class="icon-button ${state.shuffleMode ? 'is-liked' : ''}" data-shuffle aria-label="Shuffle">${icon('shuffle')}</button><button class="icon-button" data-previous aria-label="Previous">${icon('previous')}</button><button class="play-button" data-play-toggle aria-label="Play or pause">${icon(state.playing ? 'pause' : 'play', 24)}</button><button class="icon-button" data-next aria-label="Next">${icon('next')}</button><button class="icon-button ${state.repeatMode ? 'is-liked' : ''}" data-repeat aria-label="Repeat">${icon('repeat')}</button></div><div class="sheet-links"><button data-overlay="Lyrics">♫<span>Lyrics</span></button><button data-overlay="Queue">${icon('queue')}<span>Queue</span></button><button data-overlay="Studio Tools">${icon('studio')}<span>Studio</span></button><button data-download-current>${icon('download')}<span>Save MP3</span></button></div><p class="quick-note">${esc(state.sourceStatus || '320kbps Audio Engine')}</p></section></div>`;
+      return `<div class="modal-backdrop open" data-backdrop><section class="sheet now-playing" role="dialog" aria-modal="true" aria-label="Now Playing"><div class="sheet-head"><div><div class="section-kicker">SCEMPYY MUSIC</div></div>${close}</div><img class="now-art" src="${esc(thumbOf(state.current))}" alt=""><div class="now-title"><div><h2>${esc(state.current.title)}</h2><p data-artist-open="${esc(state.current.artist)}" style="cursor:pointer;">${esc(state.current.artist)}</p></div><button class="icon-button ${isLiked(state.current) ? 'is-liked' : ''}" data-like-current aria-label="Like track">${icon('heart', 25)}</button></div><div class="progress now-progress"><span id="m-cur">${fmtTime(state.curTime)}</span><input id="m-seek" type="range" min="0" max="1000" value="${Math.round(pct * 10)}" aria-label="Track progress"><span id="m-dur">${fmtTime(state.durTime)}</span></div><div class="now-waveform" aria-hidden="true">${Array.from({ length: 56 }, (_, i) => `<i style="height:${8 + ((i * 17 + i * i * 7) % 37)}%"></i>`).join('')}</div><div class="now-controls"><button class="icon-button ${state.shuffleMode ? 'is-liked' : ''}" data-shuffle aria-label="Shuffle">${icon('shuffle')}</button><button class="icon-button" data-previous aria-label="Previous">${icon('previous')}</button><button class="play-button" data-play-toggle aria-label="Play or pause">${icon(state.playing ? 'pause' : 'play', 24)}</button><button class="icon-button" data-next aria-label="Next">${icon('next')}</button><button class="icon-button ${state.repeatMode ? 'is-liked' : ''}" data-repeat aria-label="Repeat">${icon('repeat')}</button></div><div class="sheet-links"><button data-overlay="Lyrics">♫<span>Lyrics</span></button><button data-overlay="Queue">${icon('queue')}<span>Queue</span></button><button data-overlay="Studio Tools">${icon('studio')}<span>Studio</span></button><button data-download-current>${icon('download')}<span>Save MP3</span></button></div><p class="quick-note">${esc(state.sourceStatus || '320kbps Audio Engine')}</p></section></div>`;
     }
     if (state.overlay === 'Queue') {
       return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Up Next Queue"><div class="sheet-head"><div><div class="section-kicker">UP NEXT</div><h2>Queue (${state.queue.length})</h2></div>${close}</div>${state.queue.length ? `<div class="studio-list">${state.queue.map((t, i) => `<button data-play-queue="${i}"><span><strong>${esc(t.title)}</strong><small>${esc(t.artist)}</small></span><span data-remove-queue="${i}" style="color:#ff86a8;padding:4px 8px;">✕</span></button>`).join('')}</div><div style="margin-top:14px;"><button class="secondary-button" data-clear-queue>Clear Queue</button></div>` : '<p class="quick-note">Queue is empty — Post-Queue Auto-Mix will pick tracks for your vibe.</p>'}</section></div>`;
@@ -929,7 +975,7 @@
     }
     if (state.overlay === 'Party Room') {
       const shareUrl = `https://scempyy.me/music/?room=${encodeURIComponent(state.partyRoomCode || 'SCEMPYY')}`;
-      return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Party Room"><div class="sheet-head"><div><div class="section-kicker">MULTI-DEVICE SYNC</div><h2>Party Room</h2></div>${close}</div><p class="sheet-description">${esc(state.partyStatus || 'Host or join a live room across phone & laptop:')}</p><div style="display:flex;gap:8px;margin:12px 0;"><input id="party-code-inp" class="auth-input" value="${esc(state.partyRoomCode)}" placeholder="Room code (e.g. VIBE99)"><button class="primary-button" data-party-join>Join / Host</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"><button class="secondary-button" data-copy-party="${esc(shareUrl)}">Copy Public Link</button><button class="secondary-button" data-party-vote>+ Nominate Current</button><a class="primary-button" href="/music/party/index.html" style="text-decoration:none;">Party Aux DJ ↗</a></div>${state.partyMembers.length ? `<div class="studio-list">${state.partyMembers.map(m => `<button><span><strong>${esc(m.device_name || m.device_id)}</strong><small>${esc(m.role || 'listener')}</small></span><span>●</span></button>`).join('')}</div>` : ''}</section></div>`;
+      return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Party Room"><div class="sheet-head"><div><div class="section-kicker">MULTI-DEVICE SYNC</div><h2>Party Room</h2></div>${close}</div><p class="sheet-description">${esc(state.partyStatus || 'Host or join a live room across phone & laptop:')}</p><div style="display:flex;gap:8px;margin:10px 0;"><input id="party-code-inp" class="auth-input" value="${esc(state.partyRoomCode)}" placeholder="Room code (e.g. VIBE99)"><input id="party-dev-inp" class="auth-input" value="${esc(state.partyDevName)}" placeholder="Device name"></div><div class="chips" style="margin:6px 0 12px;"><button class="filter-chip ${state.partyRole === 'host' ? 'is-selected' : ''}" data-party-role="host">Host Room</button><button class="filter-chip ${state.partyRole === 'listener' ? 'is-selected' : ''}" data-party-role="listener">Join as Listener</button><button class="primary-button" data-party-join>Connect</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"><button class="secondary-button" data-copy-party="${esc(shareUrl)}">Copy Public Link</button><button class="secondary-button" data-party-vote>+ Nominate Current</button><a class="primary-button" href="/music/party/index.html" style="text-decoration:none;">Party Aux DJ ↗</a></div>${state.partyMembers.length ? `<div class="studio-list">${state.partyMembers.map(m => `<button data-remote-cmd="${esc(m.device_id)}"><span><strong>${esc(m.device_name || m.device_id)}</strong><small>${esc(m.role || 'listener')} · Tap to send Next</small></span><span>●</span></button>`).join('')}</div>` : ''}${state.partyVotes.length ? `<div class="studio-ctrl" style="margin-top:10px;"><label>Queue Votes</label><div class="studio-list">${state.partyVotes.map(v => `<button data-party-upvote="${esc(v.yt || v.title)}"><span><strong>${esc(v.title)}</strong><small>${esc(v.artist || '')}</small></span><span>▲ ${v.votes || 1}</span></button>`).join('')}</div></div>` : ''}</section></div>`;
     }
     if (state.overlay === 'Wrapped') {
       const w = state.wrappedData || {};
@@ -971,6 +1017,7 @@
     const pDur = document.getElementById('p-dur'); if (pDur) pDur.textContent = fmtTime(state.durTime);
     const mCur = document.getElementById('m-cur'); if (mCur) mCur.textContent = fmtTime(state.curTime);
     const mDur = document.getElementById('m-dur'); if (mDur) mDur.textContent = fmtTime(state.durTime);
+    const mp = document.getElementById('mob-prog-bar'); if (mp) mp.style.width = `${pct / 10}%`;
   };
 
   const updatePlayerLive = () => {
@@ -981,7 +1028,8 @@
   };
 
   const render = () => {
-    app.innerHTML = `${header()}${sidebar()}<div class="main-area">${topbar()}<main class="content">${page()}<footer class="content-footer"><span>MADE FOR THE WAY YOU LISTEN.</span><span>SCEMPYY MUSIC</span></footer></main></div>${player()}${nav()}<div class="toast" hidden></div>${state.overlay ? overlay() : ''}`;
+    const bgUrl = state.vfxMode !== 'OFF' ? `background-image:url('${esc(thumbOf(state.current))}')` : '';
+    app.innerHTML = `<div id="spicetify-bg" style="${bgUrl}"></div><div id="queue-dropzone">Drop here to add to Up Next Queue</div>${header()}${sidebar()}<div class="main-area">${topbar()}<main class="content">${page()}<footer class="content-footer"><span>MADE FOR THE WAY YOU LISTEN.</span><span>SCEMPYY MUSIC</span></footer></main></div>${player()}${nav()}<div class="toast" hidden></div>${state.overlay ? overlay() : ''}`;
   };
 
   const toast = message => {
@@ -1205,24 +1253,92 @@
     if (target.dataset.sfx) {
       initAudioGraph();
       if (!audioCtx) return;
-      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.frequency.setValueAtTime(target.dataset.sfx === 'horn' ? 440 : 120, audioCtx.currentTime);
-      o.frequency.exponentialRampToValueAtTime(target.dataset.sfx === 'horn' ? 620 : 40, audioCtx.currentTime + 0.35);
-      g.gain.setValueAtTime(0.3, audioCtx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
-      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.42);
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime, pad = target.dataset.sfx;
+      const g = audioCtx.createGain(); g.connect(audioCtx.destination);
+      if (pad === 'airhorn') {
+        [370, 466, 554].forEach(f => {
+          const o = audioCtx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, now);
+          o.frequency.exponentialRampToValueAtTime(f * 0.96, now + 0.55); o.connect(g); o.start(now); o.stop(now + 0.58);
+        });
+        g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+      } else if (pad === 'drop') {
+        const o = audioCtx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(140, now);
+        o.frequency.exponentialRampToValueAtTime(34, now + 0.7);
+        g.gain.setValueAtTime(0.6, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+        o.connect(g); o.start(now); o.stop(now + 0.74);
+      } else if (pad === 'laser') {
+        const o = audioCtx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(1400, now);
+        o.frequency.exponentialRampToValueAtTime(120, now + 0.28);
+        g.gain.setValueAtTime(0.32, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        o.connect(g); o.start(now); o.stop(now + 0.32);
+      } else {
+        const o = audioCtx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(180, now);
+        o.frequency.exponentialRampToValueAtTime(1320, now + 0.75);
+        g.gain.setValueAtTime(0.04, now); g.gain.linearRampToValueAtTime(0.26, now + 0.65); g.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+        o.connect(g); o.start(now); o.stop(now + 0.82);
+      }
       return;
     }
     if (target.hasAttribute('data-split-toggle')) {
       state.splitDualOn = !state.splitDualOn;
       if (state.splitDualOn) {
-        const second = state.queue[0] || baseTracks[1] || punjabiTracks[0];
+        const pool = [...baseTracks, ...punjabiTracks];
+        const second = pool[state.splitTrackIdx] || state.queue[0] || baseTracks[1] || punjabiTracks[0];
         if (second) {
           const url = await resolveStream(second);
           if (url) { splitAudio.src = url; splitAudio.play().catch(() => {}); toast(`Split Deck: ${second.title}`); }
         }
       } else { splitAudio.pause(); splitAudio.src = ''; }
       applyAudioSettings(); render(); return;
+    }
+    if (target.hasAttribute('data-split-next')) {
+      const pool = [...baseTracks, ...punjabiTracks];
+      if (!pool.length) return;
+      state.splitTrackIdx = (state.splitTrackIdx + 1) % Math.min(pool.length, 40);
+      state.splitDualOn = true;
+      const second = pool[state.splitTrackIdx];
+      const url = await resolveStream(second);
+      if (url) { splitAudio.src = url; splitAudio.play().catch(() => {}); toast(`Split Deck: ${second.title}`); }
+      applyAudioSettings(); render(); return;
+    }
+    if (target.hasAttribute('data-pick-pl-list')) {
+      const list = (window.__scempyyLists || {})[target.dataset.pickPlList] || [];
+      const track = list[Number(target.dataset.pickPlIdx)];
+      if (track) { state.pendingAddTrack = track; state.overlay = 'AddToPlaylist'; render(); }
+      return;
+    }
+    if (target.hasAttribute('data-add-to-pl')) {
+      const pn = target.dataset.addToPl;
+      if (pn && state.pendingAddTrack) {
+        customPlaylists[pn] = customPlaylists[pn] || [];
+        if (!customPlaylists[pn].some(x => x.id === state.pendingAddTrack.id || x.title === state.pendingAddTrack.title)) {
+          customPlaylists[pn].push(state.pendingAddTrack);
+        }
+        saveLocal(); syncAccountToCloud();
+        toast(`Added to ${pn}`);
+        state.pendingAddTrack = null; state.overlay = ''; render();
+      }
+      return;
+    }
+    if (target.hasAttribute('data-ren-pl')) {
+      const oldName = target.dataset.renPl;
+      const nn = prompt('Rename playlist:', oldName);
+      if (nn && nn.trim() && nn.trim() !== oldName && customPlaylists[oldName]) {
+        customPlaylists[nn.trim()] = customPlaylists[oldName];
+        delete customPlaylists[oldName];
+        if (state.mix?.title === oldName) state.mix.title = nn.trim();
+        saveLocal(); syncAccountToCloud(); render(); toast(`Renamed to ${nn.trim()}`);
+      }
+      return;
+    }
+    if (target.hasAttribute('data-del-pl')) {
+      const pn = target.dataset.delPl;
+      if (pn && customPlaylists[pn] && confirm(`Delete playlist "${pn}"?`)) {
+        delete customPlaylists[pn];
+        saveLocal(); syncAccountToCloud(); openRoute('library'); toast(`Deleted ${pn}`);
+      }
+      return;
     }
     if (target.hasAttribute('data-scan-sinks')) {
       if (navigator.mediaDevices?.enumerateDevices) {
@@ -1404,6 +1520,25 @@
       navigator.clipboard?.writeText(target.dataset.copyParty).catch(() => {});
       toast('Party link copied!'); return;
     }
+    if (target.hasAttribute('data-party-role')) {
+      state.partyRole = target.dataset.partyRole === 'host' ? 'host' : 'listener';
+      localStorage.setItem('scempyy_party_role', state.partyRole);
+      render(); return;
+    }
+    if (target.hasAttribute('data-remote-cmd')) {
+      if (!state.partyRoomCode) { toast('Connect to a party room first'); return; }
+      partyAction({ action: 'remote', target_device: target.dataset.remoteCmd, command: 'next' });
+      toast(`Sent remote Next to ${target.dataset.remoteCmd}`); return;
+    }
+    if (target.hasAttribute('data-party-upvote')) {
+      const k = target.dataset.partyUpvote;
+      const v = (state.partyVotes || []).find(x => (x.yt || x.title) === k);
+      if (v) {
+        partyAction({ action: 'vote', track: v });
+        toast(`Upvoted: ${v.title}`);
+      }
+      return;
+    }
     if (target.hasAttribute('data-party-join')) {
       const code = (document.getElementById('party-code-inp')?.value || 'SCEMPYY').trim();
       state.partyRoomCode = code; localStorage.setItem('scempyy_party_code', code);
@@ -1418,6 +1553,57 @@
     if (target.hasAttribute('data-forward')) { history.forward(); }
   });
 
+  app.addEventListener('change', async event => {
+    const t = event.target;
+    if (t.id === 'split-track-sel') {
+      state.splitTrackIdx = Number(t.value) || 0;
+      if (state.splitDualOn) {
+        const pool = [...baseTracks, ...punjabiTracks];
+        const second = pool[state.splitTrackIdx];
+        if (second) {
+          const url = await resolveStream(second);
+          if (url) { splitAudio.src = url; splitAudio.play().catch(() => {}); toast(`Split Deck: ${second.title}`); }
+        }
+      }
+      render();
+    }
+  });
+
+  let dragPayload = null;
+  app.addEventListener('dragstart', e => {
+    const row = e.target.closest?.('.track-row[draggable]');
+    if (!row) return;
+    const list = (window.__scempyyLists || {})[row.dataset.dragList] || [];
+    dragPayload = list[Number(row.dataset.dragIdx)] || null;
+    const dz = document.getElementById('queue-dropzone');
+    if (dz && dragPayload) dz.classList.add('active');
+    if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'copy'; try { e.dataTransfer.setData('text/plain', dragPayload?.title || ''); } catch {} }
+  });
+  app.addEventListener('dragover', e => {
+    const dz = e.target.closest?.('#queue-dropzone');
+    if (dz) { e.preventDefault(); dz.classList.add('over'); }
+  });
+  app.addEventListener('dragleave', e => {
+    const dz = e.target.closest?.('#queue-dropzone');
+    if (dz) dz.classList.remove('over');
+  });
+  app.addEventListener('drop', e => {
+    const dz = e.target.closest?.('#queue-dropzone');
+    if (dz && dragPayload) {
+      e.preventDefault();
+      state.queue.push(dragPayload);
+      saveLocal(); syncAccountToCloud();
+      toast(`Queued: ${dragPayload.title}`);
+      render();
+    }
+    dragPayload = null;
+    document.getElementById('queue-dropzone')?.classList.remove('active', 'over');
+  });
+  app.addEventListener('dragend', () => {
+    dragPayload = null;
+    document.getElementById('queue-dropzone')?.classList.remove('active', 'over');
+  });
+
   app.addEventListener('submit', e => {
     if (e.target.id === 'search-form') {
       e.preventDefault();
@@ -1430,6 +1616,11 @@
 
   app.addEventListener('input', event => {
     const t = event.target;
+    if (t.id === 'party-dev-inp') {
+      state.partyDevName = t.value;
+      localStorage.setItem('scempyy_party_dev', t.value);
+      return;
+    }
     if (t.id === 'auth-p') {
       const bar = document.getElementById('pw-strength-fill');
       if (bar) {
