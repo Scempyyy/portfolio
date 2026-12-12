@@ -1157,6 +1157,40 @@
       });
     }
 
+    const partyDirectCache = {};
+    async function resolvePartyStreamUrl(tr) {
+      if (!tr) return '';
+      if (tr.directUrl) return tr.directUrl;
+      if (tr.yt && partyDirectCache[tr.yt]) return partyDirectCache[tr.yt];
+      const rawQ = `${tr.title || ''} ${tr.artist || ''}`
+        .replace(/\(.*?\)|\[.*?\]|official\s*(music\s*)?(video|audio|lyric(s|al)?)|full\s*video|4k|hd/gi, ' ')
+        .replace(/[-–—|•]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+      if (rawQ) {
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 3500);
+          const resp = await fetch(`https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(rawQ)}&limit=3`, { signal: ctrl.signal });
+          clearTimeout(tid);
+          if (resp.ok) {
+            const data = await resp.json();
+            const res = (data && data.data && data.data.results) || [];
+            for (const item of res) {
+              const dls = item && item.downloadUrl;
+              if (Array.isArray(dls) && dls.length) {
+                const link = (dls[dls.length - 1] && dls[dls.length - 1].link) || (dls[0] && dls[0].link);
+                if (link && link.startsWith('http')) {
+                  if (tr.yt) partyDirectCache[tr.yt] = link;
+                  tr.directUrl = link;
+                  return link;
+                }
+              }
+            }
+          }
+        } catch (_) {}
+      }
+      return `${API_BASE}/api/music/stream?yt=${encodeURIComponent(tr.yt)}&q=${encodeURIComponent(((tr.title || '') + ' ' + (tr.artist || '')).trim())}`;
+    }
+
     function preloadDeck(dk, track) {
       if (!track) return;
       const ytId = track.yt || track.id;
@@ -1166,14 +1200,19 @@
       a.pause();
       a.dataset.preloadedYt = ytId;
       a.dataset.seekedStart = '0';
+
       a.onloadedmetadata = () => {
         if (a.dataset.preloadedYt === ytId && cfg.start > 0 && cfg.start < a.duration) {
           a.currentTime = cfg.start;
           a.dataset.seekedStart = '1';
         }
       };
-      a.src = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(ytId)}`;
-      a.load();
+      resolvePartyStreamUrl(track).then((u) => {
+        if (a.dataset.preloadedYt === ytId && u) {
+          a.src = u;
+          a.load();
+        }
+      });
     }
 
     function preloadNextThree(fromIdx, skipKey) {
@@ -1708,7 +1747,7 @@
       // Keep the next 3 songs preloaded & pre-seeked on the other 3 decks
       preloadNextThree(curIdx, prevKey);
 
-      const streamUrl = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(ytId)}`;
+      const streamUrl = track.directUrl || partyDirectCache[ytId] || `${API_BASE}/api/music/stream?yt=${encodeURIComponent(ytId)}&q=${encodeURIComponent(((track.title || '') + ' ' + (track.artist || '')).trim())}`;
       const audio = decks[nextKey];
       const prevAudio = decks[prevKey];
       const wasYT = useFallbackYT;

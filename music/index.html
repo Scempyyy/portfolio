@@ -570,6 +570,12 @@
         gap: 16px;
         overflow-y: auto;
       }
+      .lyrics-panel { padding-bottom: 140px !important; }
+      .lyrics-hdr { flex-direction: column; align-items: flex-start !important; gap: 10px; }
+      .section-hdr { flex-wrap: wrap; gap: 8px; }
+      #view-count { white-space: nowrap; }
+      #split-modal .modal-card, #sink-list > div, #sink-list select { min-width: 0; max-width: 100%; }
+      #sink-list > div { flex-wrap: wrap; gap: 8px; }
       .mob-now-top { display: flex; align-items: center; justify-content: space-between; }
       .mob-now-art {
         width: 100%; max-width: 320px; aspect-ratio: 1 / 1; border-radius: 14px; object-fit: cover;
@@ -648,7 +654,7 @@
       <div class="topbar">
         <form class="search-box" id="search-form">
           <i class="fa-solid fa-magnifying-glass"></i>
-          <input id="search-input" type="text" placeholder="Search songs, singers, or vibes online... 🎧" />
+          <input id="search-input" type="text" placeholder="Search songs, artists, vibes..." />
         </form>
         <button class="pill-btn" id="search-btn" type="button">SEARCH</button>
         <button class="pill-btn ghost" id="dj-radio-btn" type="button" title="Random Clean Punjabi Radio + DJ Crossfade"><i class="fa-solid fa-radio"></i> PUNJABI RADIO</button>
@@ -757,7 +763,7 @@
     <button class="mob-nav-btn active" data-mob-view="home" type="button"><i class="fa-solid fa-house"></i><span>Home</span></button>
     <button class="mob-nav-btn" data-mob-view="search" type="button"><i class="fa-solid fa-magnifying-glass"></i><span>Search</span></button>
     <button class="mob-nav-btn" data-mob-view="liked" type="button"><i class="fa-solid fa-heart"></i><span>Library</span></button>
-    <a class="mob-nav-btn" href="/music/party/"><i class="fa-solid fa-compact-disc"></i><span>Party DJ</span></a>
+    <a class="mob-nav-btn" href="/music/party/index.html"><i class="fa-solid fa-compact-disc"></i><span>Party DJ</span></a>
   </nav>
 
   <div class="mob-now-modal" id="mob-now-modal">
@@ -1027,6 +1033,11 @@
   <script>
     const API_BASE = 'https://scempyy-cloud-backend.onrender.com';
     const STATE_KEY = 'scempyy_music_state';
+    const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    if (window.ScempyyNativeMedia || window.Capacitor) {
+      const siteLink = document.querySelector('.brand a');
+      if (siteLink) siteLink.style.display = 'none';
+    }
 
     let baseTracks = [];
     let punjabiDjTracks = [];
@@ -1708,6 +1719,7 @@
       if (isLiked(track.yt)) liked = liked.filter((x) => x.yt !== track.yt);
       else liked.unshift(track);
       localStorage.setItem('scempyy_liked', JSON.stringify(liked));
+      if (typeof window.__syncAccount === 'function') window.__syncAccount();
       renderGrid();
     }
     let toastTimer = null;
@@ -1742,7 +1754,7 @@
         { title: 'Lo-Fi Radio', thumb: thumbOf(baseTracks.find((t) => (t.vibes || []).includes('lofi'))), icon: '🌙', act: () => { setView('lofi'); if (visibleTracks.length) playTrack(visibleTracks[0], 0, true); } },
         { title: 'Acoustic & Melodic', thumb: thumbOf(baseTracks.find((t) => (t.vibes || []).includes('romantic'))), icon: '🎸', act: () => setView('romantic-love') },
         { title: 'Maa & Emotional', thumb: thumbOf(maaEmotionalTracks[0]), icon: '🥹', act: () => setView('maa-emotional') },
-        { title: 'Party Aux DJ ↗', thumb: '/assets/favicon.jpg', icon: '🎉', act: () => { location.href = '/music/party/'; } },
+        { title: 'Party Aux DJ ↗', thumb: '/assets/favicon.jpg', icon: '🎉', act: () => { location.href = '/music/party/index.html'; } },
       ];
 
       const isOwner = Boolean(userToken && userName === 'rootscempyy');
@@ -1830,7 +1842,7 @@
       quickItems.forEach((it) => {
         const card = document.createElement('div');
         card.className = 'sp-quick-card';
-        card.innerHTML = `<img class="sp-quick-thumb" src="${it.thumb}" alt="" /><div class="sp-quick-title">${it.title}</div><div class="sp-quick-play"><i class="fa-solid fa-play"></i></div>`;
+        card.innerHTML = `<img class="sp-quick-thumb" src="${escHtml(it.thumb)}" alt="" /><div class="sp-quick-title">${escHtml(it.title)}</div><div class="sp-quick-play"><i class="fa-solid fa-play"></i></div>`;
         card.onclick = it.act;
         qg.appendChild(card);
       });
@@ -1840,7 +1852,7 @@
         pls.forEach((pl) => {
           const c = document.createElement('div');
           c.className = 'sp-card';
-          c.innerHTML = `<div class="sp-art"><img src="${pl.thumb}" alt="" /></div><div class="sp-play-fab"><i class="fa-solid fa-play"></i></div><div class="sp-card-t">${pl.name}</div><div class="sp-card-s">${pl.sub}</div>`;
+          c.innerHTML = `<div class="sp-art"><img src="${escHtml(pl.thumb)}" alt="" /></div><div class="sp-play-fab"><i class="fa-solid fa-play"></i></div><div class="sp-card-t">${escHtml(pl.name)}</div><div class="sp-card-s">${escHtml(pl.sub)}</div>`;
           c.onclick = pl.act;
           plShelf.appendChild(c);
         });
@@ -1851,7 +1863,7 @@
         jumpTracks.slice(0, 14).forEach((t) => {
           const c = document.createElement('div');
           c.className = 'sp-card';
-          c.innerHTML = `<div class="sp-art"><img src="${thumbOf(t)}" alt="" /></div><div class="sp-play-fab"><i class="fa-solid fa-play"></i></div><div class="sp-card-t">${t.title}</div><div class="sp-card-s">${t.artist}</div>`;
+          c.innerHTML = `<div class="sp-art"><img src="${escHtml(thumbOf(t))}" alt="" /></div><div class="sp-play-fab"><i class="fa-solid fa-play"></i></div><div class="sp-card-t">${escHtml(t.title)}</div><div class="sp-card-s">${escHtml(t.artist)}</div>`;
           c.onclick = () => playTrack(t);
           jShelf.appendChild(c);
         });
@@ -1987,11 +1999,11 @@
         const origCh = t.channel || t.artist || 'Official';
         const srcIcon = srcLabel.toLowerCase().includes('spotify') ? '🎧' : '▶';
         card.innerHTML = `
-          <img class="t-thumb" src="${thumb}" alt="" loading="lazy" />
+          <img class="t-thumb" src="${escHtml(thumb)}" alt="" loading="lazy" />
           <div class="t-info">
-            <div class="t-title">${t.title}</div>
-            <div class="t-artist">${t.artist}${t.duration ? ' • ' + fmtTime(t.duration) : ''}</div>
-            <div style="font-size:0.64rem;color:var(--cyan);opacity:0.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">${srcIcon} ${srcLabel} • ${origCh}</div>
+            <div class="t-title">${escHtml(t.title)}</div>
+            <div class="t-artist">${escHtml(t.artist)}${t.duration ? ' • ' + fmtTime(t.duration) : ''}</div>
+            <div style="font-size:0.64rem;color:var(--cyan);opacity:0.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">${srcIcon} ${escHtml(srcLabel)} • ${escHtml(origCh)}</div>
           </div>
           <div class="t-actions">
             <button class="icon-btn pladd-btn" title="Add to Playlist"><i class="fa-solid fa-folder-plus"></i></button>
@@ -2071,17 +2083,17 @@
         }
         const pqHdr = document.createElement('div');
         pqHdr.style.cssText = 'grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:16px 0 4px;margin-top:8px;border-top:1px solid rgba(255,255,255,0.08);';
-        pqHdr.innerHTML = `<span style="font-size:0.92rem;font-weight:700;color:var(--cyan);"><i class="fa-solid fa-wand-magic-sparkles"></i> Post-Queue • Auto-Mix${postQueueLabel ? ' (' + postQueueLabel + ')' : ''}</span><span style="font-size:0.74rem;color:var(--muted);">${postQueue.length} upcoming</span>`;
+        pqHdr.innerHTML = `<span style="font-size:0.92rem;font-weight:700;color:var(--cyan);"><i class="fa-solid fa-wand-magic-sparkles"></i> Post-Queue • Auto-Mix${postQueueLabel ? ' (' + escHtml(postQueueLabel) + ')' : ''}</span><span style="font-size:0.74rem;color:var(--muted);">${postQueue.length} upcoming</span>`;
         grid.appendChild(pqHdr);
         postQueue.slice(0, 12).forEach((t) => {
           const card = document.createElement('div');
           card.className = 't-card';
           const thumb = t.thumb || `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg`;
           card.innerHTML = `
-            <img src="${thumb}" alt="" loading="lazy" />
+            <img src="${escHtml(thumb)}" alt="" loading="lazy" />
             <div class="t-meta">
-              <div class="t-name">${t.title}</div>
-              <div class="t-sub">${t.artist || ''}</div>
+              <div class="t-name">${escHtml(t.title)}</div>
+              <div class="t-sub">${escHtml(t.artist || '')}</div>
             </div>
             <div class="t-actions">
               <button class="icon-btn pq-add-btn" title="Move to Queue"><i class="fa-solid fa-plus"></i></button>
@@ -2520,6 +2532,7 @@
         }
         return `${API_BASE}/api/music/stream?yt=${encodeURIComponent(tr.yt)}&q=${encodeURIComponent(((tr.title || '') + ' ' + (tr.artist || '')).trim())}`;
       };
+      window.__resolveDirectStreamUrl = resolveDirectStreamUrl;
 
       const outIdx = activeDeck;
       const preIdx = decks.findIndex((d, i) => i !== outIdx && d.dataset.preloadedYt === t.yt && d.src);
@@ -2964,6 +2977,9 @@
       playbackRate = Number(spdSelect.value);
       spdLbl.textContent = `${playbackRate}x`;
       decks[activeDeck].playbackRate = playbackRate;
+      if (ytReady && ytFallback && typeof ytFallback.setPlaybackRate === 'function') {
+        try { ytFallback.setPlaybackRate(playbackRate); } catch (_) {}
+      }
     });
 
     let sleepFadeInterval = null;
@@ -2985,7 +3001,6 @@
       tickSleep();
       sleepCountdownId = setInterval(tickSleep, 1000);
       if (mins > 0) {
-        const fadeMs = Math.min(30000, mins * 60000);
         sleepTimerId = setTimeout(() => {
           const startVol = Number(volBar.value);
           const steps = 30;
@@ -2997,9 +3012,13 @@
             applyVolume();
             if (step >= steps) {
               clearInterval(sleepFadeInterval);
-              decks[activeDeck].pause();
+              decks.forEach((d) => { try { d.pause(); } catch (_) {} });
+              try { shareDeck.pause(); } catch (_) {}
+              if (ytReady && ytFallback && typeof ytFallback.pauseVideo === 'function') {
+                try { ytFallback.pauseVideo(); } catch (_) {}
+              }
               isPlaying = false;
-              playIcon.className = 'fa-solid fa-play';
+              syncPlayPauseIcons();
               sleepLbl.textContent = 'Off';
               showToast('Sleep timer faded out');
             }
@@ -3110,9 +3129,9 @@
           const pill = document.createElement('div');
           pill.style.cssText = 'display:flex;align-items:center;gap:10px;background:rgba(14,22,38,0.92);border:1px solid rgba(168,85,247,0.4);border-radius:999px;padding:6px 14px 6px 8px;cursor:pointer;';
           const imgHtml = art.thumb
-            ? `<img src="${art.thumb}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" />`
+            ? `<img src="${escHtml(art.thumb)}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" />`
             : `<div style="width:32px;height:32px;border-radius:50%;background:rgba(168,85,247,0.25);display:flex;align-items:center;justify-content:center;color:var(--cyan);"><i class="fa-solid fa-microphone"></i></div>`;
-          pill.innerHTML = `${imgHtml}<div><div style="font-size:0.82rem;font-weight:700;">${art.name}</div><div style="font-size:0.66rem;color:var(--cyan);">Singer • Top Songs</div></div>`;
+          pill.innerHTML = `${imgHtml}<div><div style="font-size:0.82rem;font-weight:700;">${escHtml(art.name)}</div><div style="font-size:0.66rem;color:var(--cyan);">Singer • Top Songs</div></div>`;
           pill.addEventListener('click', () => openArtistProfile(art.name));
           artistResultsEl.appendChild(pill);
         });
@@ -3361,7 +3380,7 @@
     function populateShareSelect() {
       const pool = visibleTracks.length ? visibleTracks : baseTracks;
       if (!shareTrackSelect || !pool.length) return;
-      shareTrackSelect.innerHTML = pool.slice(0, 120).map((t, i) => `<option value="${i}">${t.title} — ${t.artist}</option>`).join('');
+      shareTrackSelect.innerHTML = pool.slice(0, 120).map((t, i) => `<option value="${i}">${escHtml(t.title)} — ${escHtml(t.artist)}</option>`).join('');
     }
     splitOpenBtn.addEventListener('click', () => {
       populateShareSelect();
@@ -3381,13 +3400,15 @@
       showToast(splitDualMode ? 'Split L/R ON: Main=Left, Share=Right' : 'Split L/R OFF: Stereo');
     });
 
-    function playShareTrack(idx) {
+    async function playShareTrack(idx) {
       initAudioGraph();
       const pool = visibleTracks.length ? visibleTracks : baseTracks;
       const t = pool[idx] || pool[0];
       if (!t) return;
       if (!splitDualMode) splitDualBtn.click();
-      shareDeck.src = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(t.yt)}`;
+      shareStatus.textContent = `Loading: ${t.title}...`;
+      const resolver = window.__resolveDirectStreamUrl;
+      shareDeck.src = resolver ? await resolver(t) : `${API_BASE}/api/music/stream?yt=${encodeURIComponent(t.yt)}&q=${encodeURIComponent(((t.title || '') + ' ' + (t.artist || '')).trim())}`;
       shareDeck.play().catch(() => {});
       shareStatus.textContent = `Playing: ${t.title}`;
       sharePlayBtn.innerHTML = '<i class="fa-solid fa-pause"></i> PAUSE RIGHT';
@@ -3732,7 +3753,7 @@
       Object.keys(customPlaylists).forEach((name) => {
         const b = document.createElement('button');
         b.className = 'nav-item';
-        b.innerHTML = `<i class="fa-solid fa-cloud"></i> ${name} <span style="margin-left:auto;font-size:0.7rem;color:var(--muted);">${customPlaylists[name].length}</span>`;
+        b.innerHTML = `<i class="fa-solid fa-cloud"></i> ${escHtml(name)} <span style="margin-left:auto;font-size:0.7rem;color:var(--muted);">${customPlaylists[name].length}</span>`;
         b.addEventListener('click', () => {
           document.querySelectorAll('.nav-item').forEach((x) => x.classList.remove('active'));
           b.classList.add('active');
@@ -3840,7 +3861,8 @@
       showToast(`Joined Room: ${partyRoom}`);
     });
     document.getElementById('party-copy-btn').addEventListener('click', () => {
-      const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(partyRoomInput.value.trim() || 'scempyy-live')}`;
+      const base = location.hostname === 'localhost' ? 'https://scempyy.me/music/' : `${location.origin}${location.pathname}`;
+      const url = `${base}?room=${encodeURIComponent(partyRoomInput.value.trim() || 'scempyy-live')}`;
       navigator.clipboard?.writeText(url);
       showToast('Party link copied!');
     });
@@ -3877,16 +3899,26 @@
         } else {
           const r = await fetch(`${API_BASE}/api/music/room?room=${encodeURIComponent(partyRoom)}`);
           room = await r.json();
+          const expectedPos = room.playing
+            ? Math.max(0, Number(room.position || 0) + Math.max(0, (Date.now() / 1000) - Number(room.updated_at || 0)))
+            : Math.max(0, Number(room.position || 0));
           if (room.track && (!currentTrack || currentTrack.yt !== room.track.yt)) {
-            playTrack(room.track, Math.floor(room.position || 0), false);
+            playTrack(room.track, Math.floor(expectedPos), false);
+          } else if (room.track && currentTrack && currentTrack.yt === room.track.yt) {
+            if (room.playing && !isPlaying) playBtn.click();
+            else if (!room.playing && isPlaying) playBtn.click();
+            const curA = decks[activeDeck];
+            if (curA && !useFallbackYT && Math.abs((curA.currentTime || 0) - expectedPos) > 3.5) {
+              curA.currentTime = expectedPos;
+            }
           }
         }
         if (room) {
           const devs = Object.entries(room.devices || {});
           partyStatus.textContent = `Room "${room.room}" • ${devs.length} device(s) online • Role: ${partyRole.toUpperCase()}`;
-          partyDevicesEl.innerHTML = devs.map(([id, d]) => `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:#05080f;border-radius:6px;font-size:0.76rem;"><span>${d.name} ${id === deviceId ? '(You)' : ''}</span><span style="color:var(--cyan);font-family:'JetBrains Mono',monospace;">${d.role}</span></div>`).join('') || '<div style="color:var(--muted);font-size:0.76rem;">No other devices yet.</div>';
+          partyDevicesEl.innerHTML = devs.map(([id, d]) => `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:#05080f;border-radius:6px;font-size:0.76rem;"><span>${escHtml(d.name)} ${id === deviceId ? '(You)' : ''}</span><span style="color:var(--cyan);font-family:'JetBrains Mono',monospace;">${escHtml(d.role)}</span></div>`).join('') || '<div style="color:var(--muted);font-size:0.76rem;">No other devices yet.</div>';
           const prevSel = remoteTargetSel.value;
-          remoteTargetSel.innerHTML = '<option value="all">All Connected Devices</option>' + devs.map(([id, d]) => `<option value="${id}">${d.name}</option>`).join('');
+          remoteTargetSel.innerHTML = '<option value="all">All Connected Devices</option>' + devs.map(([id, d]) => `<option value="${escHtml(id)}">${escHtml(d.name)}</option>`).join('');
           if ([...remoteTargetSel.options].some((o) => o.value === prevSel)) remoteTargetSel.value = prevSel;
 
           if (room.cmd && room.cmd.id && room.cmd.id !== lastCmdId && (Date.now() / 1000 - room.cmd.ts) < 12) {
@@ -3901,7 +3933,7 @@
           const voteEl = document.getElementById('party-vote-list');
           if (voteEl) {
             const vq = room.queue || [];
-            voteEl.innerHTML = vq.map((t) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:#05080f;border-radius:6px;font-size:0.75rem;"><span><b>${t.title}</b> <small style="color:var(--muted);">(${t.votes || 1} votes)</small></span><button class="pill-btn ghost vote-up-btn" data-yt="${t.yt}" type="button" style="padding:3px 8px;font-size:0.68rem;">▲ VOTE</button></div>`).join('') || '<div style="color:var(--muted);font-size:0.74rem;">No voted tracks yet.</div>';
+            voteEl.innerHTML = vq.map((t) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:#05080f;border-radius:6px;font-size:0.75rem;"><span><b>${escHtml(t.title)}</b> <small style="color:var(--muted);">(${Number(t.votes || 1)} votes)</small></span><button class="pill-btn ghost vote-up-btn" data-yt="${escHtml(t.yt)}" type="button" style="padding:3px 8px;font-size:0.68rem;">▲ VOTE</button></div>`).join('') || '<div style="color:var(--muted);font-size:0.74rem;">No voted tracks yet.</div>';
             voteEl.querySelectorAll('.vote-up-btn').forEach((b) => {
               b.addEventListener('click', async () => {
                 await fetch(`${API_BASE}/api/music/room`, {
@@ -4079,6 +4111,12 @@
     document.getElementById('acct-login-btn').addEventListener('click', () => doUserAuth('login'));
     document.getElementById('acct-reg-btn').addEventListener('click', () => doUserAuth('register'));
     document.getElementById('acct-logout-btn').addEventListener('click', () => {
+      const oldTok = userToken;
+      if (oldTok) {
+        fetch(`${API_BASE}/api/music/auth/logout`, {
+          method: 'POST', headers: { Authorization: `Bearer ${oldTok}` },
+        }).catch(() => {});
+      }
       userToken = ''; userName = '';
       localStorage.removeItem('scempyy_user_tok');
       localStorage.removeItem('scempyy_user_name');
