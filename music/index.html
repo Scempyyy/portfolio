@@ -3065,6 +3065,8 @@
 
     async function doSearch() {
       const q = searchInput.value.trim();
+      searchInput.blur();
+      try { if (window.ScempyyNativeMedia && window.ScempyyNativeMedia.hideKeyboard) window.ScempyyNativeMedia.hideKeyboard(); } catch (_) {}
       if (!q) return;
       setView('search');
       viewCount.textContent = 'Searching songs & singers...';
