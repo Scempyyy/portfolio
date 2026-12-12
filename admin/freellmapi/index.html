@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoPilot — FreeLLMAPI | Scempyy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">A</div>
+        <div>
+          <div class="brand-title">AutoPilot</div>
+          <div class="brand-sub">FreeLLMAPI Router</div>
+        </div>
+      </div>
+
+      <button id="newChatBtn" class="btn-primary full-width">+ New Chat</button>
+
+      <div class="sidebar-section">
+        <div class="section-label">Quick Actions</div>
+        <div class="action-grid">
+          <button class="action-chip" data-action="summarize">Summarize</button>
+          <button class="action-chip" data-action="debug">Debug Error</button>
+          <button class="action-chip" data-action="rewrite">Rewrite</button>
+          <button class="action-chip" data-action="command">Shell Cmd</button>
+        </div>
+      </div>
+
+      <div class="sidebar-section chats-section">
+        <div class="section-label">Recent</div>
+        <div id="chatList" class="chat-list"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="statusCard" class="status-card" title="Configure AutoPilot & FreeLLMAPI">
+          <span id="statusDot" class="status-dot offline"></span>
+          <div class="status-text">
+            <div id="statusTitle" class="status-title">Checking gateway...</div>
+            <div id="statusSub" class="status-sub">127.0.0.1:3456</div>
+          </div>
+          <span class="gear-icon" aria-hidden="true">&#9881;</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span id="chatTitle" class="chat-title">New Session</span>
+        </div>
+        <div class="topbar-right">
+          <span id="poolBadge" class="pool-badge">Auto-selects best ready model</span>
+          <button id="openSettingsBtn" class="btn-ghost">Settings</button>
+        </div>
+      </header>
+
+      <section id="messages" class="messages">
+        <div id="emptyState" class="empty-state">
+          <h1>Just ask. Models pick themselves.</h1>
+          <p>AutoPilot checks your live FreeLLMAPI pool, routes each prompt to the best ready model, and fails over automatically if a provider hits a limit.</p>
+          <div class="starter-grid">
+            <button class="starter-card" data-prompt="Write a clean Python script to watch a folder and compress new PNGs.">
+              <div class="starter-title">Write a Python script</div>
+              <div class="starter-desc">Auto-routes to a coding model</div>
+            </button>
+            <button class="starter-card" data-prompt="Compare SQLite vs PostgreSQL for a local-first desktop app with 10k daily writes.">
+              <div class="starter-title">Compare architectures</div>
+              <div class="starter-desc">Auto-routes to a reasoning model</div>
+            </button>
+            <button class="starter-card" data-action="command" data-prompt="Find the 15 largest files under my home directory and show sizes in MB.">
+              <div class="starter-title">Linux shell command</div>
+              <div class="starter-desc">Exact command + brief explanation</div>
+            </button>
+            <button class="starter-card" data-action="summarize" data-prompt="Paste any long text, article, or meeting notes here to extract key points and action items.">
+              <div class="starter-title">Summarize &amp; extract</div>
+              <div class="starter-desc">TL;DR + bulleted takeaways</div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="composer-wrap">
+        <div class="composer">
+          <div class="composer-toolbar">
+            <div class="mode-pills" role="group" aria-label="Routing mode">
+              <button class="mode-pill active" data-mode="auto">Auto</button>
+              <button class="mode-pill" data-mode="code">Code</button>
+              <button class="mode-pill" data-mode="reason">Reason</button>
+              <button class="mode-pill" data-mode="write">Write</button>
+              <button class="mode-pill" data-mode="fast">Fast</button>
+            </div>
+            <div id="activeActionPill" class="active-action hidden">
+              <span id="activeActionLabel"></span>
+              <button id="clearActionBtn" title="Clear action">&times;</button>
+            </div>
+          </div>
+
+          <div class="input-row">
+            <textarea id="promptInput" rows="1" placeholder="Ask anything or paste code/text..."></textarea>
+            <button id="sendBtn" class="btn-send">Send</button>
+          </div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>AutoPilot &amp; FreeLLMAPI</h2>
+        <button id="closeSettingsBtn" class="btn-icon">&times;</button>
+      </div>
+      <form id="settingsForm" class="modal-body">
+        <label class="field">
+          <span>AutoPilot Backend URL</span>
+          <input id="cfgBackendUrl" type="url" placeholder="http://127.0.0.1:3456" required />
+          <small>Use <code>http://127.0.0.1:3456</code> on your laptop, or a Cloudflare Tunnel URL from phone.</small>
+        </label>
+        <label class="field">
+          <span>FreeLLMAPI Gateway URL</span>
+          <input id="cfgBaseUrl" type="url" placeholder="http://localhost:3001" required />
+        </label>
+        <label class="field">
+          <span>Unified API Key</span>
+          <input id="cfgApiKey" type="password" placeholder="freellmapi-..." />
+          <small id="cfgKeyHint">Leave blank to keep existing key.</small>
+        </label>
+        <label class="field">
+          <span>Routing Strategy</span>
+          <select id="cfgStrategy">
+            <option value="smart">Smart Intent Router (ranks ready models by task)</option>
+            <option value="native">FreeLLMAPI Native (always sends model: "auto")</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>System Prompt</span>
+          <textarea id="cfgSystemPrompt" rows="3"></textarea>
+        </label>
+        <div class="modal-footer">
+          <button type="button" id="cancelSettingsBtn" class="btn-ghost">Cancel</button>
+          <button type="submit" class="btn-primary">Save &amp; Test</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
