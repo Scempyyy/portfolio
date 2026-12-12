@@ -1864,7 +1864,7 @@
           const c = document.createElement('div');
           c.className = 'sp-card';
           c.innerHTML = `<div class="sp-art"><img src="${escHtml(thumbOf(t))}" alt="" /></div><div class="sp-play-fab"><i class="fa-solid fa-play"></i></div><div class="sp-card-t">${escHtml(t.title)}</div><div class="sp-card-s">${escHtml(t.artist)}</div>`;
-          c.onclick = () => playTrack(t);
+          c.onclick = () => playTrack(t, 0, crossfadeSec > 0);
           jShelf.appendChild(c);
         });
       }
@@ -2073,7 +2073,7 @@
           card.querySelector('.q-btn').addEventListener('click', (ev) => addToQueue(t, ev));
         }
         card.querySelector('.l-btn').addEventListener('click', (ev) => toggleLike(t, ev));
-        card.addEventListener('click', () => playTrack(t));
+        card.addEventListener('click', () => playTrack(t, 0, crossfadeSec > 0));
         grid.appendChild(card);
       });
 
@@ -2111,37 +2111,85 @@
     let postQueue = [];
     let postQueueLabel = '';
     let consecutiveSkips = 0;
+    let shuffleMode = 0; // 0=OFF, 1=PLAYLIST, 2=TASTE MIX
+
+    function syncShuffleUI() {
+      shuffle = shuffleMode > 0;
+      shuffleBtn.classList.toggle('active', shuffleMode > 0);
+      shuffleBtn.style.borderColor = shuffleMode === 2 ? '#a855f7' : '';
+      shuffleBtn.style.color = shuffleMode === 2 ? '#c084fc' : '';
+      shuffleBtn.title = shuffleMode === 1 ? 'Shuffle: Playlist Only' : (shuffleMode === 2 ? 'Shuffle: Playlist + Taste Mix' : 'Shuffle: Off');
+      const plSb = document.getElementById('pl-shuffle-btn');
+      if (plSb) {
+        plSb.classList.toggle('active', shuffleMode > 0);
+        plSb.innerHTML = shuffleMode === 2
+          ? '<i class="fa-solid fa-wand-magic-sparkles"></i> TASTE MIX'
+          : (shuffleMode === 1 ? '<i class="fa-solid fa-shuffle"></i> PLAYLIST' : '<i class="fa-solid fa-shuffle"></i> SHUFFLE');
+      }
+      const mobSb = document.getElementById('mob-now-shuffle');
+      if (mobSb) {
+        mobSb.classList.toggle('active', shuffleMode > 0);
+        mobSb.style.color = shuffleMode === 2 ? '#c084fc' : '';
+      }
+    }
 
     function buildPostQueue(seedTrack) {
       const allPool = [...baseTracks, ...punjabiDjTracks, ...maaEmotionalTracks];
-      let pool = [];
-      let label = '';
-      if (visibleTracks && visibleTracks.length > 1 && currentView !== 'queue') {
-        pool = visibleTracks;
-        label = (viewTitle && viewTitle.textContent) || currentView;
-      } else if (seedTrack && Array.isArray(seedTrack.vibes) && seedTrack.vibes.length) {
-        const vibeSet = new Set(seedTrack.vibes);
-        pool = allPool.filter((x) => Array.isArray(x.vibes) && x.vibes.some((v) => vibeSet.has(v)));
-        label = seedTrack.vibes[0].toUpperCase();
-      }
-      if (pool.length < 4) {
-        pool = allPool.length ? allPool : baseTracks;
-        if (!label) label = 'All Vibes';
-      }
+      const plPool = (visibleTracks && visibleTracks.length > 1 && currentView !== 'queue') ? visibleTracks : [];
       const queuedIds = new Set(queue.map((q) => q && q.yt).filter(Boolean));
       if (seedTrack && seedTrack.yt) queuedIds.add(seedTrack.yt);
-      const seen = new Set();
-      const candidates = [];
-      for (const item of pool) {
-        if (!item || !item.yt || queuedIds.has(item.yt) || seen.has(item.yt)) continue;
-        seen.add(item.yt);
-        candidates.push(item);
+
+      const dedup = (arr) => {
+        const seen = new Set();
+        const out = [];
+        for (const item of arr) {
+          if (!item || !item.yt || queuedIds.has(item.yt) || seen.has(item.yt)) continue;
+          seen.add(item.yt);
+          out.push(item);
+        }
+        return out;
+      };
+      const shuffleArr = (arr) => {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      };
+
+      let label = (viewTitle && viewTitle.textContent) || currentView || 'All Vibes';
+      if (shuffleMode === 1 && plPool.length) {
+        postQueue = shuffleArr(dedup(plPool)).slice(0, 25);
+        postQueueLabel = `${label} • Playlist Shuffle`;
+        return;
       }
-      for (let i = candidates.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+
+      // Taste pool: match vibes from liked tracks + current track
+      const tasteVibes = new Set();
+      (seedTrack && Array.isArray(seedTrack.vibes) ? seedTrack.vibes : []).forEach((v) => tasteVibes.add(v));
+      liked.slice(0, 12).forEach((lt) => (lt && Array.isArray(lt.vibes) ? lt.vibes : []).forEach((v) => tasteVibes.add(v)));
+      let tastePool = tasteVibes.size
+        ? allPool.filter((x) => Array.isArray(x.vibes) && x.vibes.some((v) => tasteVibes.has(v)))
+        : allPool;
+      if (tastePool.length < 6) tastePool = allPool;
+
+      if (shuffleMode === 2) {
+        const a = shuffleArr(dedup(plPool.length ? plPool : allPool));
+        const plIds = new Set(a.map((x) => x.yt));
+        const b = shuffleArr(dedup(tastePool).filter((x) => !plIds.has(x.yt)));
+        const mixed = [];
+        for (let i = 0; i < Math.max(a.length, b.length) && mixed.length < 25; i++) {
+          if (i < a.length) mixed.push(a[i]);
+          if (i < b.length && mixed.length < 25) mixed.push(b[i]);
+        }
+        postQueue = mixed;
+        postQueueLabel = `${label} + Taste Mix`;
+        return;
       }
-      postQueue = candidates.slice(0, 25);
+
+      let pool = plPool.length ? plPool : tastePool;
+      if (pool.length < 4) pool = allPool.length ? allPool : baseTracks;
+      postQueue = shuffleArr(dedup(pool)).slice(0, 25);
       postQueueLabel = label;
     }
 
@@ -2536,7 +2584,7 @@
 
       const outIdx = activeDeck;
       const preIdx = decks.findIndex((d, i) => i !== outIdx && d.dataset.preloadedYt === t.yt && d.src);
-      const canCrossfade = Boolean(useCrossfade && crossfadeSec > 0 && !useFallbackYT && !decks[outIdx].paused && deckGains[outIdx]);
+      const canCrossfade = Boolean(useCrossfade && crossfadeSec > 0 && !useFallbackYT && !crossfading && !decks[outIdx].paused && deckGains[outIdx]);
       const inIdx = preIdx !== -1 ? preIdx : (canCrossfade ? ((outIdx + 1) % 3) : activeDeck);
       activeDeck = inIdx;
 
@@ -2701,6 +2749,18 @@
     }
 
     decks.forEach((a, idx) => {
+      a.addEventListener('play', () => {
+        if (idx === activeDeck && !isPlaying) {
+          isPlaying = true;
+          syncPlayPauseIcons();
+        }
+      });
+      a.addEventListener('pause', () => {
+        if (idx === activeDeck && !crossfading && isPlaying && !a.ended) {
+          isPlaying = false;
+          syncPlayPauseIcons();
+        }
+      });
       a.addEventListener('ended', () => {
         if (idx === activeDeck && !crossfading) playNext(crossfadeSec > 0);
       });
@@ -2912,11 +2972,13 @@
       });
     });
 
-    nextBtn.addEventListener('click', () => playNext(false));
+    nextBtn.addEventListener('click', () => playNext(crossfadeSec > 0));
     prevBtn.addEventListener('click', playPrev);
     shuffleBtn.addEventListener('click', () => {
-      shuffle = !shuffle;
-      shuffleBtn.classList.toggle('active', shuffle);
+      shuffleMode = (shuffleMode + 1) % 3;
+      syncShuffleUI();
+      buildPostQueue(currentTrack);
+      showToast(shuffleMode === 1 ? 'Shuffle: Playlist Only' : (shuffleMode === 2 ? 'Shuffle: Playlist + Taste Mix' : 'Shuffle: Off'));
       saveSharedState();
     });
     repeatBtn.addEventListener('click', () => {
@@ -3812,10 +3874,13 @@
 
     document.getElementById('pl-shuffle-btn')?.addEventListener('click', () => {
       if (!visibleTracks.length) return;
-      shuffle = true;
-      shuffleBtn.classList.add('active');
-      playTrack(visibleTracks[Math.floor(Math.random() * visibleTracks.length)], 0, crossfadeSec > 0);
-      showToast('Shuffling playlist');
+      shuffleMode = shuffleMode === 1 ? 2 : 1;
+      syncShuffleUI();
+      buildPostQueue(currentTrack || visibleTracks[0]);
+      if (!isPlaying || !currentTrack) {
+        playTrack(visibleTracks[Math.floor(Math.random() * visibleTracks.length)], 0, crossfadeSec > 0);
+      }
+      showToast(shuffleMode === 1 ? 'Shuffle: Playlist Only' : 'Shuffle: Playlist + Taste Mix');
     });
     document.getElementById('pl-repeat-btn')?.addEventListener('click', () => {
       repeatMode = repeatMode === 1 ? 0 : 1;
@@ -4170,6 +4235,26 @@
         punjabiDjTracks = pdj;
         maaEmotionalTracks = maa;
         setView('home');
+        setTimeout(() => {
+          const cache = window.__directUrlCache || (window.__directUrlCache = {});
+          [baseTracks[0], baseTracks[1], punjabiDjTracks[0]].filter((tr) => tr && tr.yt && !tr.directUrl && !cache[tr.yt]).forEach((tr) => {
+            const rawQ = `${tr.title || ''} ${tr.artist || ''}`
+              .replace(/\(.*?\)|\[.*?\]|official\s*(music\s*)?(video|audio|lyric(s|al)?)|full\s*video|4k|hd/gi, ' ')
+              .replace(/[-–—|•]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+            if (!rawQ) return;
+            fetch(`https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(rawQ)}&limit=3`)
+              .then((r) => r.ok ? r.json() : null)
+              .then((d) => {
+                const res = (d && d.data && d.data.results) || [];
+                const item = res[0];
+                const dls = item && item.downloadUrl;
+                if (Array.isArray(dls) && dls.length) {
+                  const link = (dls[dls.length - 1] && dls[dls.length - 1].link) || (dls[0] && dls[0].link);
+                  if (link && link.startsWith('http')) { cache[tr.yt] = link; tr.directUrl = link; }
+                }
+              }).catch(() => {});
+          });
+        }, 120);
         try {
           const saved = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
           if (saved && saved.track && saved.track.yt && (Date.now() - saved.updatedAt) < 3600000) {
@@ -4183,8 +4268,8 @@
               cfLbl.textContent = `${crossfadeSec}s`;
             }
             if (typeof saved.shuffle === 'boolean') {
-              shuffle = saved.shuffle;
-              shuffleBtn.classList.toggle('active', shuffle);
+              shuffleMode = saved.shuffle ? 1 : 0;
+              syncShuffleUI();
             }
             currentTrack = saved.track;
             nowTitle.textContent = currentTrack.title;
