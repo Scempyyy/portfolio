@@ -204,11 +204,15 @@
       body { height: auto; min-height: 100dvh; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
       .app { flex-direction: column; overflow: visible; }
       .main { overflow: visible; }
-      .content { overflow: visible; padding: 14px 14px 135px; }
-      .sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 10px; border-right: none; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+      .content { overflow: visible; padding: 12px 12px 135px; }
+      .sidebar { width: 100%; flex-direction: row; align-items: center; gap: 10px; overflow-x: auto; padding: max(10px, env(safe-area-inset-top, 10px)) 12px 10px; border-right: none; border-bottom: 1px solid var(--border); flex-shrink: 0; scrollbar-width: none; }
+      .sidebar::-webkit-scrollbar { display: none; }
       .side-group { display: flex; gap: 6px; flex-shrink: 0; }
       .side-title { display: none; }
-      .nav-item { width: auto; white-space: nowrap; }
+      .nav-item { width: auto; white-space: nowrap; padding: 7px 10px; font-size: 0.8rem; }
+      .topbar { padding: 8px 12px; gap: 6px; }
+      .search-box { flex: 1 1 60%; min-width: 0; }
+      .topbar .pill-btn { padding: 6px 10px; font-size: 0.7rem; }
       .player-bar { position: fixed; bottom: 0; left: 0; right: 0; height: auto; padding: 10px 12px; flex-wrap: wrap; gap: 8px; }
       .now-left { width: 100%; }
       .now-center { width: 100%; max-width: none; }
@@ -222,8 +226,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      white-space: nowrap;
     }
-    .brand a { color: var(--muted); text-decoration: none; font-size: 0.75rem; }
+    .brand a { color: var(--muted); text-decoration: none; font-size: 0.75rem; white-space: nowrap; flex-shrink: 0; }
     .brand a:hover { color: var(--cyan); }
     .side-title {
       font-family: 'JetBrains Mono', monospace;
@@ -493,15 +500,18 @@
       width: 100%; background: #05080f; color: var(--text); border: 1px solid rgba(255,255,255,0.14);
       border-radius: 8px; padding: 8px 10px; accent-color: var(--cyan);
     }
+    #scempyy-build-badge { display: none !important; }
+    .icon-btn, .player-bar .pill-btn { white-space: nowrap; flex-shrink: 0; }
     .mob-mini-player, .mob-bottom-nav, .mob-now-modal { display: none; }
     @media (max-width: 780px) {
       .player-bar { display: none !important; }
-      .content { padding-bottom: 132px !important; }
-      .viz-strip { flex-direction: column; align-items: stretch; }
+      .content { padding-bottom: 140px !important; }
+      .viz-strip { flex-direction: column; align-items: stretch; margin: 10px 12px 0; padding: 8px 12px; gap: 8px; }
+      #beat-canvas { flex: none; width: 100%; height: 44px; }
       .mob-mini-player.visible {
         display: flex;
         position: fixed;
-        bottom: 60px;
+        bottom: calc(62px + env(safe-area-inset-bottom, 0px));
         left: 8px;
         right: 8px;
         height: 58px;
@@ -532,14 +542,15 @@
         bottom: 0;
         left: 0;
         right: 0;
-        height: 54px;
+        min-height: 56px;
+        height: auto;
         background: rgba(6, 10, 18, 0.96);
         backdrop-filter: blur(18px);
         border-top: 1px solid rgba(255, 255, 255, 0.09);
         justify-content: space-around;
         align-items: center;
         z-index: 96;
-        padding-bottom: env(safe-area-inset-bottom, 0px);
+        padding: 6px 0 max(6px, env(safe-area-inset-bottom, 6px));
       }
       .mob-nav-btn {
         background: none; border: none; color: var(--muted); font-family: 'Space Grotesk', sans-serif;
@@ -691,7 +702,7 @@
 
   <footer class="player-bar">
     <div class="now-left">
-      <img id="now-thumb" src="" alt="" />
+      <img id="now-thumb" src="/assets/favicon.jpg" alt="" />
       <div class="t-info">
         <div class="t-title" id="now-title">Select a track</div>
         <div class="t-artist" id="now-artist">Ready • Web Audio Engine</div>
