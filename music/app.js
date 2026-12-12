@@ -89,7 +89,15 @@
     lyricsLoading: false,
     userToken: initTok,
     userName: localStorage.getItem('scempyy_user_name') || '',
+    userEmail: localStorage.getItem('scempyy_user_email') || '',
+    authMode: 'login', // login | register | forgot | otp | reset
+    forgotEmail: '',
+    forgotOtp: '',
+    showPw: false,
+    acctBusy: false,
     acctErr: '',
+    acctMsg: '',
+    sessionsList: [],
     wrappedData: null,
     aiDjReply: '',
     partyRoomCode: new URLSearchParams(location.search).get('room') || localStorage.getItem('scempyy_party_code') || '',
@@ -105,6 +113,7 @@
     splitDevices: [],
     sourceStatus: ''
   };
+  if (!state.userToken && !localStorage.getItem('scempyy_auth_seen')) state.overlay = 'Account';
 
   const isLiked = t => t && state.liked.some(x => (t.yt && x.yt === t.yt) || (x.title === t.title && x.artist === t.artist));
   const saveLocal = () => {
@@ -683,7 +692,43 @@
   };
 
   // --- Account & Cloud Sync ---
-  const syncAccountPull = async () => {
+  const mergeGuestData = (guestLiked, guestPls) => {
+    let changed = false;
+    if (Array.isArray(guestLiked)) {
+      guestLiked.forEach(t => {
+        if (t && !state.liked.some(x => (t.yt && x.yt === t.yt) || (x.title === t.title && x.artist === t.artist))) {
+          state.liked.push(t);
+          changed = true;
+        }
+      });
+    }
+    if (guestPls && typeof guestPls === 'object') {
+      Object.keys(guestPls).forEach(pn => {
+        const list = guestPls[pn];
+        if (!Array.isArray(list) || !list.length) return;
+        const cur = customPlaylists[pn] || [];
+        list.forEach(t => {
+          if (t && !cur.some(x => (t.yt && x.yt === t.yt) || (x.title === t.title && x.artist === t.artist))) {
+            cur.push(t);
+            changed = true;
+          }
+        });
+        customPlaylists[pn] = cur;
+      });
+    }
+    return changed;
+  };
+  const fetchSessions = async () => {
+    if (!state.userToken) return;
+    try {
+      const r = await fetch(`${API_BASE}/api/music/auth/sessions`, { headers: { Authorization: `Bearer ${state.userToken}` } });
+      if (r.ok) {
+        const d = await r.json();
+        if (Array.isArray(d.sessions)) { state.sessionsList = d.sessions; if (state.overlay === 'Account') render(); }
+      }
+    } catch {}
+  };
+  const syncAccountPull = async (guestLiked = null, guestPls = null) => {
     if (!state.userToken) return;
     try {
       const r = await fetch(`${API_BASE}/api/music/auth/me`, { headers: { Authorization: `Bearer ${state.userToken}` } });
@@ -691,14 +736,18 @@
         const d = await r.json();
         const prof = d.profile || d;
         if (d.username) { state.userName = d.username; localStorage.setItem('scempyy_user_name', d.username); }
+        if (typeof prof.email === 'string') { state.userEmail = prof.email; localStorage.setItem('scempyy_user_email', prof.email); }
         if (Array.isArray(prof.liked)) state.liked = prof.liked;
         if (Array.isArray(prof.queue)) state.queue = prof.queue;
         if (prof.custom_playlists) customPlaylists = prof.custom_playlists;
+        const merged = (guestLiked || guestPls) ? mergeGuestData(guestLiked, guestPls) : false;
         saveLocal();
+        if (merged) { await syncAccountPush(); toast('Merged your local likes & playlists'); }
         render();
       } else if (r.status === 401) {
-        state.userToken = ''; state.userName = '';
-        localStorage.removeItem('scempyy_user_tok'); localStorage.removeItem('scempyy_user_token'); localStorage.removeItem('scempyy_user_name');
+        state.userToken = ''; state.userName = ''; state.userEmail = '';
+        localStorage.removeItem('scempyy_user_tok'); localStorage.removeItem('scempyy_user_token');
+        localStorage.removeItem('scempyy_user_name'); localStorage.removeItem('scempyy_user_email');
       }
     } catch {}
   };
@@ -886,7 +935,22 @@
       const w = state.wrappedData || {};
       return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Wrapped"><div class="sheet-head"><div><div class="section-kicker">LISTENING STATS</div><h2>SCEMPYY Wrapped</h2></div>${close}</div><div class="studio-list"><button><span><strong>Total Plays</strong><small>${w.total_plays || state.history.length} tracks</small></span><span>🎧</span></button><button><span><strong>Liked Songs</strong><small>${state.liked.length} favorites</small></span><span>💜</span></button><button><span><strong>Top Artist</strong><small>${esc(w.top_artist || state.current.artist || 'AP Dhillon')}</small></span><span>★</span></button></div></section></div>`;
     }
-    return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Account"><div class="sheet-head"><div><div class="section-kicker">SCEMPYY MUSIC</div><h2>Your account</h2></div>${close}</div>${state.userToken ? `<div class="account-profile"><span class="avatar large">${esc((state.userName || 'S')[0].toUpperCase())}</span><div><strong>${esc(state.userName)}</strong><small>Cloud Sync Enabled</small></div></div><div class="studio-list"><button data-overlay="Wrapped"><span><strong>Listening Wrapped</strong><small>Your stats &amp; top artists</small></span>${icon('arrow', 18)}</button><button data-create-pl><span><strong>Create Cloud Playlist</strong><small>Syncs to your account</small></span>${icon('plus', 18)}</button><button data-import-pl><span><strong>Import Spotify / YT Playlist</strong><small>Paste a public playlist URL</small></span>${icon('arrow', 18)}</button><button data-logout style="color:#ff86a8;"><span><strong>Sign Out</strong><small>Revoke session</small></span></button></div>` : `<div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;"><input id="auth-u" class="auth-input" placeholder="Username"><input id="auth-p" type="password" class="auth-input" placeholder="Password">${state.acctErr ? `<p style="color:#ff86a8;font-size:12px;">${esc(state.acctErr)}</p>` : ''}<div style="display:flex;gap:10px;"><button class="primary-button" style="flex:1" data-auth="login">Sign In</button><button class="secondary-button" style="flex:1" data-auth="register">Sign Up</button></div></div>`}</section></div>`;
+    if (state.userToken) {
+      return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Account"><div class="sheet-head"><div><div class="section-kicker">SCEMPYY MUSIC</div><h2>Your account</h2></div>${close}</div><div class="account-profile"><span class="avatar large">${esc((state.userName || 'S')[0].toUpperCase())}</span><div><strong>${esc(state.userName)}</strong><small>${state.userEmail ? esc(state.userEmail) : 'Cloud Sync Active'}</small></div></div><div class="studio-ctrl" style="margin-bottom:12px;"><label>Recovery Email</label><div style="display:flex;gap:8px;"><input id="acct-email-inp" class="auth-input" type="email" value="${esc(state.userEmail)}" placeholder="you@example.com"><button class="secondary-button" data-save-email>Save</button></div></div><div class="studio-ctrl" style="margin-bottom:12px;"><label>Change Password</label><div style="display:flex;flex-direction:column;gap:8px;"><input id="cp-cur" class="auth-input" type="${state.showPw ? 'text' : 'password'}" placeholder="Current password"><div class="pw-wrap"><input id="cp-new" class="auth-input" type="${state.showPw ? 'text' : 'password'}" placeholder="New password (min 6 chars)"><button type="button" class="pw-eye" data-toggle-pw>${state.showPw ? 'Hide' : 'Show'}</button></div><button class="secondary-button" data-change-pw ${state.acctBusy ? 'disabled' : ''}>${state.acctBusy ? 'Updating...' : 'Update Password'}</button></div></div>${state.acctErr ? `<p style="color:#ff86a8;font-size:12px;margin:6px 0;">${esc(state.acctErr)}</p>` : ''}${state.acctMsg ? `<p style="color:#91eaf3;font-size:12px;margin:6px 0;">${esc(state.acctMsg)}</p>` : ''}<div class="studio-list"><button data-overlay="Wrapped"><span><strong>Listening Wrapped</strong><small>Your stats &amp; top artists</small></span>${icon('arrow', 18)}</button><button data-create-pl><span><strong>Create Cloud Playlist</strong><small>Syncs to your account</small></span>${icon('plus', 18)}</button><button data-import-pl><span><strong>Import Spotify / YT Playlist</strong><small>Paste a public playlist URL</small></span>${icon('arrow', 18)}</button><button data-revoke-others><span><strong>Active Sessions (${state.sessionsList.length || 1})</strong><small>Sign out other devices</small></span><span>Revoke</span></button><button data-logout style="color:#ff86a8;"><span><strong>Sign Out</strong><small>End this session</small></span></button></div></section></div>`;
+    }
+    const mode = state.authMode || 'login';
+    const pwToggleBtn = `<button type="button" class="pw-eye" data-toggle-pw>${state.showPw ? 'Hide' : 'Show'}</button>`;
+    let bodyHtml = '';
+    if (mode === 'login' || mode === 'register') {
+      bodyHtml = `<div class="auth-tabs"><button type="button" class="${mode === 'login' ? 'selected' : ''}" data-auth-mode="login">Log In</button><button type="button" class="${mode === 'register' ? 'selected' : ''}" data-auth-mode="register">Create Account</button></div><div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;"><input id="auth-u" class="auth-input" autocomplete="username" placeholder="Username">${mode === 'register' ? '<input id="auth-email" class="auth-input" type="email" autocomplete="email" placeholder="Recovery Email (optional)">' : ''}<div class="pw-wrap"><input id="auth-p" type="${state.showPw ? 'text' : 'password'}" class="auth-input" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" placeholder="Password">${pwToggleBtn}</div>${mode === 'register' ? '<div class="strength-bar"><i id="pw-strength-fill" style="width:0%;background:#c1aaff;"></i></div>' : ''}${state.acctErr ? `<p style="color:#ff86a8;font-size:12px;">${esc(state.acctErr)}</p>` : ''}${state.acctMsg ? `<p style="color:#91eaf3;font-size:12px;">${esc(state.acctMsg)}</p>` : ''}<button class="primary-button" data-auth="${mode}" ${state.acctBusy ? 'disabled' : ''}>${state.acctBusy ? 'Please wait...' : (mode === 'login' ? 'Log In' : 'Create Account')}</button><div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;"><button type="button" class="hero-text-button" data-auth-mode="forgot" style="color:#c1aaff;">Forgot Password?</button><button type="button" class="secondary-button" data-continue-guest>Continue as Guest</button></div></div>`;
+    } else if (mode === 'forgot') {
+      bodyHtml = `<p class="sheet-description" style="margin:8px 0 12px;">Enter your registered email to receive a 6-digit verification code.</p><div style="display:flex;flex-direction:column;gap:10px;"><input id="fp-email" class="auth-input" type="email" value="${esc(state.forgotEmail)}" placeholder="Registered email">${state.acctErr ? `<p style="color:#ff86a8;font-size:12px;">${esc(state.acctErr)}</p>` : ''}<button class="primary-button" data-fp-send ${state.acctBusy ? 'disabled' : ''}>${state.acctBusy ? 'Sending...' : 'Send Verification Code'}</button><button type="button" class="secondary-button" data-auth-mode="login">Back to Log In</button></div>`;
+    } else if (mode === 'otp') {
+      bodyHtml = `<p class="sheet-description" style="margin:8px 0 12px;">Enter the 6-digit code sent to ${esc(state.forgotEmail)}.</p><div style="display:flex;flex-direction:column;gap:10px;"><input id="fp-otp" class="auth-input" inputmode="numeric" maxlength="6" placeholder="6-digit OTP">${state.acctErr ? `<p style="color:#ff86a8;font-size:12px;">${esc(state.acctErr)}</p>` : ''}<button class="primary-button" data-fp-verify ${state.acctBusy ? 'disabled' : ''}>${state.acctBusy ? 'Verifying...' : 'Verify Code'}</button><button type="button" class="secondary-button" data-auth-mode="forgot">Resend / Back</button></div>`;
+    } else if (mode === 'reset') {
+      bodyHtml = `<p class="sheet-description" style="margin:8px 0 12px;">Set a new password (min 6 characters) for ${esc(state.forgotEmail)}.</p><div style="display:flex;flex-direction:column;gap:10px;"><div class="pw-wrap"><input id="fp-new-pw" type="${state.showPw ? 'text' : 'password'}" class="auth-input" placeholder="New password">${pwToggleBtn}</div>${state.acctErr ? `<p style="color:#ff86a8;font-size:12px;">${esc(state.acctErr)}</p>` : ''}<button class="primary-button" data-fp-reset ${state.acctBusy ? 'disabled' : ''}>${state.acctBusy ? 'Resetting...' : 'Reset Password'}</button></div>`;
+    }
+    return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Account"><div class="sheet-head"><div><div class="section-kicker">SCEMPYY MUSIC</div><h2>Welcome</h2></div>${close}</div>${bodyHtml}</section></div>`;
   };
 
   const page = () => {
@@ -1202,28 +1266,138 @@
       } catch { toast('Import failed'); }
       return;
     }
+    if (target.dataset.authMode) {
+      state.authMode = target.dataset.authMode; state.acctErr = ''; state.acctMsg = ''; render(); return;
+    }
+    if (target.hasAttribute('data-toggle-pw')) {
+      state.showPw = !state.showPw; render(); return;
+    }
+    if (target.hasAttribute('data-continue-guest')) {
+      localStorage.setItem('scempyy_auth_seen', '1');
+      state.overlay = ''; render(); toast('Listening in Guest Mode'); return;
+    }
     if (target.dataset.auth) {
       const u = (document.getElementById('auth-u')?.value || '').trim();
       const p = document.getElementById('auth-p')?.value || '';
+      const em = (document.getElementById('auth-email')?.value || '').trim();
       if (!u || !p) { state.acctErr = 'Enter username & password'; render(); return; }
+      const guestLiked = state.liked.slice();
+      const guestPls = JSON.parse(JSON.stringify(customPlaylists));
+      state.acctBusy = true; state.acctErr = ''; render();
       try {
-        const r = await fetch(`${API_BASE}/api/music/auth/${target.dataset.auth}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: u, password: p }) });
+        const r = await fetch(`${API_BASE}/api/music/auth/${target.dataset.auth}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: u, password: p, email: em, device_name: devName })
+        });
         const d = await r.json();
+        state.acctBusy = false;
         if (r.ok && d.token) {
           state.userToken = d.token; state.userName = d.username || u; state.acctErr = '';
           localStorage.setItem('scempyy_user_tok', state.userToken);
           localStorage.setItem('scempyy_user_token', state.userToken);
           localStorage.setItem('scempyy_user_name', state.userName);
-          await syncAccountPull();
+          localStorage.setItem('scempyy_auth_seen', '1');
+          await syncAccountPull(guestLiked, guestPls);
+          fetchSessions();
           state.overlay = ''; render(); toast(`Welcome, ${state.userName}`);
         } else { state.acctErr = d.error || 'Auth failed'; render(); }
-      } catch { state.acctErr = 'Network error'; render(); }
+      } catch { state.acctBusy = false; state.acctErr = 'Network error'; render(); }
       return;
+    }
+    if (target.hasAttribute('data-save-email')) {
+      const em = (document.getElementById('acct-email-inp')?.value || '').trim();
+      state.acctBusy = true; state.acctErr = ''; state.acctMsg = ''; render();
+      try {
+        const r = await fetch(`${API_BASE}/api/music/auth/profile`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.userToken}` },
+          body: JSON.stringify({ email: em })
+        });
+        const d = await r.json();
+        state.acctBusy = false;
+        if (r.ok) { state.userEmail = d.email || ''; localStorage.setItem('scempyy_user_email', state.userEmail); state.acctMsg = 'Recovery email saved'; }
+        else state.acctErr = d.error || 'Save failed';
+      } catch { state.acctBusy = false; state.acctErr = 'Network error'; }
+      render(); return;
+    }
+    if (target.hasAttribute('data-change-pw')) {
+      const cur = document.getElementById('cp-cur')?.value || '';
+      const nw = document.getElementById('cp-new')?.value || '';
+      if (!cur || nw.length < 6) { state.acctErr = 'Enter current password & new password (min 6 chars)'; render(); return; }
+      state.acctBusy = true; state.acctErr = ''; state.acctMsg = ''; render();
+      try {
+        const r = await fetch(`${API_BASE}/api/music/auth/change_password`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.userToken}` },
+          body: JSON.stringify({ current_password: cur, new_password: nw })
+        });
+        const d = await r.json();
+        state.acctBusy = false;
+        if (r.ok) { state.acctMsg = 'Password updated & other sessions signed out'; fetchSessions(); }
+        else state.acctErr = d.error || 'Update failed';
+      } catch { state.acctBusy = false; state.acctErr = 'Network error'; }
+      render(); return;
+    }
+    if (target.hasAttribute('data-revoke-others')) {
+      try {
+        await fetch(`${API_BASE}/api/music/auth/revoke_all`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.userToken}` },
+          body: JSON.stringify({ keep_current: true })
+        });
+        await fetchSessions();
+        toast('Other sessions signed out');
+      } catch { toast('Could not revoke sessions'); }
+      return;
+    }
+    if (target.hasAttribute('data-fp-send')) {
+      const em = (document.getElementById('fp-email')?.value || '').trim().toLowerCase();
+      if (!em) { state.acctErr = 'Enter your registered email'; render(); return; }
+      state.forgotEmail = em; state.acctBusy = true; state.acctErr = ''; render();
+      try {
+        const r = await fetch(`${API_BASE}/api/music/auth/forgot_password`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em })
+        });
+        const d = await r.json();
+        state.acctBusy = false;
+        if (r.ok) { state.authMode = 'otp'; state.acctMsg = d.message || 'Check your email'; }
+        else state.acctErr = d.error || 'Recovery unavailable';
+      } catch { state.acctBusy = false; state.acctErr = 'Network error'; }
+      render(); return;
+    }
+    if (target.hasAttribute('data-fp-verify')) {
+      const otp = (document.getElementById('fp-otp')?.value || '').trim();
+      if (!otp) { state.acctErr = 'Enter 6-digit code'; render(); return; }
+      state.forgotOtp = otp; state.acctBusy = true; state.acctErr = ''; render();
+      try {
+        const r = await fetch(`${API_BASE}/api/music/auth/verify_otp`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: state.forgotEmail, otp })
+        });
+        const d = await r.json();
+        state.acctBusy = false;
+        if (r.ok) state.authMode = 'reset';
+        else state.acctErr = d.error || 'Invalid code';
+      } catch { state.acctBusy = false; state.acctErr = 'Network error'; }
+      render(); return;
+    }
+    if (target.hasAttribute('data-fp-reset')) {
+      const nw = document.getElementById('fp-new-pw')?.value || '';
+      if (nw.length < 6) { state.acctErr = 'New password must be at least 6 chars'; render(); return; }
+      state.acctBusy = true; state.acctErr = ''; render();
+      try {
+        const r = await fetch(`${API_BASE}/api/music/auth/reset_password`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: state.forgotEmail, otp: state.forgotOtp, new_password: nw })
+        });
+        const d = await r.json();
+        state.acctBusy = false;
+        if (r.ok) { state.authMode = 'login'; state.acctMsg = 'Password reset! Log in with your new password.'; }
+        else state.acctErr = d.error || 'Reset failed';
+      } catch { state.acctBusy = false; state.acctErr = 'Network error'; }
+      render(); return;
     }
     if (target.hasAttribute('data-logout')) {
       if (state.userToken) fetch(`${API_BASE}/api/music/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${state.userToken}` } }).catch(() => {});
-      state.userToken = ''; state.userName = '';
-      localStorage.removeItem('scempyy_user_tok'); localStorage.removeItem('scempyy_user_token'); localStorage.removeItem('scempyy_user_name');
+      state.userToken = ''; state.userName = ''; state.userEmail = ''; state.sessionsList = []; state.authMode = 'login';
+      localStorage.removeItem('scempyy_user_tok'); localStorage.removeItem('scempyy_user_token');
+      localStorage.removeItem('scempyy_user_name'); localStorage.removeItem('scempyy_user_email');
       render(); toast('Signed out'); return;
     }
     if (target.hasAttribute('data-copy-party')) {
@@ -1256,6 +1430,20 @@
 
   app.addEventListener('input', event => {
     const t = event.target;
+    if (t.id === 'auth-p') {
+      const bar = document.getElementById('pw-strength-fill');
+      if (bar) {
+        const v = t.value || '';
+        let sc = 0;
+        if (v.length >= 6) sc += 30;
+        if (v.length >= 10) sc += 25;
+        if (/[A-Z]/.test(v) && /[0-9]/.test(v)) sc += 25;
+        if (/[^a-zA-Z0-9]/.test(v)) sc += 20;
+        bar.style.width = `${Math.min(100, sc)}%`;
+        bar.style.background = sc < 50 ? '#ff86a8' : sc < 80 ? '#c1aaff' : '#91eaf3';
+      }
+      return;
+    }
     if (t.id === 'search-input') {
       const start = t.selectionStart;
       state.search = t.value;
