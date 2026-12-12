@@ -93,6 +93,8 @@
     userToken: initTok,
     userName: localStorage.getItem('scempyy_user_name') || '',
     userEmail: localStorage.getItem('scempyy_user_email') || '',
+    unlockPl: { name: '', showPw: false, busy: false, error: '' },
+    songMenuTrack: null,
     authMode: 'login', // login | register | forgot | otp | reset
     forgotEmail: '',
     forgotOtp: '',
@@ -815,7 +817,8 @@
       rw: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
       fw: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
       vol: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>',
-      mute: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>'
+      mute: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
+      more: '<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>'
     };
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${paths[name] || ''}</svg>`;
   };
@@ -823,18 +826,26 @@
   // --- UI Templates ---
   const routeLink = (route, label, ic, active) => `<a href="#/${route}" class="${active ? 'active' : ''}" data-route="${route}">${icon(ic)}<span>${label}</span></a>`;
   const header = () => `<header class="mobile-topbar"><a href="#/home" class="brand" data-route="home"><span class="brand-mark"><span>✳</span></span><span>SCEMPYY<small>MUSIC</small></span></a><button class="mobile-search-button" aria-label="Search music" data-route="search">${icon('search', 20)}</button><button class="top-avatar" aria-label="Open account" data-overlay="Account">${esc((state.userName || 'S')[0].toUpperCase())}</button></header>`;
+  const getUnlockedMap = () => { try { return JSON.parse(sessionStorage.getItem('scempyy_unlocked_pls') || '{}'); } catch { return {}; } };
   const sidebar = () => {
     const plNames = Object.keys(customPlaylists);
-    return `<aside class="sidebar"><a href="#/home" class="brand" data-route="home"><span class="brand-mark"><span>✳</span></span><span>SCEMPYY<small>MUSIC</small></span></a><div class="side-label">MENU</div><nav class="side-nav">${routeLink('home', 'Home', 'home', state.route === 'home')}${routeLink('discover', 'Discover', 'spark', state.route === 'discover')}${routeLink('search', 'Search', 'search', state.route === 'search')}${routeLink('library', 'Library', 'library', state.route === 'library')}</nav><div class="side-label library-label">YOUR LIBRARY <button aria-label="Create playlist" data-create-pl>${icon('plus', 17)}</button></div><nav class="side-nav"><a href="#/library" data-route="library">${icon('heart')}<span>Liked Songs</span></a><a href="#/library" data-route="library">${icon('library')}<span>Playlists</span></a>${routeLink('radio', 'Radio Stations', 'radio', state.route === 'radio')}${plNames.slice(0, 6).map(n => `<a href="#/playlist" data-custom-pl="${esc(n)}">${icon('library')}<span>${esc(n)}</span></a>`).join('')}</nav><div class="side-spacer"></div><a class="party-promo" href="/music/party/index.html"><span class="party-icon">${icon('party', 19)}</span><span><strong>Party Aux DJ</strong><small>Set the mood, your way</small></span>${icon('arrow', 16)}</a><div class="side-bottom"><span class="avatar">${esc((state.userName || 'S')[0].toUpperCase())}</span><span><strong>${esc(state.userName || 'Guest Listener')}</strong><small>${state.userToken ? 'Cloud Sync Active' : 'Guest Mode · Sign In'}</small></span><button class="icon-button" data-overlay="Account">···</button></div></aside>`;
+    const isRoot = (state.userName || '').toLowerCase() === 'rootscempyy';
+    const unlocked = isRoot ? getUnlockedMap() : {};
+    const privHtml = isRoot ? PRIVATE_PLS.map(p => `<button class="nav-item" style="background:none;border:0;width:100%;text-align:left;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 10px;color:#b8b2c4;font-size:13px;" data-unlock-pl="${p}"><span>${unlocked[p] ? '🔓' : '🔒'}</span><span>${esc(p)}</span></button>`).join('') : '';
+    return `<aside class="sidebar"><a href="#/home" class="brand" data-route="home"><span class="brand-mark"><span>✳</span></span><span>SCEMPYY<small>MUSIC</small></span></a><div class="side-label">MENU</div><nav class="side-nav">${routeLink('home', 'Home', 'home', state.route === 'home')}${routeLink('discover', 'Discover', 'spark', state.route === 'discover')}${routeLink('search', 'Search', 'search', state.route === 'search')}${routeLink('library', 'Library', 'library', state.route === 'library')}</nav><div class="side-label library-label">YOUR LIBRARY <button aria-label="Create playlist" data-create-pl>${icon('plus', 17)}</button></div><nav class="side-nav"><a href="#/library" data-route="library">${icon('heart')}<span>Liked Songs</span></a><a href="#/library" data-route="library">${icon('library')}<span>Playlists</span></a>${routeLink('radio', 'Radio Stations', 'radio', state.route === 'radio')}${plNames.slice(0, 6).map(n => `<a href="#/playlist" data-custom-pl="${esc(n)}">${icon('library')}<span>${esc(n)}</span></a>`).join('')}${privHtml}</nav><div class="side-spacer"></div><a class="party-promo" href="/music/party/index.html"><span class="party-icon">${icon('party', 19)}</span><span><strong>Party Aux DJ</strong><small>Set the mood, your way</small></span>${icon('arrow', 16)}</a><div class="side-bottom"><span class="avatar">${esc((state.userName || 'S')[0].toUpperCase())}</span><span><strong>${esc(state.userName || 'Guest Listener')}</strong><small>${state.userToken ? 'Cloud Sync Active' : 'Guest Mode · Sign In'}</small></span><button class="icon-button" data-overlay="Account">···</button></div></aside>`;
   };
   const topbar = () => `<header class="topbar"><div class="history-buttons"><button class="icon-button circle" data-back aria-label="Go back">‹</button><button class="icon-button circle" data-forward aria-label="Go forward">›</button></div><button class="top-search" data-route="search">${icon('search')}<span>What do you want to listen to?</span><kbd>⌘ K</kbd></button><div class="top-actions"><span class="demo-label"><span></span> ${esc(state.sourceStatus || '320KBPS STUDIO')}</span><button class="icon-button" data-overlay="Studio Tools" title="Studio FX">${icon('studio', 19)}</button><button class="top-avatar" aria-label="Open account" data-overlay="Account">${esc((state.userName || 'S')[0].toUpperCase())}</button></div></header>`;
   const chips = (labels, selected = state.filter) => `<div class="chips">${labels.map(label => `<button class="filter-chip ${label === selected ? 'is-selected' : ''}" data-filter="${esc(label)}">${esc(label)}</button>`).join('')}</div>`;
   const mixCards = (items = mixes) => `<div class="mix-grid">${items.map(mix => `<button class="mix-card" data-mix="${mixes.indexOf(mix)}"><div class="cover cover-${mix.color}"><img src="${mix.image}" alt=""><div class="cover-shade"></div><span class="cover-brand">✳ SCEMPYY</span><span class="cover-title">${esc(mix.title)}</span><span class="cover-play">${icon('play', 17)}</span></div><strong>${esc(mix.title)}</strong><small>${esc(mix.subtitle)}</small></button>`).join('')}</div>`;
 
+  const isSameTrack = (a, b) => Boolean(a && b && ((a.yt && b.yt && a.yt === b.yt) || (a.title && b.title && a.title === b.title && a.artist === b.artist)));
   const trackRows = (items, listId = 'pool') => {
     window.__scempyyLists = window.__scempyyLists || {};
     window.__scempyyLists[listId] = items;
-    return items.map((track, index) => `<div class="track-row" draggable="true" data-drag-list="${listId}" data-drag-idx="${index}"><span class="track-number">${String(index + 1).padStart(2, '0')}</span><button class="track-main" data-play-list="${listId}" data-play-idx="${index}"><img src="${esc(thumbOf(track))}" alt=""><span><strong>${esc(track.title)}</strong><small class="artist-link" data-artist-open="${esc(track.artist)}">${esc(track.artist)}</small></span></button><span class="track-album">${esc((track.vibes || ['Track'])[0])}</span><button class="icon-button track-heart ${isLiked(track) ? 'is-liked' : ''}" data-like-list="${listId}" data-like-idx="${index}" aria-label="Like ${esc(track.title)}">${icon('heart', 18)}</button><span class="track-time">${track.dur ? fmtTime(track.dur) : (track.duration || '3:00')}</span><div style="display:flex;gap:2px;"><button class="icon-button" data-pick-pl-list="${listId}" data-pick-pl-idx="${index}" title="Add to Playlist" aria-label="Add to playlist">${icon('library', 16)}</button><button class="icon-button" data-add-list="${listId}" data-add-idx="${index}" title="Add to Queue" aria-label="Add to queue">${icon('plus', 18)}</button></div></div>`).join('');
+    return items.map((track, index) => {
+      const playing = isSameTrack(track, state.current);
+      return `<div class="track-row ${playing ? 'is-playing' : ''}" draggable="true" data-drag-list="${listId}" data-drag-idx="${index}"><span class="swipe-queue-badge">+ Queue</span><span class="track-number">${playing ? '▶' : String(index + 1).padStart(2, '0')}</span><button class="track-main" data-play-list="${listId}" data-play-idx="${index}"><img src="${esc(thumbOf(track))}" alt=""><span><strong>${esc(track.title)}</strong><small class="artist-link" data-artist-open="${esc(track.artist)}">${esc(track.artist)}</small></span></button><span class="track-album">${esc((track.vibes || ['Track'])[0])}</span><button class="icon-button track-heart ${isLiked(track) ? 'is-liked' : ''}" data-like-list="${listId}" data-like-idx="${index}" title="${isLiked(track) ? 'Unlike' : 'Like'}" aria-label="Like ${esc(track.title)}">${icon('heart', 17)}</button><span class="track-time">${track.dur ? fmtTime(track.dur) : (track.duration || '3:00')}</span><div class="track-actions"><button class="icon-button desktop-only-act desktop-hover-act" data-play-list="${listId}" data-play-idx="${index}" title="Play now" aria-label="Play ${esc(track.title)}">${icon('play', 15)}</button><button class="icon-button desktop-only-act desktop-hover-act" data-add-list="${listId}" data-add-idx="${index}" title="Add to Queue" aria-label="Add to queue">${icon('plus', 16)}</button><button class="icon-button desktop-only-act desktop-hover-act" data-pick-pl-list="${listId}" data-pick-pl-idx="${index}" title="Add to Playlist" aria-label="Add to playlist">${icon('library', 15)}</button><button class="icon-button" data-more-list="${listId}" data-more-idx="${index}" title="More options" aria-label="More options for ${esc(track.title)}">${icon('more', 17)}</button></div></div>`;
+    }).join('');
   };
 
   const sectionHeading = (kicker, titleText, action = 'discover') => `<div class="section-heading"><div><div class="section-kicker">${kicker}</div><h2>${titleText}</h2></div><button class="see-all" data-route="${action}">Explore all ${icon('arrow', 16)}</button></div>`;
@@ -952,6 +963,15 @@
 
   const overlay = () => {
     const close = `<button class="icon-button circle" data-close-overlay aria-label="Close">${icon('close', 20)}</button>`;
+    if (state.overlay === 'UnlockPlaylist') {
+      const up = state.unlockPl || { name: '', showPw: false, busy: false, error: '' };
+      const isRoot = state.userToken && (state.userName || '').toLowerCase() === 'rootscempyy';
+      return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Unlock Playlist"><div class="sheet-head"><div><div class="section-kicker">PROTECTED PLAYLIST</div><h2>🔒 ${esc(up.name)}</h2></div>${close}</div>${isRoot ? `<p class="sheet-description">Enter the playlist password for <strong>${esc(up.name)}</strong>.</p><form id="unlock-pl-form" style="display:flex;flex-direction:column;gap:10px;margin-top:12px;"><div class="pw-wrap"><input id="unlock-pl-pw" class="auth-input" type="${up.showPw ? 'text' : 'password'}" placeholder="Playlist password" autocomplete="off"><button type="button" class="pw-eye" data-toggle-unlock-pw>${up.showPw ? 'Hide' : 'Show'}</button></div>${up.error ? `<p style="color:#ff86a8;font-size:12px;margin:0;">${esc(up.error)}</p>` : ''}<button type="submit" class="primary-button" ${up.busy ? 'disabled' : ''}>${up.busy ? 'Unlocking...' : 'Unlock Playlist'}</button></form>` : `<p class="sheet-description" style="margin:8px 0 14px;">Private playlists belong to <strong>rootscempyy</strong>. Sign in as <code>rootscempyy</code> to enter the playlist password.</p><button class="primary-button" data-overlay="Account">Sign In as rootscempyy</button>`}</section></div>`;
+    }
+    if (state.overlay === 'SongOptions' && state.songMenuTrack) {
+      const t = state.songMenuTrack;
+      return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Song Options"><div class="sheet-head"><div><div class="section-kicker">${esc(t.artist)}</div><h2>${esc(t.title)}</h2></div>${close}</div><div class="studio-list"><button data-song-act="play"><span><strong>Play Now</strong><small>Start playing immediately</small></span>${icon('play', 18)}</button><button data-song-act="playnext"><span><strong>Play Next</strong><small>Insert at top of queue</small></span>${icon('next', 18)}</button><button data-song-act="queue"><span><strong>Add to Queue</strong><small>Append to Up Next</small></span>${icon('plus', 18)}</button><button data-song-act="playlist"><span><strong>Add to Playlist</strong><small>Save to a custom playlist</small></span>${icon('library', 18)}</button><button data-song-act="like"><span><strong>${isLiked(t) ? 'Remove from Liked' : 'Like Song'}</strong><small>${state.userToken ? 'Syncs to your account' : 'Saved locally'}</small></span>${icon('heart', 18)}</button><button data-song-act="artist"><span><strong>Go to Artist</strong><small>${esc(t.artist)}</small></span>${icon('arrow', 18)}</button><button data-song-act="download"><span><strong>Download MP3</strong><small>Save offline copy</small></span>${icon('download', 18)}</button><button data-song-act="copy"><span><strong>Copy Song Info</strong><small>Copy title &amp; artist</small></span><span>⎘</span></button></div></section></div>`;
+    }
     if (state.overlay === 'AddToPlaylist' && state.pendingAddTrack) {
       const plNames = Object.keys(customPlaylists);
       return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Add to Playlist"><div class="sheet-head"><div><div class="section-kicker">${esc(state.pendingAddTrack.title)}</div><h2>Add to Playlist</h2></div>${close}</div>${plNames.length ? `<div class="studio-list">${plNames.map(n => `<button data-add-to-pl="${esc(n)}"><span><strong>${esc(n)}</strong><small>${(customPlaylists[n] || []).length} songs</small></span>${icon('plus', 18)}</button>`).join('')}</div>` : '<p class="quick-note">No playlists yet.</p>'}<div style="margin-top:14px;"><button class="primary-button" data-create-pl>+ Create New Playlist</button></div></section></div>`;
@@ -961,7 +981,7 @@
       return `<div class="modal-backdrop open" data-backdrop><section class="sheet now-playing" role="dialog" aria-modal="true" aria-label="Now Playing"><div class="sheet-head"><div><div class="section-kicker">SCEMPYY MUSIC</div></div>${close}</div><img class="now-art" src="${esc(thumbOf(state.current))}" alt=""><div class="now-title"><div><h2>${esc(state.current.title)}</h2><p data-artist-open="${esc(state.current.artist)}" style="cursor:pointer;">${esc(state.current.artist)}</p></div><button class="icon-button ${isLiked(state.current) ? 'is-liked' : ''}" data-like-current aria-label="Like track">${icon('heart', 25)}</button></div><div class="progress now-progress"><span id="m-cur">${fmtTime(state.curTime)}</span><input id="m-seek" type="range" min="0" max="1000" value="${Math.round(pct * 10)}" aria-label="Track progress"><span id="m-dur">${fmtTime(state.durTime)}</span></div><div class="now-waveform" aria-hidden="true">${Array.from({ length: 56 }, (_, i) => `<i style="height:${8 + ((i * 17 + i * i * 7) % 37)}%"></i>`).join('')}</div><div class="now-controls"><button class="icon-button ${state.shuffleMode ? 'is-liked' : ''}" data-shuffle aria-label="Shuffle">${icon('shuffle')}</button><button class="icon-button" data-previous aria-label="Previous">${icon('previous')}</button><button class="play-button" data-play-toggle aria-label="Play or pause">${icon(state.playing ? 'pause' : 'play', 24)}</button><button class="icon-button" data-next aria-label="Next">${icon('next')}</button><button class="icon-button ${state.repeatMode ? 'is-liked' : ''}" data-repeat aria-label="Repeat">${icon('repeat')}</button></div><div class="sheet-links"><button data-overlay="Lyrics">♫<span>Lyrics</span></button><button data-overlay="Queue">${icon('queue')}<span>Queue</span></button><button data-overlay="Studio Tools">${icon('studio')}<span>Studio</span></button><button data-download-current>${icon('download')}<span>Save MP3</span></button></div><p class="quick-note">${esc(state.sourceStatus || '320kbps Audio Engine')}</p></section></div>`;
     }
     if (state.overlay === 'Queue') {
-      return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Up Next Queue"><div class="sheet-head"><div><div class="section-kicker">UP NEXT</div><h2>Queue (${state.queue.length})</h2></div>${close}</div>${state.queue.length ? `<div class="studio-list">${state.queue.map((t, i) => `<button data-play-queue="${i}"><span><strong>${esc(t.title)}</strong><small>${esc(t.artist)}</small></span><span data-remove-queue="${i}" style="color:#ff86a8;padding:4px 8px;">✕</span></button>`).join('')}</div><div style="margin-top:14px;"><button class="secondary-button" data-clear-queue>Clear Queue</button></div>` : '<p class="quick-note">Queue is empty — Post-Queue Auto-Mix will pick tracks for your vibe.</p>'}</section></div>`;
+      return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Up Next Queue"><div class="sheet-head"><div><div class="section-kicker">UP NEXT</div><h2>Queue (${state.queue.length})</h2></div>${close}</div>${state.queue.length ? `<div class="studio-list">${state.queue.map((t, i) => `<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:#18181e;border:1px solid #26252e;border-radius:8px;"><button data-play-queue="${i}" style="flex:1;text-align:left;background:none;border:0;color:inherit;cursor:pointer;padding:0;min-width:0;"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.title)}</strong><small style="color:#96919c;">${esc(t.artist)}</small></button><button class="icon-button" data-q-more="${i}" title="More options">${icon('more', 16)}</button><button class="icon-button" data-remove-queue="${i}" title="Remove from queue" style="color:#ff86a8;">✕</button></div>`).join('')}</div><div style="margin-top:14px;"><button class="secondary-button" data-clear-queue>Clear Queue</button></div>` : '<p class="quick-note">Queue is empty — Post-Queue Auto-Mix will pick tracks for your vibe.</p>'}</section></div>`;
     }
     if (state.overlay === 'Studio Tools') {
       return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Studio Tools"><div class="sheet-head"><div><div class="section-kicker">SCEMPYY MUSIC</div><h2>Studio Tools</h2></div>${close}</div><div class="studio-tabs">${['Audio Effects', 'Spatial Audio', 'Playback & AI', 'Visuals', 'DJ & Party'].map((tab, index) => `<button class="${index === state.studioTab ? 'selected' : ''}" data-studio-tab="${index}">${tab}</button>`).join('')}</div>${studioBody()}</section></div>`;
@@ -975,7 +995,7 @@
     }
     if (state.overlay === 'Party Room') {
       const shareUrl = `https://scempyy.me/music/?room=${encodeURIComponent(state.partyRoomCode || 'SCEMPYY')}`;
-      return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Party Room"><div class="sheet-head"><div><div class="section-kicker">MULTI-DEVICE SYNC</div><h2>Party Room</h2></div>${close}</div><p class="sheet-description">${esc(state.partyStatus || 'Host or join a live room across phone & laptop:')}</p><div style="display:flex;gap:8px;margin:10px 0;"><input id="party-code-inp" class="auth-input" value="${esc(state.partyRoomCode)}" placeholder="Room code (e.g. VIBE99)"><input id="party-dev-inp" class="auth-input" value="${esc(state.partyDevName)}" placeholder="Device name"></div><div class="chips" style="margin:6px 0 12px;"><button class="filter-chip ${state.partyRole === 'host' ? 'is-selected' : ''}" data-party-role="host">Host Room</button><button class="filter-chip ${state.partyRole === 'listener' ? 'is-selected' : ''}" data-party-role="listener">Join as Listener</button><button class="primary-button" data-party-join>Connect</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"><button class="secondary-button" data-copy-party="${esc(shareUrl)}">Copy Public Link</button><button class="secondary-button" data-party-vote>+ Nominate Current</button><a class="primary-button" href="/music/party/index.html" style="text-decoration:none;">Party Aux DJ ↗</a></div>${state.partyMembers.length ? `<div class="studio-list">${state.partyMembers.map(m => `<button data-remote-cmd="${esc(m.device_id)}"><span><strong>${esc(m.device_name || m.device_id)}</strong><small>${esc(m.role || 'listener')} · Tap to send Next</small></span><span>●</span></button>`).join('')}</div>` : ''}${state.partyVotes.length ? `<div class="studio-ctrl" style="margin-top:10px;"><label>Queue Votes</label><div class="studio-list">${state.partyVotes.map(v => `<button data-party-upvote="${esc(v.yt || v.title)}"><span><strong>${esc(v.title)}</strong><small>${esc(v.artist || '')}</small></span><span>▲ ${v.votes || 1}</span></button>`).join('')}</div></div>` : ''}</section></div>`;
+      return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Party Room"><div class="sheet-head"><div><div class="section-kicker">MULTI-DEVICE SYNC</div><h2>Party Room</h2></div>${close}</div><p class="sheet-description">${esc(state.partyStatus || 'Host or join a live room across phone & laptop:')}</p><div class="party-row-inputs"><input id="party-code-inp" class="auth-input" value="${esc(state.partyRoomCode)}" placeholder="Room code (e.g. VIBE99)"><input id="party-dev-inp" class="auth-input" value="${esc(state.partyDevName)}" placeholder="Device name"></div><div class="chips" style="margin:6px 0 12px;"><button class="filter-chip ${state.partyRole === 'host' ? 'is-selected' : ''}" data-party-role="host">Host Room</button><button class="filter-chip ${state.partyRole === 'listener' ? 'is-selected' : ''}" data-party-role="listener">Join as Listener</button><button class="primary-button" data-party-join>Connect</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"><button class="secondary-button" data-copy-party="${esc(shareUrl)}">Copy Public Link</button><button class="secondary-button" data-party-vote>+ Nominate Current</button><a class="primary-button" href="/music/party/index.html" style="text-decoration:none;">Party Aux DJ ↗</a></div>${state.partyMembers.length ? `<div class="studio-list">${state.partyMembers.map(m => `<button data-remote-cmd="${esc(m.device_id)}"><span><strong>${esc(m.device_name || m.device_id)}</strong><small>${esc(m.role || 'listener')} · Tap to send Next</small></span><span>●</span></button>`).join('')}</div>` : ''}${state.partyVotes.length ? `<div class="studio-ctrl" style="margin-top:10px;"><label>Queue Votes</label><div class="studio-list">${state.partyVotes.map(v => `<button data-party-upvote="${esc(v.yt || v.title)}"><span><strong>${esc(v.title)}</strong><small>${esc(v.artist || '')}</small></span><span>▲ ${v.votes || 1}</span></button>`).join('')}</div></div>` : ''}</section></div>`;
     }
     if (state.overlay === 'Wrapped') {
       const w = state.wrappedData || {};
@@ -1106,20 +1126,58 @@
     }
     if (target.dataset.unlockPl !== undefined) {
       const p = target.dataset.unlockPl;
-      const isOwner = state.userToken && state.userName === 'rootscempyy';
-      const pw = isOwner ? '' : prompt(`Enter password for ${p}:`);
-      if (!isOwner && !pw) return;
-      try {
-        const hdrs = { 'Content-Type': 'application/json' };
-        if (state.userToken) hdrs.Authorization = `Bearer ${state.userToken}`;
-        const r = await fetch(`${API_BASE}/api/music/playlist`, { method: 'POST', headers: hdrs, body: JSON.stringify({ name: p, password: pw || '' }) });
-        if (r.ok) {
-          const d = await r.json();
-          state.mix = { title: p, subtitle: 'Protected Playlist', image: thumbOf((d.tracks || [])[0]), tag: 'LOCKED' };
-          state.mixTracks = d.tracks || [];
-          openRoute('playlist');
-        } else toast('Incorrect password');
-      } catch { toast('Unlock failed'); }
+      const isRoot = state.userToken && (state.userName || '').toLowerCase() === 'rootscempyy';
+      const unlocked = isRoot ? getUnlockedMap() : {};
+      if (unlocked[p] && Array.isArray(unlocked[p])) {
+        state.mix = { title: p, subtitle: 'Protected Playlist', image: thumbOf(unlocked[p][0]), tag: 'UNLOCKED' };
+        state.mixTracks = unlocked[p];
+        openRoute('playlist');
+        return;
+      }
+      state.unlockPl = { name: p, showPw: false, busy: false, error: '' };
+      state.overlay = 'UnlockPlaylist';
+      render();
+      setTimeout(() => document.getElementById('unlock-pl-pw')?.focus(), 40);
+      return;
+    }
+    if (target.hasAttribute('data-toggle-unlock-pw')) {
+      state.unlockPl.showPw = !state.unlockPl.showPw;
+      render();
+      return;
+    }
+    if (target.dataset.moreList !== undefined) {
+      const t = ((window.__scempyyLists || {})[target.dataset.moreList] || [])[Number(target.dataset.moreIdx)];
+      if (t) { state.songMenuTrack = t; state.overlay = 'SongOptions'; render(); }
+      return;
+    }
+    if (target.dataset.qMore !== undefined) {
+      const t = state.queue[Number(target.dataset.qMore)];
+      if (t) { state.songMenuTrack = t; state.overlay = 'SongOptions'; render(); }
+      return;
+    }
+    if (target.dataset.songAct !== undefined) {
+      const t = state.songMenuTrack;
+      const act = target.dataset.songAct;
+      if (!t) return;
+      state.overlay = '';
+      if (act === 'play') { playTrackObj(t, true); }
+      else if (act === 'playnext') { state.queue.unshift(t); saveLocal(); syncAccountPush(); toast(`Playing next: ${t.title}`); render(); }
+      else if (act === 'queue') { state.queue.push(t); saveLocal(); syncAccountPush(); toast(`Added to queue: ${t.title}`); render(); }
+      else if (act === 'playlist') { state.pendingAddTrack = t; state.overlay = 'AddToPlaylist'; render(); }
+      else if (act === 'like') {
+        if (isLiked(t)) state.liked = state.liked.filter(x => !((t.yt && x.yt === t.yt) || (x.title === t.title && x.artist === t.artist)));
+        else state.liked.unshift({ ...t, image: thumbOf(t) });
+        saveLocal(); syncAccountPush(); render();
+      }
+      else if (act === 'artist') { openArtistProfile(t.artist); }
+      else if (act === 'download') {
+        const q = encodeURIComponent(`${t.title} ${t.artist}`);
+        window.open(`${API_BASE}/api/music/download?yt=${encodeURIComponent(t.yt || '')}&q=${q}&title=${encodeURIComponent(t.title)}`, '_blank');
+      }
+      else if (act === 'copy') {
+        navigator.clipboard?.writeText(`${t.title} — ${t.artist}`).catch(() => {});
+        toast('Copied song info'); render();
+      }
       return;
     }
     if (target.dataset.likeList !== undefined) {
@@ -1514,6 +1572,7 @@
       state.userToken = ''; state.userName = ''; state.userEmail = ''; state.sessionsList = []; state.authMode = 'login';
       localStorage.removeItem('scempyy_user_tok'); localStorage.removeItem('scempyy_user_token');
       localStorage.removeItem('scempyy_user_name'); localStorage.removeItem('scempyy_user_email');
+      try { sessionStorage.removeItem('scempyy_unlocked_pls'); } catch {}
       render(); toast('Signed out'); return;
     }
     if (target.hasAttribute('data-copy-party')) {
@@ -1592,7 +1651,7 @@
     if (dz && dragPayload) {
       e.preventDefault();
       state.queue.push(dragPayload);
-      saveLocal(); syncAccountToCloud();
+      saveLocal(); syncAccountPush();
       toast(`Queued: ${dragPayload.title}`);
       render();
     }
@@ -1604,13 +1663,101 @@
     document.getElementById('queue-dropzone')?.classList.remove('active', 'over');
   });
 
-  app.addEventListener('submit', e => {
+  // Mobile swipe-right-to-queue on track rows (touch + scroll safe)
+  let swipeState = null;
+  let suppressClickUntil = 0;
+  app.addEventListener('click', e => {
+    if (Date.now() < suppressClickUntil && e.target.closest?.('.track-row')) {
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+  app.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    const row = e.target.closest?.('.track-row');
+    if (!row || e.target.closest?.('button.icon-button')) return;
+    swipeState = { row, x0: e.touches[0].clientX, y0: e.touches[0].clientY, dx: 0, locked: '' };
+  }, { passive: true });
+  app.addEventListener('touchmove', e => {
+    if (!swipeState || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - swipeState.x0;
+    const dy = e.touches[0].clientY - swipeState.y0;
+    if (!swipeState.locked) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { swipeState = null; return; }
+      if (dx > 12 && dx > Math.abs(dy) * 1.3) swipeState.locked = 'h';
+      else if (dx < -10) { swipeState = null; return; }
+      else return;
+    }
+    swipeState.dx = Math.max(0, Math.min(dx, 96));
+    swipeState.row.classList.add('swiping');
+    swipeState.row.style.transform = `translateX(${swipeState.dx}px)`;
+    const badge = swipeState.row.querySelector('.swipe-queue-badge');
+    if (badge) badge.style.opacity = String(Math.min(1, swipeState.dx / 72));
+  }, { passive: true });
+  const finishSwipe = () => {
+    if (!swipeState) return;
+    const { row, dx, locked } = swipeState;
+    swipeState = null;
+    row.classList.remove('swiping');
+    row.style.transform = '';
+    const badge = row.querySelector('.swipe-queue-badge');
+    if (badge) badge.style.opacity = '0';
+    if (locked === 'h' && dx >= 72) {
+      suppressClickUntil = Date.now() + 350;
+      const list = (window.__scempyyLists || {})[row.dataset.dragList] || [];
+      const track = list[Number(row.dataset.dragIdx)];
+      if (track) {
+        state.queue.push(track);
+        saveLocal(); syncAccountPush();
+        toast(`Added to queue: ${track.title}`);
+      }
+    }
+  };
+  app.addEventListener('touchend', finishSwipe, { passive: true });
+  app.addEventListener('touchcancel', finishSwipe, { passive: true });
+
+  app.addEventListener('submit', async e => {
     if (e.target.id === 'search-form') {
       e.preventDefault();
       const inp = document.getElementById('search-input');
       if (inp) inp.blur();
       try { if (window.ScempyyNativeMedia?.hideKeyboard) window.ScempyyNativeMedia.hideKeyboard(); } catch {}
       runOnlineSearch(state.search);
+      return;
+    }
+    if (e.target.id === 'unlock-pl-form') {
+      e.preventDefault();
+      const pw = (document.getElementById('unlock-pl-pw')?.value || '').trim();
+      const name = state.unlockPl?.name;
+      if (!name || !pw) { state.unlockPl.error = 'Enter playlist password'; render(); return; }
+      state.unlockPl.busy = true; state.unlockPl.error = ''; render();
+      try {
+        const hdrs = { 'Content-Type': 'application/json' };
+        if (state.userToken) hdrs.Authorization = `Bearer ${state.userToken}`;
+        const r = await fetch(`${API_BASE}/api/music/playlist`, {
+          method: 'POST', headers: hdrs, body: JSON.stringify({ name, password: pw })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.ok) {
+          const map = getUnlockedMap();
+          map[name] = d.tracks || [];
+          try { sessionStorage.setItem('scempyy_unlocked_pls', JSON.stringify(map)); } catch {}
+          state.unlockPl = { name: '', showPw: false, busy: false, error: '' };
+          state.overlay = '';
+          state.mix = { title: name, subtitle: 'Protected Playlist', image: thumbOf((d.tracks || [])[0]), tag: 'UNLOCKED' };
+          state.mixTracks = d.tracks || [];
+          openRoute('playlist');
+          toast(`Unlocked ${name}`);
+        } else {
+          state.unlockPl.busy = false;
+          state.unlockPl.error = d.error || (r.status === 401 ? 'Wrong playlist password' : `Unlock failed (${r.status})`);
+          render();
+          setTimeout(() => document.getElementById('unlock-pl-pw')?.focus(), 20);
+        }
+      } catch {
+        state.unlockPl.busy = false;
+        state.unlockPl.error = 'Network error — could not verify password';
+        render();
+      }
     }
   });
 
