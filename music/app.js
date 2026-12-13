@@ -2031,7 +2031,20 @@
       state.curTime = sec; updateProgressDom(); return;
     }
     if (t.id === 'p-vol') { state.volume = Number(t.value); state.muted = false; applyAudioSettings(); saveLocal(); return; }
-    if (t.dataset.set) { state[t.dataset.set] = Number(t.value); applyAudioSettings(); saveLocal(); render(); return; }
+    if (t.dataset.set) {
+      const k = t.dataset.set;
+      state[k] = Number(t.value);
+      applyAudioSettings();
+      saveLocal();
+      const lbl = t.closest('.studio-ctrl')?.querySelector('label span');
+      if (lbl) {
+        if (k === 'bassGain') lbl.textContent = `+${state[k]}dB`;
+        else if (k === 'crossfadeSec') lbl.textContent = `${state[k]}s`;
+        else if (k === 'echoMix' || k === 'djFader') lbl.textContent = `${state[k]}%`;
+        else if (k === 'speed') lbl.textContent = `${state[k]}x`;
+      }
+      return;
+    }
     if (t.dataset.eqBand !== undefined) { state.eqGains[Number(t.dataset.eqBand)] = Number(t.value); state.eqPreset = 'Custom'; applyAudioSettings(); saveLocal(); }
   });
 
