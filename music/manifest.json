@@ -1,11 +1,12 @@
 {
-  "name": "SCEMPYY Music",
-  "short_name": "SCEMPYY Music",
+  "name": "STEREOHEAVEN",
+  "short_name": "STEREOHEAVEN",
+  "description": "A little heaven in every sound.",
   "start_url": "/music/",
   "scope": "/music/",
   "display": "standalone",
-  "background_color": "#05080f",
-  "theme_color": "#00f5d4",
+  "background_color": "#0b0b0e",
+  "theme_color": "#b9a0ff",
   "icons": [
     {
       "src": "/assets/favicon.jpg",
