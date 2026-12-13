@@ -1466,6 +1466,7 @@
   };
 
   const updateProgressDom = () => {
+    if (document.hidden) return;
     const pct = state.durTime > 0 ? Math.min(1000, Math.round((state.curTime / state.durTime) * 1000)) : 0;
     const pSeek = document.getElementById('p-seek'); if (pSeek) pSeek.value = pct;
     const mSeek = document.getElementById('m-seek'); if (mSeek) mSeek.value = pct;
