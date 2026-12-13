@@ -2176,11 +2176,19 @@
       toast('Importing playlist...');
       try {
         const r = await fetch(`${API_BASE}/api/music/import_url`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
-        const d = await r.json();
-        if (Array.isArray(d.tracks) && d.tracks.length) {
-          const pname = d.title || 'Imported Mix';
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && Array.isArray(d.tracks) && d.tracks.length) {
+          const base = (d.name || d.title || 'Imported Mix').trim();
+          let pname = base;
+          let n = 2;
+          while (Object.prototype.hasOwnProperty.call(customPlaylists, pname)) { pname = `${base} (${n++})`; }
           customPlaylists[pname] = d.tracks;
-          saveLocal(); syncAccountPush(); render(); toast(`Imported ${d.tracks.length} tracks`);
+          saveLocal(); syncAccountPush();
+          state.mix = { title: pname, subtitle: `${d.tracks.length} imported tracks`, image: thumbOf(d.tracks[0]), tag: 'CLOUD' };
+          state.mixTracks = d.tracks;
+          state.overlay = '';
+          openRoute('playlist');
+          toast(`Imported "${pname}" (${d.tracks.length} tracks)`);
         } else toast(d.error || 'Import failed');
       } catch { toast('Import failed'); }
       return;
