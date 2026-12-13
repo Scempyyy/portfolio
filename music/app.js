@@ -874,7 +874,7 @@
     }
     const pool = getPool();
     if (!pool.length) return;
-    if (state.shuffleMode === 2) {
+    if (dir > 0 && (state.shuffleMode === 2 || (state.autoVibe && (state.route === 'search' || state.route === 'home')))) {
       const taste = getAutoMixCandidates();
       if (taste.length) { playTrackObj(taste[0], true); return; }
     }
@@ -2375,10 +2375,11 @@
     if (target.hasAttribute('data-logout')) {
       if (state.userToken) fetch(`${API_BASE}/api/music/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${state.userToken}` } }).catch(() => {});
       state.userToken = ''; state.userName = ''; state.userEmail = ''; state.sessionsList = []; state.authMode = 'login';
+      state.userAvatar = ''; state.userDob = ''; state.userGender = ''; state.userLang = ''; state.linkedOAuth = [];
+      state.tastePrefs = { genres: [], artists: [], songs: [] }; state.postQueueRecs = []; state.postQueueKey = '';
       state.liked = []; state.queue = []; customPlaylists = {}; state.pinnedPls = []; state.history = [];
       saveLocal();
-      localStorage.removeItem('scempyy_user_tok'); localStorage.removeItem('scempyy_user_token');
-      localStorage.removeItem('scempyy_user_name'); localStorage.removeItem('scempyy_user_email');
+      ['scempyy_user_tok', 'scempyy_user_token', 'scempyy_user_name', 'scempyy_user_email', 'scempyy_user_avatar', 'scempyy_user_dob', 'scempyy_user_gender', 'scempyy_user_lang', 'scempyy_taste_prefs', 'scempyy_taste_done'].forEach(k => localStorage.removeItem(k));
       try { sessionStorage.removeItem('scempyy_unlocked_pls'); } catch {}
       render(); toast('Signed out'); return;
     }
@@ -2415,7 +2416,7 @@
       partyAction({ action: 'vote', track: state.current });
       toast(`Nominated: ${state.current.title}`); return;
     }
-    if (target.hasAttribute('data-back')) { history.back(); return; }
+    if (target.hasAttribute('data-back')) { if (!window.__scempyyGoBack || !window.__scempyyGoBack()) history.back(); return; }
     if (target.hasAttribute('data-forward')) { history.forward(); }
   });
 
