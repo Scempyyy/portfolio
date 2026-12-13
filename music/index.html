@@ -17,7 +17,7 @@
     #queue-dropzone.visible{display:flex}#queue-dropzone.over{background:rgba(193,170,255,0.2)}
     .mob-mini-prog{position:absolute;left:10px;right:10px;bottom:0;height:2.5px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;pointer-events:none}.mob-mini-prog i{display:block;height:100%;background:#c1aaff;transition:width .25s linear}
     html,body,.music-app{max-width:100%;overflow-x:hidden}
-    .music-app .track-row{position:relative;grid-template-columns:36px minmax(140px,1fr) minmax(70px,.6fr) 40px 52px auto;gap:8px;padding-inline:6px;border-radius:8px;touch-action:pan-y;transition:transform .18s ease,background .15s ease}
+    .music-app .track-row{position:relative;grid-template-columns:36px 28px minmax(140px,1fr) minmax(70px,.6fr) 40px 52px auto;gap:8px;padding-inline:6px;border-radius:8px;touch-action:pan-y;transition:transform .18s ease,background .15s ease}
     .music-app .track-row.swiping{transition:none}
     .music-app .track-row.is-playing{background:rgba(193,170,255,.1);color:#fff}
     .music-app .track-row.is-playing .track-number,.music-app .track-row.is-playing .track-main strong{color:#c1aaff}
@@ -32,8 +32,8 @@
     .party-row-inputs{display:flex;gap:8px;margin:10px 0}
     @media(max-width:760px){
       .music-app .content{padding-bottom:calc(148px + env(safe-area-inset-bottom))}
-      .music-app .track-row{grid-template-columns:24px minmax(0,1fr) auto;gap:6px;padding-inline:2px;min-height:60px}
-      .music-app .track-album,.music-app .track-time,.music-app .track-actions .desktop-only-act{display:none}
+      .music-app .track-row{grid-template-columns:24px minmax(0,1fr) auto auto;gap:6px;padding-inline:2px;min-height:60px}
+      .music-app .track-album,.music-app .track-time,.music-app .desktop-only-act{display:none}
       .music-app .track-actions .icon-button{width:36px;height:36px;min-width:36px}
       .music-app .mobile-nav{padding-bottom:env(safe-area-inset-bottom)}
       .music-app .player{bottom:calc(66px + env(safe-area-inset-bottom))}
