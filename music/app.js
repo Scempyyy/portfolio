@@ -1444,7 +1444,7 @@
     const isFollowed = isArtist && state.followedArtists.some(a => a.toLowerCase() === (state.mix.title || '').toLowerCase());
     const isPinned = state.pinnedPls.includes(state.mix.title);
     const q = (state.plSearch || '').trim().toLowerCase();
-    let list = state.mixTracks.slice(0, 120);
+    let list = state.mixTracks.slice(0, 500);
     if (q) list = list.filter(t => `${t.title} ${t.artist}`.toLowerCase().includes(q));
     if (state.plSort === 'title') list = list.slice().sort((a, b) => (a.title || '').localeCompare(b.title || ''));
     else if (state.plSort === 'artist') list = list.slice().sort((a, b) => (a.artist || '').localeCompare(b.artist || ''));
