@@ -1982,9 +1982,11 @@
         const r = await fetch(`${API_BASE}/api/music/auth/oauth/config`, { signal: AbortSignal.timeout(5000) });
         const d = await r.json();
         if (d.providers && d.providers[prov]) {
-          const redir = window.Capacitor ? 'https://scempyy.me/music/' : (location.origin + location.pathname);
+          const redir = window.Capacitor ? 'com.scempyy.app://oauth' : (location.origin + location.pathname);
           const linkQ = state.userToken ? `&link_token=${encodeURIComponent(state.userToken)}` : '';
-          location.href = `${API_BASE}/api/music/auth/oauth/start?provider=${encodeURIComponent(prov)}&redirect=${encodeURIComponent(redir)}${linkQ}`;
+          const oauthUrl = `${API_BASE}/api/music/auth/oauth/start?provider=${encodeURIComponent(prov)}&redirect=${encodeURIComponent(redir)}${linkQ}`;
+          if (window.Capacitor) window.open(oauthUrl, '_system');
+          else location.href = oauthUrl;
         } else {
           toast(`${prov.toUpperCase()} OAuth ready — set ${prov.toUpperCase()}_CLIENT_ID on server`);
         }
@@ -2669,6 +2671,19 @@
     }
     return false;
   };
+  window.__handleOAuthReturn = async (oaTok, oaUser) => {
+    if (!oaTok || !oaUser) return;
+    state.userToken = oaTok;
+    state.userName = oaUser;
+    localStorage.setItem('scempyy_user_tok', oaTok);
+    localStorage.setItem('scempyy_user_token', oaTok);
+    localStorage.setItem('scempyy_user_name', oaUser);
+    localStorage.setItem('scempyy_auth_seen', '1');
+    await syncAccountPull();
+    state.overlay = (!localStorage.getItem('scempyy_taste_done') && !state.liked.length) ? 'TastePicker' : '';
+    render();
+    toast(`Signed in as ${oaUser}`);
+  };
 
   render();
   loadCatalogs().then(() => {
@@ -2676,14 +2691,8 @@
     const oaTok = params.get('oauth_token');
     const oaUser = params.get('oauth_user');
     if (oaTok && oaUser) {
-      state.userToken = oaTok;
-      state.userName = oaUser;
-      localStorage.setItem('scempyy_user_tok', oaTok);
-      localStorage.setItem('scempyy_user_token', oaTok);
-      localStorage.setItem('scempyy_user_name', oaUser);
       history.replaceState(null, '', location.pathname);
-      syncAccountPull();
-      toast(`Signed in as ${oaUser}`);
+      window.__handleOAuthReturn(oaTok, oaUser);
     }
     const playParam = params.get('play');
     if (playParam) {
