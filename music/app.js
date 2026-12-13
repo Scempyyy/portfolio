@@ -114,6 +114,9 @@
     monoAudio: false,
     sleepEndOfTrack: false,
     userAvatar: localStorage.getItem('scempyy_user_avatar') || '',
+    userDob: localStorage.getItem('scempyy_user_dob') || '',
+    userGender: localStorage.getItem('scempyy_user_gender') || '',
+    userLang: localStorage.getItem('scempyy_user_lang') || '',
     authMode: 'login', // login | register | forgot | otp | reset
     forgotEmail: '',
     forgotOtp: '',
@@ -1089,6 +1092,9 @@
         if (prof.custom_playlists) customPlaylists = prof.custom_playlists;
         if (Array.isArray(prof.linked_oauth)) state.linkedOAuth = prof.linked_oauth;
         if (typeof prof.avatar === 'string' && prof.avatar) { state.userAvatar = prof.avatar; localStorage.setItem('scempyy_user_avatar', prof.avatar); }
+        if (typeof prof.dob === 'string' && prof.dob) { state.userDob = prof.dob; localStorage.setItem('scempyy_user_dob', prof.dob); }
+        if (typeof prof.gender === 'string' && prof.gender) { state.userGender = prof.gender; localStorage.setItem('scempyy_user_gender', prof.gender); }
+        if (typeof prof.lang === 'string' && prof.lang) { state.userLang = prof.lang; localStorage.setItem('scempyy_user_lang', prof.lang); }
         const ho = d.handoff || prof.handoff;
         if (ho && ho.track && (!state.current || ho.device !== deviceLabel())) state.handoffData = ho;
         const merged = (guestLiked || guestPls) ? mergeGuestData(guestLiked, guestPls) : false;
@@ -1102,6 +1108,21 @@
       }
     } catch {}
   };
+  const getDemographicsVibes = () => {
+    const out = [];
+    if (state.userDob) {
+      const yr = Number(state.userDob.slice(0, 4));
+      const age = yr > 1920 ? (new Date().getFullYear() - yr) : 0;
+      if (age > 0 && age <= 20) out.push('dhh', 'viral', 'lofi');
+      else if (age > 20 && age <= 29) out.push('punjabi', 'dhh', 'love');
+      else if (age > 29) out.push('romantic', 'love', 'lofi');
+    }
+    if (state.userGender === 'female') out.push('love', 'romantic', 'lofi');
+    else if (state.userGender === 'male') out.push('dhh', 'punjabi');
+    if (state.userLang === 'hindi-punjabi') out.push('punjabi', 'dhh');
+    else if (state.userLang === 'english-global') out.push('lofi', 'viral');
+    return out;
+  };
   const deviceLabel = () => window.Capacitor ? 'StereoHeaven Android' : (/Mobi|Android/i.test(navigator.userAgent) ? 'Mobile Browser' : 'Desktop Browser');
   const syncAccountPush = async () => {
     if (!state.userToken) return;
@@ -1110,7 +1131,7 @@
       await fetch(`${API_BASE}/api/music/auth/sync`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.userToken}` },
-        body: JSON.stringify({ liked: state.liked, queue: state.queue, custom_playlists: customPlaylists, ...(handoff ? { handoff } : {}), ...(state.userAvatar ? { avatar: state.userAvatar } : {}) })
+        body: JSON.stringify({ liked: state.liked, queue: state.queue, custom_playlists: customPlaylists, ...(handoff ? { handoff } : {}), ...(state.userAvatar ? { avatar: state.userAvatar } : {}), ...(state.userDob ? { dob: state.userDob } : {}), ...(state.userGender ? { gender: state.userGender } : {}), ...(state.userLang ? { lang: state.userLang } : {}) })
       });
     } catch {}
   };
@@ -1180,10 +1201,11 @@
 
   const homePage = () => {
     const tp = state.tastePrefs || { genres: [], artists: [], songs: [] };
+    const demoVibes = getDemographicsVibes();
     const tasteTracks = [...(tp.songs || [])];
-    if (tp.artists?.length || tp.genres?.length) {
+    if (tp.artists?.length || tp.genres?.length || demoVibes.length) {
       const al = (tp.artists || []).map(a => a.toLowerCase());
-      const gl = (tp.genres || []).map(g => g.toLowerCase());
+      const gl = [...(tp.genres || []).map(g => g.toLowerCase()), ...demoVibes];
       [...baseTracks, ...punjabiTracks].forEach(t => {
         if (tasteTracks.length >= 4) return;
         const art = (t.artist || '').toLowerCase();
@@ -1447,7 +1469,8 @@
     const pwToggleBtn = `<button type="button" class="pw-eye" data-toggle-pw>${state.showPw ? 'Hide' : 'Show'}</button>`;
     let bodyHtml = '';
     if (mode === 'login' || mode === 'register') {
-      bodyHtml = `<div class="auth-tabs"><button type="button" class="${mode === 'login' ? 'selected' : ''}" data-auth-mode="login">Log In</button><button type="button" class="${mode === 'register' ? 'selected' : ''}" data-auth-mode="register">Create Account</button></div><div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;"><input id="auth-u" class="auth-input" autocomplete="username" placeholder="Username">${mode === 'register' ? '<input id="auth-email" class="auth-input" type="email" autocomplete="email" placeholder="Recovery Email (optional)">' : ''}<div class="pw-wrap"><input id="auth-p" type="${state.showPw ? 'text' : 'password'}" class="auth-input" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" placeholder="Password">${pwToggleBtn}</div>${mode === 'register' ? '<div class="strength-bar"><i id="pw-strength-fill" style="width:0%;background:#c1aaff;"></i></div>' : ''}${state.acctErr ? `<p style="color:#ff86a8;font-size:12px;">${esc(state.acctErr)}</p>` : ''}${state.acctMsg ? `<p style="color:#91eaf3;font-size:12px;">${esc(state.acctMsg)}</p>` : ''}<button class="primary-button" data-auth="${mode}" ${state.acctBusy ? 'disabled' : ''}>${state.acctBusy ? 'Please wait...' : (mode === 'login' ? 'Log In' : 'Create Account')}</button><div style="display:flex;align-items:center;gap:8px;margin:4px 0;color:#7f7a88;font-size:11px;"><span style="flex:1;height:1px;background:#2a2833;"></span><span>OR</span><span style="flex:1;height:1px;background:#2a2833;"></span></div><button type="button" class="secondary-button" data-oauth="google" style="width:100%;">Continue with Google</button><div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;"><button type="button" data-auth-mode="forgot" style="background:none;border:0;color:#c1aaff;font-size:12px;font-weight:700;cursor:pointer;">Forgot Password?</button><button type="button" class="secondary-button" data-continue-guest>Continue as Guest</button></div></div>`;
+      const regExtra = mode === 'register' ? '<input id="auth-email" class="auth-input" type="email" autocomplete="email" placeholder="Email (optional)"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input id="auth-dob" class="auth-input" type="date" title="Date of Birth"><select id="auth-gender" class="auth-input"><option value="">Gender (optional)</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></div><select id="auth-lang" class="auth-input"><option value="">Preferred Language / Vibe (optional)</option><option value="hindi-punjabi">Hindi / Punjabi / DHH</option><option value="english-global">English / Global Pop</option><option value="kpop">K-Pop / Korean</option><option value="mixed">Mixed / Everything</option></select>' : '';
+      bodyHtml = `<div class="auth-tabs"><button type="button" class="${mode === 'login' ? 'selected' : ''}" data-auth-mode="login">Log In</button><button type="button" class="${mode === 'register' ? 'selected' : ''}" data-auth-mode="register">Create Account</button></div><div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;"><input id="auth-u" class="auth-input" autocomplete="username" placeholder="Username">${regExtra}<div class="pw-wrap"><input id="auth-p" type="${state.showPw ? 'text' : 'password'}" class="auth-input" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" placeholder="Password">${pwToggleBtn}</div>${mode === 'register' ? '<div class="strength-bar"><i id="pw-strength-fill" style="width:0%;background:#c1aaff;"></i></div>' : ''}${state.acctErr ? `<p style="color:#ff86a8;font-size:12px;">${esc(state.acctErr)}</p>` : ''}${state.acctMsg ? `<p style="color:#91eaf3;font-size:12px;">${esc(state.acctMsg)}</p>` : ''}<button class="primary-button" data-auth="${mode}" ${state.acctBusy ? 'disabled' : ''}>${state.acctBusy ? 'Please wait...' : (mode === 'login' ? 'Log In' : 'Create Account')}</button><div style="display:flex;align-items:center;gap:8px;margin:4px 0;color:#7f7a88;font-size:11px;"><span style="flex:1;height:1px;background:#2a2833;"></span><span>OR</span><span style="flex:1;height:1px;background:#2a2833;"></span></div><button type="button" class="secondary-button" data-oauth="google" style="width:100%;">Continue with Google</button><div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;"><button type="button" data-auth-mode="forgot" style="background:none;border:0;color:#c1aaff;font-size:12px;font-weight:700;cursor:pointer;">Forgot Password?</button><button type="button" class="secondary-button" data-continue-guest>Continue as Guest</button></div></div>`;
     } else if (mode === 'forgot') {
       bodyHtml = `<p class="sheet-description" style="margin:8px 0 12px;">Enter your registered email to receive a 6-digit verification code.</p><div style="display:flex;flex-direction:column;gap:10px;"><input id="fp-email" class="auth-input" type="email" value="${esc(state.forgotEmail)}" placeholder="Registered email">${state.acctErr ? `<p style="color:#ff86a8;font-size:12px;">${esc(state.acctErr)}</p>` : ''}<button class="primary-button" data-fp-send ${state.acctBusy ? 'disabled' : ''}>${state.acctBusy ? 'Sending...' : 'Send Verification Code'}</button><button type="button" class="secondary-button" data-auth-mode="login">Back to Log In</button></div>`;
     } else if (mode === 'otp') {
@@ -2229,6 +2252,9 @@
       const u = (document.getElementById('auth-u')?.value || '').trim();
       const p = document.getElementById('auth-p')?.value || '';
       const em = (document.getElementById('auth-email')?.value || '').trim();
+      const dob = (document.getElementById('auth-dob')?.value || '').trim();
+      const gender = (document.getElementById('auth-gender')?.value || '').trim();
+      const lang = (document.getElementById('auth-lang')?.value || '').trim();
       if (!u || !p) { state.acctErr = 'Enter username & password'; render(); return; }
       const guestLiked = state.liked.slice();
       const guestPls = JSON.parse(JSON.stringify(customPlaylists));
@@ -2236,12 +2262,15 @@
       try {
         const r = await fetch(`${API_BASE}/api/music/auth/${target.dataset.auth}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: u, password: p, email: em, device_name: devName })
+          body: JSON.stringify({ username: u, password: p, email: em, dob, gender, lang, device_name: devName })
         });
         const d = await r.json();
         state.acctBusy = false;
         if (r.ok && d.token) {
           state.userToken = d.token; state.userName = d.username || u; state.acctErr = '';
+          if (dob) { state.userDob = dob; localStorage.setItem('scempyy_user_dob', dob); }
+          if (gender) { state.userGender = gender; localStorage.setItem('scempyy_user_gender', gender); }
+          if (lang) { state.userLang = lang; localStorage.setItem('scempyy_user_lang', lang); }
           localStorage.setItem('scempyy_user_tok', state.userToken);
           localStorage.setItem('scempyy_user_token', state.userToken);
           localStorage.setItem('scempyy_user_name', state.userName);
