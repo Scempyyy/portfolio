@@ -59,8 +59,9 @@
     mixTracks: [],
     filter: 'All',
     playing: false,
-    curTime: 0,
-    durTime: 0,
+    curTime: Number(localStorage.getItem('scempyy_last_pos') || 0),
+    durTime: Number(localStorage.getItem('scempyy_last_dur') || 0),
+    pendingResumeSeek: Number(localStorage.getItem('scempyy_last_pos') || 0),
     volume: Number(savedCfg.volume ?? localStorage.getItem('scempyy_vol') ?? 100),
     muted: Boolean(savedCfg.muted ?? false),
     shuffleMode: Number(savedCfg.shuffleMode ?? localStorage.getItem('scempyy_shuffle') ?? 0), // 0=OFF, 1=PLAYLIST, 2=TASTE MIX
@@ -165,6 +166,9 @@
       localStorage.setItem('scempyy_offline_tracks', JSON.stringify((state.offlineTracks || []).slice(0, 100)));
       localStorage.setItem('scempyy_followed_artists', JSON.stringify((state.followedArtists || []).slice(0, 100)));
       localStorage.setItem('scempyy_stats_v1', JSON.stringify(state.listeningStats || {}));
+      if (state.current) localStorage.setItem('scempyy_now_playing', JSON.stringify(state.current));
+      localStorage.setItem('scempyy_last_pos', String(Math.round(state.curTime || 0)));
+      localStorage.setItem('scempyy_last_dur', String(Math.round(state.durTime || state.current?.dur || 0)));
       localStorage.setItem(STATE_KEY, JSON.stringify({
         volume: state.volume, muted: state.muted, shuffleMode: state.shuffleMode,
         repeatMode: state.repeatMode, crossfadeSec: state.crossfadeSec, speed: state.speed,
@@ -577,11 +581,17 @@
     deck.addEventListener('loadedmetadata', () => {
       if (deck !== activeDeck) return;
       if (deck.duration && isFinite(deck.duration)) state.durTime = deck.duration;
+      if (state.pendingResumeSeek > 2 && deck.duration > state.pendingResumeSeek + 1) {
+        deck.currentTime = state.pendingResumeSeek;
+        state.curTime = state.pendingResumeSeek;
+      }
+      state.pendingResumeSeek = 0;
       syncNativePos();
     });
     deck.addEventListener('seeked', () => {
       if (deck !== activeDeck) return;
       state.curTime = deck.currentTime || 0;
+      try { localStorage.setItem('scempyy_last_pos', String(Math.round(state.curTime || 0))); } catch {}
       syncNativePos();
     });
     deck.addEventListener('timeupdate', () => {
@@ -592,6 +602,10 @@
       const nowMs = Date.now();
       if (nowMs - lastNativeSync > 4000) {
         lastNativeSync = nowMs;
+        try {
+          localStorage.setItem('scempyy_last_pos', String(Math.round(state.curTime || 0)));
+          localStorage.setItem('scempyy_last_dur', String(Math.round(state.durTime || 0)));
+        } catch {}
         syncNativePos();
       }
       if (state.sbEnabled && state.skipSegments.length) {
@@ -638,9 +652,11 @@
     stopYt();
     clearInterval(crossfadeTimer);
 
+    const isResuming = isSameTrack(t, state.current) && state.pendingResumeSeek > 2;
+    if (!isResuming) state.pendingResumeSeek = 0;
     state.current = { ...t, image: thumbOf(t) };
-    state.curTime = 0;
-    state.durTime = t.dur || 0;
+    state.curTime = isResuming ? state.pendingResumeSeek : 0;
+    state.durTime = t.dur || state.durTime || 0;
     state.sourceStatus = 'Resolving 320kbps...';
     if (!state.history.some(h => h.yt && h.yt === t.yt)) state.history.push(state.current);
     recordPlayStat(state.current);
@@ -2629,6 +2645,7 @@
     if (t.dataset.eqBand !== undefined) { state.eqGains[Number(t.dataset.eqBand)] = Number(t.value); state.eqPreset = 'Custom'; applyAudioSettings(); saveLocal(); }
   });
 
+  window.addEventListener('pagehide', () => saveLocal());
   window.addEventListener('hashchange', () => { state.route = location.hash.slice(2) || 'home'; render(); });
   window.addEventListener('keydown', e => {
     const tag = (e.target?.tagName || '').toLowerCase();
