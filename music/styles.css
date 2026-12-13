@@ -37,4 +37,32 @@
   .track-main>span{min-width:0!important;overflow:hidden!important;flex:1}
   .track-main strong,.track-main small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .track-actions{display:flex;justify-content:flex-end;align-items:center}
+  .toast{bottom:calc(142px + env(safe-area-inset-bottom))!important}
+  .hero p{max-width:78%}
+  .now-playing{justify-content:flex-start!important;padding-top:calc(58px + env(safe-area-inset-top))!important}
+  .now-playing .sheet-head{top:calc(10px + env(safe-area-inset-top))!important}
+  .np-art-wrap{width:min(68vw,300px)!important;flex-shrink:0}
+  .now-title{margin-top:16px!important;gap:10px}
+  .now-title>div{min-width:0;flex:1}
+  .now-title h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .now-progress{margin:18px 0 8px!important}
+  .sheet-links{margin-top:18px!important}
 }
+
+.cover-title{padding-right:34px}
+.player-track{max-width:30%;min-width:0!important;overflow:hidden}
+.player-track>span{min-width:0;overflow:hidden;flex:1}
+.player-track strong,.player-track small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){.player-track{max-width:none}}
+#np-live-lyric{width:100%;box-sizing:border-box}
+
+@keyframes shFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes shSheetRight{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
+@keyframes shSheetUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shToastPop{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+.modal-backdrop.open{animation:shFadeIn .16s ease-out}
+.modal-backdrop.open .sheet{animation:shSheetRight .2s cubic-bezier(.22,1,.36,1)}
+@media(max-width:760px){.modal-backdrop.open .sheet{animation:shSheetUp .22s cubic-bezier(.22,1,.36,1)}}
+.toast:not([hidden]){animation:shToastPop .18s ease-out}
+@media(prefers-reduced-motion:reduce){.music-app *,.modal-backdrop.open,.modal-backdrop.open .sheet,.toast:not([hidden]){animation:none!important;transition:none!important}}
+
