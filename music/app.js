@@ -151,7 +151,10 @@
     splitTrack: null,
     pendingAddTrack: null,
     splitDevices: [],
-    sourceStatus: ''
+    sourceStatus: '',
+    userWantedPlay: false,
+    ducked: false,
+    lyricsWordMode: localStorage.getItem('scempyy_lyrics_word') === '1'
   };
   if (!state.userToken && !localStorage.getItem('scempyy_auth_seen')) state.overlay = 'Account';
 
@@ -523,7 +526,17 @@
   window.__nativeMediaAction = (act, posMs) => {
     if (act === 'play') togglePlay(true);
     else if (act === 'pause') togglePlay(false);
-    else if (act === 'next') advance(1);
+    else if (act === 'duck') {
+      state.ducked = true;
+      if (activeDeck) activeDeck.volume = Math.min(state.vol ?? 0.9, 0.22);
+    } else if (act === 'unduck') {
+      state.ducked = false;
+      if (activeDeck) activeDeck.volume = state.vol ?? 0.9;
+    } else if (act === 'resume_if_wanted') {
+      if (state.userWantedPlay && activeDeck && activeDeck.paused) {
+        activeDeck.play().catch(() => {});
+      }
+    } else if (act === 'next') advance(1);
     else if (act === 'prev') advance(-1);
     else if (act === 'seek') {
       const sec = Math.max(0, Number(posMs || 0) / 1000);
@@ -651,6 +664,7 @@
 
   const playTrackObj = async (t, useXfade = true) => {
     if (!t) return;
+    state.userWantedPlay = true;
     const gen = ++playGen;
     initAudioGraph();
     stopYt();
@@ -781,6 +795,7 @@
 
   const togglePlay = force => {
     const next = force !== undefined ? force : !state.playing;
+    state.userWantedPlay = Boolean(next);
     if (ytFallbackActive && ytPlayer && ytReady) {
       if (next) ytPlayer.playVideo(); else ytPlayer.pauseVideo();
       state.playing = next;
@@ -1309,14 +1324,24 @@
   const nav = () => `<nav class="mobile-nav">${routeLink('home', 'Home', 'home', state.route === 'home')}${routeLink('search', 'Search', 'search', state.route === 'search')}${routeLink('library', 'Library', 'library', state.route === 'library')}<a href="/music/party/index.html" class="${state.route === 'party' ? 'active' : ''}">${icon('party')}<span>Party</span></a></nav>`;
 
   const getActiveLyric = () => {
-    if (!state.lyrics.length) return { idx: -1, text: '' };
+    if (!state.lyrics.length) return { idx: -1, text: '', words: [], wordIdx: -1, word: '' };
     const t = state.curTime + state.lyricsOffset;
     let idx = -1;
     for (let i = 0; i < state.lyrics.length; i++) {
       const l = state.lyrics[i];
       if (l.time != null && t >= l.time && (!state.lyrics[i + 1] || state.lyrics[i + 1].time == null || t < state.lyrics[i + 1].time)) { idx = i; break; }
     }
-    return { idx, text: idx >= 0 ? state.lyrics[idx].text : '' };
+    if (idx < 0) return { idx: -1, text: '', words: [], wordIdx: -1, word: '' };
+    const cur = state.lyrics[idx];
+    const words = String(cur.text || '').trim().split(/\s+/).filter(Boolean);
+    let wordIdx = 0;
+    if (words.length > 1 && cur.time != null) {
+      const nextTime = (state.lyrics[idx + 1] && state.lyrics[idx + 1].time != null) ? state.lyrics[idx + 1].time : (cur.time + 3.5);
+      const span = Math.max(0.4, nextTime - cur.time);
+      const frac = Math.max(0, Math.min(0.999, (t - cur.time) / span));
+      wordIdx = Math.floor(frac * words.length);
+    }
+    return { idx, text: cur.text, words, wordIdx, word: words[wordIdx] || cur.text };
   };
 
   const player = () => {
@@ -1431,12 +1456,21 @@
       return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Studio Tools"><div class="sheet-head"><div><div class="section-kicker">STEREOHEAVEN</div><h2>Studio Tools</h2></div>${close}</div><div class="studio-tabs">${['Audio Effects', 'Spatial Audio', 'Playback & AI', 'Visuals', 'DJ & Party'].map((tab, index) => `<button class="${index === state.studioTab ? 'selected' : ''}" data-studio-tab="${index}">${tab}</button>`).join('')}</div>${studioBody()}</section></div>`;
     }
     if (state.overlay === 'Lyrics') {
-      const lyrHtml = state.lyricsLoading ? '<p class="quick-note">Loading synced lyrics...</p>' : state.lyrics.length ? `<div style="max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-top:12px;">${state.lyrics.map((l, i) => {
-        const active = l.time != null && state.curTime + state.lyricsOffset >= l.time && (!state.lyrics[i + 1] || state.lyrics[i + 1].time == null || state.curTime + state.lyricsOffset < state.lyrics[i + 1].time);
+      const curLyr = getActiveLyric();
+      const spotHtml = state.lyricsWordMode && state.lyrics.length ? `<div id="lyr-word-spotlight" style="margin:10px 0 4px;padding:18px 14px;border-radius:14px;background:rgba(139,92,246,0.12);border:1px solid rgba(167,139,250,0.3);text-align:center;min-height:68px;display:flex;align-items:center;justify-content:center;"><span id="lyr-word-active" style="font-size:28px;font-weight:800;letter-spacing:-0.02em;color:#fff;text-shadow:0 0 18px rgba(167,139,250,0.7);">${esc(curLyr.word || '♪')}</span></div>` : '';
+      const lyrHtml = state.lyricsLoading ? '<p class="quick-note">Loading synced lyrics...</p>' : state.lyrics.length ? `${spotHtml}<div style="max-height:${state.lyricsWordMode ? '42vh' : '52vh'};overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-top:12px;">${state.lyrics.map((l, i) => {
+        const active = i === curLyr.idx;
         const tr = state.lyricsShowTrans && state.lyricsTranslated[i] ? `<span style="display:block;font-size:12px;font-weight:500;color:#b8b0c8;margin-top:2px;">${esc(state.lyricsTranslated[i])}</span>` : '';
-        return `<button data-lyric-time="${l.time != null ? l.time : ''}" style="text-align:left;background:none;border:0;color:${active ? '#c1aaff' : '#96919c'};font-size:${active ? '17px' : '15px'};font-weight:700;padding:2px 0;">${esc(l.text)}${tr}</button>`;
+        const lineBody = state.lyricsWordMode
+          ? String(l.text || '').trim().split(/\s+/).filter(Boolean).map((w, wi) => {
+              const wColor = !active ? '#7c7587' : (wi === curLyr.wordIdx ? '#ffffff' : (wi < curLyr.wordIdx ? '#c1aaff' : '#6f687a'));
+              const wGlow = active && wi === curLyr.wordIdx ? 'text-shadow:0 0 12px rgba(185,160,255,0.85);' : '';
+              return `<span class="lyr-w" data-wi="${wi}" style="color:${wColor};${wGlow}transition:color .08s linear;">${esc(w)}</span>`;
+            }).join(' ')
+          : esc(l.text);
+        return `<button data-lyric-time="${l.time != null ? l.time : ''}" style="text-align:left;background:none;border:0;color:${active ? '#c1aaff' : '#96919c'};font-size:${active ? '17px' : '15px'};font-weight:700;padding:2px 0;">${lineBody}${tr}</button>`;
       }).join('')}</div>` : `<div class="lyrics-empty">♫<h3>No synced lyrics found</h3><p>Try another track or check back later.</p></div>`;
-      return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Lyrics"><div class="sheet-head"><div><div class="section-kicker">${esc(state.current.title)}</div><h2>Synced Lyrics</h2></div>${close}</div><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;"><button class="secondary-button" data-lyr-off="-0.5">-0.5s</button><span style="font-size:12px;color:#c1aaff;">Offset: ${state.lyricsOffset.toFixed(1)}s</span><button class="secondary-button" data-lyr-off="0.5">+0.5s</button>${state.lyrics.length ? `<button class="secondary-button" data-lyric-translate>${state.lyricsTranslating ? 'Translating...' : (state.lyricsShowTrans ? 'Original' : 'Translate → EN')}</button><button class="secondary-button" data-lyric-copy style="margin-left:auto;">Copy Quote</button>` : ''}</div>${lyrHtml}</section></div>`;
+      return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Lyrics"><div class="sheet-head"><div><div class="section-kicker">${esc(state.current.title)}</div><h2>Synced Lyrics</h2></div>${close}</div><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;"><button class="secondary-button" data-lyr-off="-0.5">-0.5s</button><span style="font-size:12px;color:#c1aaff;">Offset: ${state.lyricsOffset.toFixed(1)}s</span><button class="secondary-button" data-lyr-off="0.5">+0.5s</button>${state.lyrics.length ? `<button class="secondary-button" data-lyric-word-mode style="${state.lyricsWordMode ? 'background:#8b5cf6;color:#fff;border-color:#a78bfa;' : ''}">${state.lyricsWordMode ? '1-Word: ON' : '1-Word Mode'}</button><button class="secondary-button" data-lyric-translate>${state.lyricsTranslating ? 'Translating...' : (state.lyricsShowTrans ? 'Original' : 'Translate → EN')}</button><button class="secondary-button" data-lyric-copy style="margin-left:auto;">Copy Quote</button>` : ''}</div>${lyrHtml}</section></div>`;
     }
     if (state.overlay === 'Party Room') {
       const shareUrl = `https://scempyy.me/music/?room=${encodeURIComponent(state.partyRoomCode || 'SCEMPYY')}`;
@@ -1503,13 +1537,23 @@
     const mp = document.getElementById('mob-prog-bar'); if (mp) mp.style.width = `${pct / 10}%`;
     const lyr = getActiveLyric();
     const npl = document.getElementById('np-lyric-txt');
-    if (npl && lyr.text) npl.textContent = lyr.text;
+    if (npl && lyr.text) npl.textContent = state.lyricsWordMode ? (lyr.word || lyr.text) : lyr.text;
     if (state.overlay === 'Lyrics' && lyr.idx >= 0) {
+      const spot = document.getElementById('lyr-word-active');
+      if (spot && state.lyricsWordMode) spot.textContent = lyr.word || '♪';
       const btns = app.querySelectorAll('[data-lyric-time]');
       btns.forEach((b, i) => {
         const act = i === lyr.idx;
         b.style.color = act ? '#c1aaff' : '#96919c';
         b.style.fontSize = act ? '17px' : '15px';
+        if (state.lyricsWordMode) {
+          b.querySelectorAll('.lyr-w').forEach((sp, wi) => {
+            if (!act) { sp.style.color = '#7c7587'; sp.style.textShadow = 'none'; }
+            else if (wi === lyr.wordIdx) { sp.style.color = '#ffffff'; sp.style.textShadow = '0 0 12px rgba(185,160,255,0.85)'; }
+            else if (wi < lyr.wordIdx) { sp.style.color = '#c1aaff'; sp.style.textShadow = 'none'; }
+            else { sp.style.color = '#6f687a'; sp.style.textShadow = 'none'; }
+          });
+        }
         if (act && b.dataset.scrolled !== '1') {
           btns.forEach(x => { delete x.dataset.scrolled; });
           b.dataset.scrolled = '1';
@@ -1802,6 +1846,11 @@
         toast(`Sleep Timer: ${mins} minutes`);
       }
       state.overlay = ''; render(); return;
+    }
+    if (target.hasAttribute('data-lyric-word-mode')) {
+      state.lyricsWordMode = !state.lyricsWordMode;
+      localStorage.setItem('scempyy_lyrics_word', state.lyricsWordMode ? '1' : '0');
+      render(); updateProgressDom(); return;
     }
     if (target.hasAttribute('data-lyric-copy')) {
       const activeIdx = state.lyrics.findIndex((l, i) => l.time != null && state.curTime + state.lyricsOffset >= l.time && (!state.lyrics[i + 1] || state.lyrics[i + 1].time == null || state.curTime + state.lyricsOffset < state.lyrics[i + 1].time));
