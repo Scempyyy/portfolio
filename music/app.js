@@ -1517,7 +1517,7 @@
       saveLocal(); render(); return;
     }
     const artistEl = event.target.closest('[data-artist-open]');
-    if (artistEl && artistEl.dataset.artistOpen) {
+    if (artistEl && artistEl.dataset.artistOpen && !(artistEl.closest('.track-main') && (state.overlay === 'History' || window.innerWidth <= 760))) {
       event.stopPropagation();
       openArtistProfile(artistEl.dataset.artistOpen);
       return;
@@ -1557,7 +1557,7 @@
     if (target.dataset.playList !== undefined) {
       const list = (window.__scempyyLists || {})[target.dataset.playList] || [];
       const t = list[Number(target.dataset.playIdx)];
-      if (t) playTrackObj(t, true);
+      if (t) { if (state.overlay === 'History') state.overlay = ''; playTrackObj(t, true); }
       return;
     }
     if (target.dataset.playDirect !== undefined) {
