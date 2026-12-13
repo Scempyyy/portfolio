@@ -77,7 +77,7 @@
     vfxMode: localStorage.getItem('scempyy_vfx_mode') || 'HYPER',
     zenMode: false,
     autoVibe: true,
-    sbEnabled: true,
+    sbEnabled: false,
     skipSegments: [],
     sbCache: {},
     sleepEndAt: 0,
