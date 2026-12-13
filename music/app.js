@@ -652,16 +652,20 @@
     state.lyrics = [];
     state.lyricsLoading = true;
     try {
-      const r = await fetch(`${API_BASE}/api/music/lyrics?title=${encodeURIComponent(t.title)}&artist=${encodeURIComponent(t.artist)}`, { signal: AbortSignal.timeout(6000) });
+      const dur = Math.round(state.durTime || t.dur || 0);
+      const r = await fetch(`${API_BASE}/api/music/lyrics?title=${encodeURIComponent(t.title)}&artist=${encodeURIComponent(t.artist)}&duration=${dur}`, { signal: AbortSignal.timeout(6000) });
       if (r.ok) {
         const d = await r.json();
         const raw = d.syncedLyrics || d.synced || d.plain || d.lyrics || '';
         const lines = [];
         raw.split('\n').forEach(line => {
-          const m = line.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/);
-          if (m) lines.push({ time: Number(m[1]) * 60 + Number(m[2]), text: m[3].trim() });
-          else if (line.trim()) lines.push({ time: null, text: line.trim() });
+          const tags = [...line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+          const text = line.replace(/\[(\d+):(\d+(?:\.\d+)?)\]/g, '').trim();
+          if (tags.length) {
+            tags.forEach(m => { if (text) lines.push({ time: Number(m[1]) * 60 + Number(m[2]), text }); });
+          } else if (text) lines.push({ time: null, text });
         });
+        if (lines.some(l => l.time != null)) lines.sort((a, b) => (a.time ?? 1e9) - (b.time ?? 1e9));
         state.lyrics = lines;
       }
     } catch {}
