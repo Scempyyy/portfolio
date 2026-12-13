@@ -127,6 +127,8 @@
     postQueueRecs: [],
     postQueueKey: '',
     postQueueLoading: false,
+    libFilter: 'All',
+    libGrid: false,
     aiDjReply: '',
     partyRoomCode: new URLSearchParams(location.search).get('room') || localStorage.getItem('scempyy_party_code') || '',
     partyDevName: devName,
@@ -1195,7 +1197,37 @@
     const pinned = state.pinnedPls.filter(n => plNames.includes(n));
     const orderedPls = [...pinned, ...plNames.filter(n => !pinned.includes(n))];
     const isOwner = state.userToken && (state.userName || '').toLowerCase() === 'rootscempyy';
-    return `${title('YOUR COLLECTION', 'Your library', 'Liked songs, offline downloads, followed artists & cloud playlists.')}<div class="library-actions" style="margin-bottom:22px;flex-wrap:wrap;"><button class="primary-button" data-create-pl>+ New Playlist</button><button class="secondary-button" data-import-pl>Import Spotify / YT URL</button><button class="secondary-button" data-overlay="Queue">Up Next Queue (${state.queue.length})</button><button class="secondary-button" data-overlay="History">Recently Played (${state.history.length})</button></div>${state.offlineTracks.length ? `<section class="section-block"><div class="section-heading"><h2>Offline Downloads (${state.offlineTracks.length})</h2></div>${trackRows(state.offlineTracks, 'offline')}</section>` : ''}${state.followedArtists.length ? `<section class="section-block"><div class="section-heading"><h2>Following Artists (${state.followedArtists.length})</h2></div><div class="chips">${state.followedArtists.map(a => `<button class="filter-chip" data-artist-open="${esc(a)}">${esc(a)}</button>`).join('')}</div></section>` : ''}${state.liked.length ? `<section class="section-block"><div class="section-heading"><h2>Liked Songs (${state.liked.length})</h2></div>${trackRows(state.liked, 'liked')}</section>` : ''}<section class="section-block"><div class="section-heading"><h2>Cloud Playlists</h2></div>${orderedPls.length ? `<div class="mix-grid">${orderedPls.map(n => `<button class="mix-card" data-custom-pl="${esc(n)}"><div class="cover cover-violet"><img src="${esc(thumbOf((customPlaylists[n] || [])[0]))}" alt=""><div class="cover-shade"></div><span class="cover-brand">${pinned.includes(n) ? '📌 PINNED' : 'CLOUD'}</span><span class="cover-title">${esc(n)}</span></div><strong>${esc(n)}</strong><small>${(customPlaylists[n] || []).length} songs</small></button>`).join('')}</div>` : '<p class="quick-note">No cloud playlists yet — tap + New Playlist or Import URL above.</p>'}</section>${isOwner ? `<section class="section-block"><div class="section-heading"><h2>Your Private Playlists</h2></div><div class="chips">${PRIVATE_PLS.map(p => `<button class="filter-chip" data-unlock-pl="${p}">${p}</button>`).join('')}</div></section>` : ''}`;
+    const ownerLbl = esc(state.userName || 'You');
+    const f = state.libFilter || 'All';
+    const artFor = list => {
+      if (list.length >= 4) return `<div class="lib-collage">${list.slice(0, 4).map(t => `<img src="${esc(thumbOf(t))}" alt="">`).join('')}</div>`;
+      return `<img src="${esc(thumbOf(list[0]))}" alt="">`;
+    };
+    const rows = [];
+    if (f === 'All' || f === 'Playlists') {
+      rows.push(`<button class="lib-row" data-open-liked><div class="lib-art is-liked">${icon('heart', 24)}</div><div class="lib-meta"><strong>Liked Songs</strong><small><span class="lib-pin">📌</span> Playlist • ${state.liked.length} songs</small></div></button>`);
+    }
+    if ((f === 'All' || f === 'Offline') && state.offlineTracks.length) {
+      rows.push(`<button class="lib-row" data-open-offline><div class="lib-art is-liked" style="background:linear-gradient(135deg,#0f766e,#14b8a6);">${icon('download', 24)}</div><div class="lib-meta"><strong>Offline Downloads</strong><small>Offline • ${state.offlineTracks.length} songs</small></div></button>`);
+    }
+    if (f === 'All' || f === 'Playlists') {
+      if (isOwner) {
+        PRIVATE_PLS.forEach(p => {
+          rows.push(`<button class="lib-row" data-unlock-pl="${p}"><div class="lib-art">${icon('library', 22)}</div><div class="lib-meta"><strong>${esc(p)}</strong><small><span class="lib-pin">📌</span> Private Playlist • rootscempyy</small></div></button>`);
+        });
+      }
+      orderedPls.forEach(n => {
+        const list = customPlaylists[n] || [];
+        rows.push(`<button class="lib-row" data-custom-pl="${esc(n)}"><div class="lib-art">${artFor(list)}</div><div class="lib-meta"><strong>${esc(n)}</strong><small>${pinned.includes(n) ? '<span class="lib-pin">📌</span> ' : ''}Playlist • ${ownerLbl} (${list.length})</small></div></button>`);
+      });
+    }
+    if (f === 'All' || f === 'Artists') {
+      state.followedArtists.forEach(a => {
+        rows.push(`<button class="lib-row" data-artist-open="${esc(a)}"><div class="lib-art is-artist">${icon('spark', 22)}</div><div class="lib-meta"><strong>${esc(a)}</strong><small>Artist • Following</small></div></button>`);
+      });
+    }
+    const filterHtml = `<div class="chips" style="margin-bottom:6px;">${['All', 'Playlists', 'Artists', 'Offline'].map(c => `<button class="filter-chip ${f === c ? 'is-selected' : ''}" data-lib-filter="${c}">${c}</button>`).join('')}</div>`;
+    return `<div class="lib-head"><h1>Your Library</h1><div class="lib-head-actions"><button class="icon-button" data-route="search" aria-label="Search">${icon('search', 20)}</button><button class="icon-button" data-create-pl aria-label="New Playlist">${icon('plus', 22)}</button><button class="secondary-button" data-import-pl style="padding:6px 10px;font-size:11px;">Import</button></div></div>${filterHtml}<div class="lib-bar"><span>⇅ Recents</span><div style="display:flex;gap:8px;align-items:center;"><button class="secondary-button" data-overlay="Queue" style="padding:4px 9px;font-size:11px;">Queue (${state.queue.length})</button><button class="secondary-button" data-overlay="History" style="padding:4px 9px;font-size:11px;">History</button><button class="icon-button" data-lib-view title="Toggle Grid/List">${state.libGrid ? '☰' : '⊞'}</button></div></div><div class="${state.libGrid ? 'lib-grid' : 'lib-list'}">${rows.join('') || '<p class="quick-note">Nothing here yet — tap + to create a playlist.</p>'}</div>`;
   };
 
   const radioPage = () => `${title('LIVE STATIONS', 'DJ Radio Stations', 'Non-stop curated mixes with crossfade.')}<div class="station-grid">${stations.map((s, i) => `<button class="station" data-station="${i}">${icon('radio', 28)}<strong>${esc(s.title)}</strong><small>${esc(s.desc)}</small></button>`).join('')}</div>`;
@@ -1797,6 +1829,24 @@
       saveLocal(); render();
       toast(`Audio Quality: ${state.audioQuality}`);
       return;
+    }
+    if (target.dataset.libFilter) {
+      state.libFilter = target.dataset.libFilter;
+      render(); return;
+    }
+    if (target.hasAttribute('data-lib-view')) {
+      state.libGrid = !state.libGrid;
+      render(); return;
+    }
+    if (target.hasAttribute('data-open-liked')) {
+      state.mix = { title: 'Liked Songs', subtitle: `${state.liked.length} favorites`, image: thumbOf(state.liked[0]), tag: 'LIKED' };
+      state.mixTracks = state.liked.slice();
+      openRoute('playlist'); return;
+    }
+    if (target.hasAttribute('data-open-offline')) {
+      state.mix = { title: 'Offline Downloads', subtitle: `${state.offlineTracks.length} cached tracks`, image: thumbOf(state.offlineTracks[0]), tag: 'OFFLINE' };
+      state.mixTracks = state.offlineTracks.slice();
+      openRoute('playlist'); return;
     }
     if (target.dataset.followArtist !== undefined) {
       const name = target.dataset.followArtist.trim();
