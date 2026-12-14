@@ -29,6 +29,7 @@
 
     const badge = document.createElement('div');
     badge.id = 'scempyy-build-badge';
+    badge.title = 'Drag to reposition';
     Object.assign(badge.style, {
       position: 'fixed',
       bottom: '12px',
@@ -43,12 +44,40 @@
       fontFamily: "'JetBrains Mono', 'Rajdhani', monospace",
       fontSize: '11px',
       letterSpacing: '0.08em',
-      pointerEvents: 'none',
+      pointerEvents: 'auto',
+      cursor: 'grab',
+      userSelect: 'none',
+      touchAction: 'none',
       display: 'flex',
       alignItems: 'center',
       gap: '8px',
       boxShadow: '0 6px 20px rgba(0, 0, 0, 0.45)',
     });
+
+    const POS_KEY = 'scempyy_badge_pos';
+    const clampPos = (left, top) => {
+      const rect = badge.getBoundingClientRect();
+      const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+      const maxY = Math.max(8, window.innerHeight - rect.height - 8);
+      return {
+        left: Math.min(Math.max(8, left), maxX),
+        top: Math.min(Math.max(8, top), maxY),
+      };
+    };
+    const applySavedPos = () => {
+      try {
+        const raw = localStorage.getItem(POS_KEY);
+        if (!raw) return;
+        const pos = JSON.parse(raw);
+        if (typeof pos?.left === 'number' && typeof pos?.top === 'number') {
+          const { left, top } = clampPos(pos.left, pos.top);
+          badge.style.bottom = 'auto';
+          badge.style.right = 'auto';
+          badge.style.left = `${left}px`;
+          badge.style.top = `${top}px`;
+        }
+      } catch (_) {}
+    };
 
     const dot = document.createElement('span');
     Object.assign(dot.style, {
@@ -64,6 +93,45 @@
     label.textContent = 'SYNCING BUILD...';
     badge.append(dot, label);
     document.body.appendChild(badge);
+    applySavedPos();
+
+    let dragging = false;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    badge.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      const rect = badge.getBoundingClientRect();
+      offsetX = e.clientX - rect.left;
+      offsetY = e.clientY - rect.top;
+      badge.style.bottom = 'auto';
+      badge.style.right = 'auto';
+      badge.style.left = `${rect.left}px`;
+      badge.style.top = `${rect.top}px`;
+      badge.style.cursor = 'grabbing';
+      badge.setPointerCapture(e.pointerId);
+    });
+
+    badge.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const { left, top } = clampPos(e.clientX - offsetX, e.clientY - offsetY);
+      badge.style.left = `${left}px`;
+      badge.style.top = `${top}px`;
+    });
+
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      badge.style.cursor = 'grab';
+      try { badge.releasePointerCapture(e.pointerId); } catch (_) {}
+      const rect = badge.getBoundingClientRect();
+      try {
+        localStorage.setItem(POS_KEY, JSON.stringify({ left: rect.left, top: rect.top }));
+      } catch (_) {}
+    };
+    badge.addEventListener('pointerup', endDrag);
+    badge.addEventListener('pointercancel', endDrag);
+    window.addEventListener('resize', applySavedPos);
 
     let commit = '...';
     let publishedMs = 0;
