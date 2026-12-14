@@ -333,13 +333,13 @@ const PROJECT_DATA = {
   },
   'freellmapi': {
     title: 'FreeLLMAPI — Multi-Account OpenAI-Compatible Proxy',
-    tagline: 'Local-first LLM gateway running an OpenAI-compatible /v1 API with automatic multi-account rotation, rate-limit failover, and a live telemetry dashboard.',
+    tagline: '7.4 billion tokens/month across 34 free LLM providers and 635 model endpoints behind one OpenAI-compatible /v1 endpoint, with encrypted keys, smart routing, and automatic failover.',
     sections: [
-      { icon: '⚡', title: 'Zero-Downtime Account Rotation', body: 'Automatically rotates across multiple upstream provider sessions when rate limits or quota thresholds are hit, keeping local AI agents uninterrupted.' },
+      { icon: '⚡', title: '34 Providers & 635 Model Endpoints', body: 'Aggregates dozens of free LLM providers into a unified /v1 endpoint with automatic multi-account rotation when rate limits or quota thresholds are hit.' },
       { icon: '🔌', title: 'Drop-In OpenAI /v1 Compatibility', body: 'Exposes standard chat completions and model listing endpoints for seamless integration with Roborabbit, CLI tools, and custom apps.' },
       { icon: '📊', title: 'Live Admin & AutoPilot Console', body: 'Includes a dedicated web dashboard at /admin/freellmapi/ for monitoring active keys, request latency, and token throughput.' }
     ],
-    github: 'https://github.com/Scempyyy'
+    github: 'https://github.com/Scempyyy/freellmapi'
   },
   'kinpulse': {
     title: 'KinPulse — Biomechanics & Movement Telemetry',
@@ -348,7 +348,7 @@ const PROJECT_DATA = {
       { icon: '🦴', title: 'Real-Time Joint & Posture Tracking', body: 'Analyzes movement symmetry, form alignment, and cadence with low-latency feedback.' },
       { icon: '📱', title: 'Cross-Platform Web & Android APK', body: 'Shipped as both a responsive web experience and a standalone Android APK for on-the-go tracking.' }
     ],
-    github: 'https://github.com/Scempyyy'
+    github: 'https://github.com/Scempyyy?tab=repositories'
   },
   'jarvis-sentinel': {
     title: 'Jarvis Sentinel — Hardware Telemetry & Remote Control',
@@ -357,7 +357,7 @@ const PROJECT_DATA = {
       { icon: '🌡️', title: 'Thermal & Fan Curve Control', body: 'Custom Linux NitroSense control and live thermal telemetry monitoring without heavy vendor bloat.' },
       { icon: '🌐', title: 'Tailscale Mesh & Wake-on-LAN', body: 'Securely wakes, monitors, and manages remote servers and workstations directly from the scempyy.me/admin/ console.' }
     ],
-    github: 'https://github.com/Scempyyy'
+    github: 'https://github.com/Scempyyy/roborabbit-2.0'
   },
   'privacy-auditor': {
     title: 'Auditor — Android Privacy & Security Auditor',
@@ -385,15 +385,15 @@ const PROJECT_DATA = {
     github: 'https://github.com/Scempyyy/driver-security-system'
   },
   'roborabbit': {
-    title: 'RoboRabbit — Autonomous Voice AI Companion',
-    tagline: 'A personal voice AI companion built in Python. Integrates speech recognition, local neural text-to-speech, computer screen perception, and resilient multi-model failover orchestration.',
+    title: 'RoboRabbit 2.0 — Multi-Device JARVIS AI',
+    tagline: 'Personal JARVIS AI Assistant with multi-device orchestration across Laptop, Server, and Mobile—combining speech recognition, local Piper neural TTS, screen perception, and multi-model failover.',
     sections: [
       { icon: '🎙️', title: 'Voice Pipeline & Real-Time Loop', body: 'Streams real-time audio capture into an assistant loop, managing conversational turn-taking, barge-in support, and intelligent pause detection.' },
       { icon: '🔊', title: 'Low-Latency Local Neural TTS', body: 'Leverages local Piper neural TTS models to generate human-like speech output directly on the device with sub-second response times without external voice API latency.' },
-      { icon: '🧠', title: 'Multi-Model Failover Orchestration', body: 'Architected with an abstracted provider layer that seamlessly switches between Gemini, local models, and external APIs with automatic fallback handling.' },
-      { icon: '⚙️', title: 'FastAPI & WebSocket Service Layer', body: 'Built with a clean asynchronous FastAPI backend communicating via WebSockets for bidirectional audio and telemetry streaming.' }
+      { icon: '🧠', title: 'Multi-Device & Failover Orchestration', body: 'Coordinates actions across Laptop, Server, and Mobile with an abstracted provider layer that seamlessly switches between Gemini, Groq, and local models.' },
+      { icon: '⚙️', title: 'FastAPI & WebSocket Service Layer', body: 'Built with an asynchronous FastAPI backend communicating via WebSockets for bidirectional audio and telemetry streaming.' }
     ],
-    github: 'https://github.com/Scempyyy/Roborabbit'
+    github: 'https://github.com/Scempyyy/roborabbit-2.0'
   },
   'roboos': {
     title: 'RoboOS — Custom Linux Distribution Build',
@@ -403,7 +403,8 @@ const PROJECT_DATA = {
       { icon: '🎨', title: 'Custom Cyber Visual Identity', body: 'Features a tailored dark purple-and-black aesthetic, customized shell environments, and preconfigured developer dotfiles.' },
       { icon: '💿', title: 'Bootable Live Media Packaging', body: 'Generates a bootable hybrid ISO image tested across virtualized environments (QEMU/KVM) and bare-metal live USB installations.' },
       { icon: '🧰', title: 'Low-Level Systems Knowledge', body: 'Provided deep practical experience in system init processes, bootloaders (GRUB/systemd-boot), filesystem hierarchies, and modular Linux internals.' }
-    ]
+    ],
+    github: 'https://github.com/Scempyyy/roborabbit-2.0'
   },
   'privacy-browser': {
     title: 'Privacy Browser + AI Cyber Shield',
@@ -413,7 +414,8 @@ const PROJECT_DATA = {
       { icon: '🔐', title: 'Cryptographic Hashing & SHA-256', body: 'Computes cryptographic checksums of incoming artifacts in real time, validating integrity against known threat intelligence registries.' },
       { icon: '📦', title: 'Automated SBOM Generation (Syft)', body: 'Integrates Anchore Syft to automatically inspect application binaries and archives, producing Software Bill of Materials (SBOM) for supply-chain vulnerability inspection.' },
       { icon: '🛡️', title: 'Local-First Threat Heuristics', body: 'Performs all inspection routines locally on-device, ensuring zero sensitive user file data or metadata leaves the local machine.' }
-    ]
+    ],
+    github: 'https://github.com/Scempyyy/phishing-detector'
   },
   'content-creation': {
     title: 'Content Creation — Digital Media & Analytics',
@@ -422,7 +424,18 @@ const PROJECT_DATA = {
       { icon: '🎬', title: 'Motion Graphics & Video Editing', body: 'Mastered pacing, keyframing, dynamic text overlays, sound design, and retention-focused visual storytelling.' },
       { icon: '📊', title: '103.8K+ YouTube Analytics', body: 'Channel analytics achieved 103,800+ total views, 4,600+ hours of watch time, and an engaged audience across YouTube and Instagram.' },
       { icon: '💡', title: 'Workflow & Creator Discipline', body: 'Instilled habits of rigorous delivery schedules, audience feedback loops, thumbnail/title packaging, and data-driven creative iteration.' }
-    ]
+    ],
+    github: 'https://github.com/Scempyyy/content-creation'
+  },
+  'phalanx-suite': {
+    title: 'The Phalanx Suite — 30 Zero-Dependency Systems',
+    tagline: '30 autonomous developer tools, security sentinels, FinOps auditors, and homelab dashboards built purely with Python 3 standard library and embedded dark-mode web studios.',
+    sections: [
+      { icon: '🔐', title: 'Security Sentinels (KeyPhalanx, HookPhalanx, PortPhalanx)', body: 'Real-time secret leak interception, phishing link sandboxing, USB keystroke injection guards, and clipboard security vaults.' },
+      { icon: '🖥️', title: 'Infrastructure & Observability (DockVigil, OrbitVigil, SysPhalanx)', body: 'Homelab container orchestration, SSL/uptime SLA monitoring, thermal throttling guards, and self-healing Linux log diagnostics.' },
+      { icon: '⚡', title: 'Zero-Dependency Architecture', body: 'Every micro-system runs with zero external pip dependencies using Python 3 StdLib and ships an interactive dark-mode web console.' }
+    ],
+    github: 'https://github.com/Scempyyy?tab=repositories'
   }
 };
 

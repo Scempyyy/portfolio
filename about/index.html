@@ -13,7 +13,7 @@
 <meta name="twitter:image" content="https://scempyy.me/assets/og-banner.jpg" />
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="/assets/fa/all.min.css">
-<link rel="stylesheet" href="/style.css?v=20261102_cyber_v2">
+<link rel="stylesheet" href="/style.css?v=20261214_v1">
 <link rel="icon" href="/assets/favicon.jpg" type="image/jpeg">
 <style>
 /* Critical Failsafe: Modals must NEVER spill into document flow */
@@ -337,7 +337,7 @@
     <div class="cyber-project-grid">
       
       <!-- 01. EVORYZ -->
-      <article class="cyber-project-card featured-card" data-category="mobile" data-project="evoryz" style="--card-accent:#0ea5e9; background-image:url('assets/projects/lifestyle-tracker.jpg')">
+      <article class="cyber-project-card featured-card" data-category="mobile" data-project="evoryz" style="--card-accent:#0ea5e9; background-image:url('/assets/projects/lifestyle-tracker.jpg')">
         <div class="card-overlay"></div>
         <div class="project-card-header">
           <span class="project-num">01 // FEATURED</span>
@@ -345,13 +345,16 @@
         </div>
         <div class="project-card-content">
           <h3 class="project-card-title">EVORYZ — 100-DAY CHALLENGE ENGINE</h3>
-          <p class="project-card-desc">Production personal growth and habit accountability mobile app featuring a 100-day Winter Arc challenge engine, encrypted journal, and offline-first storage.</p>
+          <p class="project-card-desc">Production self-improvement &amp; accountability mobile app featuring a 100-day Winter Arc challenge engine, encrypted offline-first journal, AI mentor, and real-time Supabase sync.</p>
           <div class="project-stack-pills">
-            <span>React Native</span><span>Expo</span><span>Supabase</span><span>TypeScript</span>
+            <span>React Native</span><span>Expo</span><span>TypeScript</span><span>Supabase</span>
           </div>
           <div class="project-card-footer">
             <span class="card-action-link">EXPLORE ARCHITECTURE <i class="fa-solid fa-arrow-right"></i></span>
-            <a href="https://github.com/Scempyyy/EvoRyz/releases/tag/v1.0.0" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-android"></i> GET APK</a>
+            <div class="card-footer-actions">
+              <a href="https://github.com/Scempyyy/EvoRyz" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> REPO</a>
+              <a href="https://github.com/Scempyyy/EvoRyz/releases/tag/v1.0.0" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-android"></i> GET APK</a>
+            </div>
           </div>
         </div>
       </article>
@@ -365,13 +368,16 @@
         </div>
         <div class="project-card-content">
           <h3 class="project-card-title">STEREOHEAVEN — CLOUD MUSIC &amp; PARTY DJ</h3>
-          <p class="project-card-desc">Dark-violet 320kbps cloud music ecosystem across Web, PWA, and native Android APK with synced lyrics, Dual Shuffle, crossfade, 5-band Studio EQ, and Party Aux DJ.</p>
+          <p class="project-card-desc">Dark-violet 320kbps cloud music ecosystem across Web, PWA, and native Android (Media3) with synced lyrics, Dual Shuffle, crossfade, 5-band Studio EQ, and live Party Aux DJ.</p>
           <div class="project-stack-pills">
             <span>JavaScript</span><span>Kotlin / Media3</span><span>Web Audio API</span><span>PWA</span>
           </div>
           <div class="project-card-footer">
-            <a href="/music/" class="card-action-link" onclick="event.stopPropagation()">OPEN STEREOHEAVEN <i class="fa-solid fa-arrow-right"></i></a>
-            <a href="https://github.com/Scempyyy/stereoheaven" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> REPO</a>
+            <span class="card-action-link">EXPLORE PLAYER <i class="fa-solid fa-arrow-right"></i></span>
+            <div class="card-footer-actions">
+              <a href="/music/" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-solid fa-play"></i> OPEN LIVE</a>
+              <a href="https://github.com/Scempyyy/stereoheaven" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> REPO</a>
+            </div>
           </div>
         </div>
       </article>
@@ -381,36 +387,43 @@
         <div class="card-overlay"></div>
         <div class="project-card-header">
           <span class="project-num">03 // INFRASTRUCTURE</span>
-          <span class="project-tag system-tag"><i class="fa-solid fa-bolt"></i> OPENAI /V1 PROXY</span>
+          <span class="project-tag system-tag"><i class="fa-solid fa-bolt"></i> 34 PROVIDERS · 635 MODELS</span>
         </div>
         <div class="project-card-content">
           <h3 class="project-card-title">FREELMAPI — MULTI-ACCOUNT LLM GATEWAY</h3>
-          <p class="project-card-desc">Local-first OpenAI-compatible LLM API gateway with automatic multi-account rotation, rate-limit failover, and a live telemetry dashboard.</p>
+          <p class="project-card-desc">Unified OpenAI-compatible <code>/v1</code> gateway routing across 34 free LLM providers and 635 endpoints with encrypted keys, smart failover, and a live AutoPilot telemetry console.</p>
           <div class="project-stack-pills">
-            <span>Node.js</span><span>Docker</span><span>OpenAI /v1</span><span>AutoPilot</span>
+            <span>Node.js</span><span>Docker</span><span>OpenAI /v1</span><span>Smart Failover</span>
           </div>
           <div class="project-card-footer">
             <span class="card-action-link">EXPLORE GATEWAY <i class="fa-solid fa-arrow-right"></i></span>
-            <a href="/admin/freellmapi/" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-solid fa-gauge-high"></i> CONSOLE</a>
+            <div class="card-footer-actions">
+              <a href="/admin/freellmapi/" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-solid fa-gauge-high"></i> CONSOLE</a>
+              <a href="https://github.com/Scempyyy/freellmapi" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> REPO</a>
+            </div>
           </div>
         </div>
       </article>
 
-      <!-- 04. KINPULSE -->
-      <article class="cyber-project-card" data-category="mobile" data-project="kinpulse" style="--card-accent:#38bdf8;">
+      <!-- 04. ROBORABBIT 2.0 -->
+      <article class="cyber-project-card" data-category="ai" data-project="roborabbit" style="--card-accent:#ec4899; background-image:url('/assets/projects/ai-assistant.jpg')">
         <div class="card-overlay"></div>
         <div class="project-card-header">
-          <span class="project-num">04 // BIOMECHANICS</span>
-          <span class="project-tag release-tag"><i class="fa-brands fa-android"></i> WEB &amp; APK</span>
+          <span class="project-num">04 // VOICE AI &amp; MESH</span>
+          <span class="project-tag system-tag"><i class="fa-solid fa-microphone-lines"></i> JARVIS 2.0</span>
         </div>
         <div class="project-card-content">
-          <h3 class="project-card-title">KINPULSE — MOVEMENT TELEMETRY</h3>
-          <p class="project-card-desc">Real-time posture, form alignment, and movement telemetry built for web and native Android to track physical consistency and rep quality.</p>
+          <h3 class="project-card-title">ROBORABBIT 2.0 — MULTI-DEVICE VOICE AI</h3>
+          <p class="project-card-desc">Personal JARVIS AI assistant orchestrating Laptop, Server, and Mobile with local Piper neural TTS, screen perception, browser automation, and multi-model failover.</p>
           <div class="project-stack-pills">
-            <span>Android APK</span><span>Computer Vision</span><span>Telemetry</span>
+            <span>Python 3.11</span><span>Piper TTS</span><span>FastAPI</span><span>WebSockets</span>
           </div>
           <div class="project-card-footer">
-            <span class="card-action-link">EXPLORE KINPULSE <i class="fa-solid fa-arrow-right"></i></span>
+            <span class="card-action-link">EXPLORE AGENT <i class="fa-solid fa-arrow-right"></i></span>
+            <div class="card-footer-actions">
+              <a href="https://github.com/Scempyyy/roborabbit-2.0" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> REPO 2.0</a>
+              <a href="https://github.com/Scempyyy/Roborabbit" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-solid fa-code-branch"></i> V1</a>
+            </div>
           </div>
         </div>
       </article>
@@ -424,150 +437,172 @@
         </div>
         <div class="project-card-content">
           <h3 class="project-card-title">JARVIS SENTINEL — HARDWARE &amp; MESH CONTROL</h3>
-          <p class="project-card-desc">System telemetry, Arch Linux NitroSense fan control, Tailscale mesh reachability, and remote Wake-on-LAN wired into the portfolio admin console.</p>
+          <p class="project-card-desc">Unified control plane for Arch Linux NitroSense fan curves, live CPU/GPU thermal vitals, Tailscale mesh reachability, and remote Wake-on-LAN wired into the admin deck.</p>
           <div class="project-stack-pills">
             <span>Arch Linux</span><span>FastAPI</span><span>Tailscale</span><span>Wake-on-LAN</span>
           </div>
           <div class="project-card-footer">
             <span class="card-action-link">EXPLORE SENTINEL <i class="fa-solid fa-arrow-right"></i></span>
-            <a href="/admin/" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-solid fa-shield-halved"></i> ADMIN</a>
+            <div class="card-footer-actions">
+              <a href="/admin/" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-solid fa-shield-halved"></i> ADMIN</a>
+              <a href="https://github.com/Scempyyy/roborabbit-2.0" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> REPO</a>
+            </div>
           </div>
         </div>
       </article>
 
-      <!-- 02. AUDITOR -->
-      <article class="cyber-project-card" data-category="security" data-project="privacy-auditor" style="--card-accent:#8b5cf6; background-image:url('assets/projects/phishing-detector.jpg')">
+      <!-- 06. KINPULSE -->
+      <article class="cyber-project-card" data-category="mobile" data-project="kinpulse" style="--card-accent:#38bdf8;">
         <div class="card-overlay"></div>
         <div class="project-card-header">
-          <span class="project-num">02 // SECURITY</span>
+          <span class="project-num">06 // BIOMECHANICS</span>
+          <span class="project-tag release-tag"><i class="fa-brands fa-android"></i> WEB &amp; APK</span>
+        </div>
+        <div class="project-card-content">
+          <h3 class="project-card-title">KINPULSE — MOVEMENT TELEMETRY</h3>
+          <p class="project-card-desc">Real-time posture, joint alignment, and rep-quality telemetry built for web and native Android to quantify physical consistency and form accuracy.</p>
+          <div class="project-stack-pills">
+            <span>Android APK</span><span>Computer Vision</span><span>Telemetry</span>
+          </div>
+          <div class="project-card-footer">
+            <span class="card-action-link">EXPLORE KINPULSE <i class="fa-solid fa-arrow-right"></i></span>
+            <div class="card-footer-actions">
+              <a href="https://github.com/Scempyyy?tab=repositories" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> GITHUB</a>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 07. AUDITOR -->
+      <article class="cyber-project-card" data-category="security" data-project="privacy-auditor" style="--card-accent:#8b5cf6; background-image:url('/assets/projects/phishing-detector.jpg')">
+        <div class="card-overlay"></div>
+        <div class="project-card-header">
+          <span class="project-num">07 // SECURITY</span>
           <span class="project-tag release-tag"><i class="fa-brands fa-android"></i> APK v1.0.0 LIVE</span>
         </div>
         <div class="project-card-content">
           <h3 class="project-card-title">AUDITOR — ANDROID PRIVACY ANALYSIS</h3>
-          <p class="project-card-desc">Local-first static analysis platform inspecting APKs, decoding manifests, fingerprinting tracking SDKs, and generating exportable risk reports.</p>
+          <p class="project-card-desc">Local-first static analysis platform inspecting Android APKs, decoding manifests, fingerprinting tracking SDKs, and generating exportable contextual risk reports.</p>
           <div class="project-stack-pills">
             <span>Kotlin</span><span>Jetpack Compose</span><span>FastAPI</span><span>Room</span>
           </div>
           <div class="project-card-footer">
             <span class="card-action-link">EXPLORE AUDITOR <i class="fa-solid fa-arrow-right"></i></span>
-            <a href="https://github.com/Scempyyy/privacy-auditor/releases/tag/v1.0.0" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-android"></i> GET APK</a>
+            <div class="card-footer-actions">
+              <a href="https://github.com/Scempyyy/privacy-auditor" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> REPO</a>
+              <a href="https://github.com/Scempyyy/privacy-auditor/releases/tag/v1.0.0" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-android"></i> GET APK</a>
+            </div>
           </div>
         </div>
       </article>
 
-      <!-- 03. DRIVER SECURITY SYSTEM -->
-      <article class="cyber-project-card" data-category="ai" data-project="driver-security" style="--card-accent:#ff4655; background-image:url('assets/projects/driver-security.jpg')">
+      <!-- 08. DRIVER SECURITY SYSTEM -->
+      <article class="cyber-project-card" data-category="ai" data-project="driver-security" style="--card-accent:#ff4655; background-image:url('/assets/projects/driver-security.jpg')">
         <div class="card-overlay"></div>
         <div class="project-card-header">
-          <span class="project-num">03 // COMPUTER VISION</span>
+          <span class="project-num">08 // COMPUTER VISION</span>
           <span class="project-tag award-tag"><i class="fa-solid fa-trophy"></i> RUNNER-UP</span>
         </div>
         <div class="project-card-content">
           <h3 class="project-card-title">DRIVER SECURITY (NEURODRIVE AI)</h3>
-          <p class="project-card-desc">Real-time driver drowsiness & attention detection tracking 478 MediaPipe facial landmarks, EAR, MAR, PERCLOS, and alert state machines.</p>
+          <p class="project-card-desc">Real-time driver drowsiness &amp; attention detection tracking 478 MediaPipe facial landmarks, EAR/MAR/PERCLOS ratios, 3D head pose, and escalating safety alerts.</p>
           <div class="project-stack-pills">
             <span>Python</span><span>OpenCV</span><span>MediaPipe</span><span>Vite</span>
           </div>
           <div class="project-card-footer">
             <span class="card-action-link">EXPLORE COMPUTER VISION <i class="fa-solid fa-arrow-right"></i></span>
-            <a href="https://github.com/Scempyyy/driver-security-system" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> REPO</a>
+            <div class="card-footer-actions">
+              <a href="https://github.com/Scempyyy/driver-security-system" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> REPO</a>
+            </div>
           </div>
         </div>
       </article>
 
-      <!-- 04. ROBORABBIT -->
-      <article class="cyber-project-card" data-category="ai" data-project="roborabbit" style="--card-accent:#ec4899; background-image:url('assets/projects/ai-assistant.jpg')">
+      <!-- 09. ROBOOS -->
+      <article class="cyber-project-card" data-category="systems" data-project="roboos" style="--card-accent:#3d8bff; background-image:url('/assets/projects/web-development.jpg')">
         <div class="card-overlay"></div>
         <div class="project-card-header">
-          <span class="project-num">04 // VOICE AI</span>
-          <span class="project-tag system-tag"><i class="fa-solid fa-microphone-lines"></i> LOCAL TTS</span>
-        </div>
-        <div class="project-card-content">
-          <h3 class="project-card-title">ROBORABBIT — VOICE AI COMPANION</h3>
-          <p class="project-card-desc">Personal voice AI assistant combining speech recognition, local Piper neural text-to-speech, computer screen perception, and failover orchestration.</p>
-          <div class="project-stack-pills">
-            <span>Python 3.11</span><span>Piper TTS</span><span>FastAPI</span><span>WebSockets</span>
-          </div>
-          <div class="project-card-footer">
-            <span class="card-action-link">EXPLORE AGENT <i class="fa-solid fa-arrow-right"></i></span>
-            <a href="https://github.com/Scempyyy/Roborabbit" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> REPO</a>
-          </div>
-        </div>
-      </article>
-
-      <!-- 05. ROBOOS -->
-      <article class="cyber-project-card" data-category="systems" data-project="roboos" style="--card-accent:#3d8bff; background-image:url('assets/projects/web-development.jpg')">
-        <div class="card-overlay"></div>
-        <div class="project-card-header">
-          <span class="project-num">05 // ARCH LINUX</span>
+          <span class="project-num">09 // ARCH LINUX</span>
           <span class="project-tag system-tag"><i class="fa-brands fa-linux"></i> BOOTABLE ISO</span>
         </div>
         <div class="project-card-content">
           <h3 class="project-card-title">ROBOOS — CUSTOM LINUX BUILD</h3>
-          <p class="project-card-desc">Custom Arch-based Linux distribution experiment packaged as a bootable ISO with a tailored cyber visual identity and optimized system setup.</p>
+          <p class="project-card-desc">Custom Arch-based Linux distribution packaged via Archiso as a bootable hybrid ISO with a tailored dark-purple cyber identity and preconfigured dev tooling.</p>
           <div class="project-stack-pills">
             <span>Arch Linux</span><span>Archiso</span><span>Bash</span><span>Systemd</span>
           </div>
           <div class="project-card-footer">
             <span class="card-action-link">EXPLORE OS SPECS <i class="fa-solid fa-arrow-right"></i></span>
+            <div class="card-footer-actions">
+              <a href="https://github.com/Scempyyy/roborabbit-2.0" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> REPO</a>
+            </div>
           </div>
         </div>
       </article>
 
-      <!-- 06. PRIVACY BROWSER -->
-      <article class="cyber-project-card" data-category="security" data-project="privacy-browser" style="--card-accent:#10b981; background-image:url('assets/projects/ai-study-buddy.jpg')">
+      <!-- 10. PRIVACY BROWSER -->
+      <article class="cyber-project-card" data-category="security" data-project="privacy-browser" style="--card-accent:#10b981; background-image:url('/assets/projects/ai-study-buddy.jpg')">
         <div class="card-overlay"></div>
         <div class="project-card-header">
-          <span class="project-num">06 // C++20 SECURITY</span>
+          <span class="project-num">10 // C++20 SECURITY</span>
           <span class="project-tag system-tag"><i class="fa-solid fa-shield-virus"></i> SBOM // SYFT</span>
         </div>
         <div class="project-card-content">
           <h3 class="project-card-title">PRIVACY BROWSER + CYBER SHIELD</h3>
-          <p class="project-card-desc">Privacy-first browser architecture and companion exploring safe download staging, SHA-256 validation, and Anchore Syft SBOM transparency.</p>
+          <p class="project-card-desc">Privacy-first C++20 browser architecture exploring isolated download staging, real-time SHA-256 verification, and Anchore Syft SBOM supply-chain transparency.</p>
           <div class="project-stack-pills">
-            <span>C++20</span><span>Syft SBOM</span><span>SHA-256</span><span>Staging</span>
+            <span>C++20</span><span>Syft SBOM</span><span>SHA-256</span><span>Sandboxing</span>
           </div>
           <div class="project-card-footer">
             <span class="card-action-link">EXPLORE BROWSER <i class="fa-solid fa-arrow-right"></i></span>
+            <div class="card-footer-actions">
+              <a href="https://github.com/Scempyyy/phishing-detector" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> REPO</a>
+            </div>
           </div>
         </div>
       </article>
 
-      <!-- 07. CONTENT CREATION -->
-      <article class="cyber-project-card" data-category="systems" data-project="content-creation" style="--card-accent:#e8d6a8; background-image:url('assets/projects/content-creation.jpg')">
+      <!-- 11. CONTENT CREATION -->
+      <article class="cyber-project-card" data-category="systems" data-project="content-creation" style="--card-accent:#e8d6a8; background-image:url('/assets/projects/content-creation.jpg')">
         <div class="card-overlay"></div>
         <div class="project-card-header">
-          <span class="project-num">07 // ARCHIVED</span>
+          <span class="project-num">11 // ARCHIVED</span>
           <span class="project-tag archive-tag"><i class="fa-solid fa-box-archive"></i> ARCHIVE</span>
         </div>
         <div class="project-card-content">
           <h3 class="project-card-title">CONTENT CREATION — DIGITAL MEDIA</h3>
-          <p class="project-card-desc">Finished creator chapter exploring short-form video pacing, motion graphics, retention psychology, and 103.8K+ YouTube audience reach.</p>
+          <p class="project-card-desc">Creator chapter exploring short-form video pacing, motion graphics, and retention analytics—reaching 103.8K+ views and 4,600+ watch hours on YouTube.</p>
           <div class="project-stack-pills">
             <span>Motion Graphics</span><span>Video Editing</span><span>Analytics</span>
           </div>
           <div class="project-card-footer">
             <span class="card-action-link">VIEW CHAPTER <i class="fa-solid fa-arrow-right"></i></span>
-            <a href="https://www.youtube.com/@Scempyy" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-youtube"></i> YOUTUBE</a>
+            <div class="card-footer-actions">
+              <a href="https://www.youtube.com/@Scempyy" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-youtube"></i> YOUTUBE</a>
+              <a href="https://github.com/Scempyyy/content-creation" target="_blank" rel="noopener" class="direct-apk-btn" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> REPO</a>
+            </div>
           </div>
         </div>
       </article>
 
-      <!-- 08. THE PHALANX SUITE -->
+      <!-- 12. THE PHALANX SUITE -->
       <article class="cyber-project-card featured-card" data-category="systems" data-project="phalanx-suite" style="--card-accent:#a855f7; background:linear-gradient(135deg, rgba(30,15,50,0.95), rgba(15,23,42,0.95));">
         <div class="card-overlay"></div>
         <div class="project-card-header">
-          <span class="project-num">08 // SUITE</span>
+          <span class="project-num">12 // SUITE</span>
           <span class="project-tag release-tag" style="background:#a855f7; color:#03080d;"><i class="fa-solid fa-shield-halved"></i> 30 MICRO-SYSTEMS</span>
         </div>
         <div class="project-card-content">
           <h3 class="project-card-title">THE PHALANX SUITE — ZERO-DEPENDENCY REVOLUTION</h3>
-          <p class="project-card-desc">30 autonomous developer tools, security sentinels, FinOps auditors, and edge systems built purely with Python 3 standard library with embedded dark-mode web studios.</p>
+          <p class="project-card-desc">30 autonomous security sentinels, FinOps auditors, and DevOps tools (KeyPhalanx, DockVigil, CodePhalanx, SocketVigil, OrbitVigil) built purely with Python 3 stdlib and embedded dark-mode studios.</p>
           <div class="project-stack-pills">
-            <span>Python 3 StdLib</span><span>Zero-Dependency</span><span>Security</span><span>FinOps</span><span>Web Studios</span>
+            <span>Python 3 StdLib</span><span>Zero-Dependency</span><span>Security</span><span>FinOps</span><span>30 Repos</span>
           </div>
           <div class="project-card-footer">
-            <a href="https://github.com/Scempyyy" target="_blank" rel="noopener" class="direct-apk-btn" style="background:#a855f7; color:#03080d;" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> VIEW 30 REPOSITORIES</a>
+            <span class="card-action-link">EXPLORE 30 SYSTEMS <i class="fa-solid fa-arrow-right"></i></span>
+            <div class="card-footer-actions">
+              <a href="https://github.com/Scempyyy?tab=repositories" target="_blank" rel="noopener" class="direct-apk-btn" style="background:#a855f7; color:#03080d;" onclick="event.stopPropagation()"><i class="fa-brands fa-github"></i> VIEW 30 REPOSITORIES</a>
+            </div>
           </div>
         </div>
       </article>
@@ -803,7 +838,7 @@
 <!-- Click-to-describe Tooltip -->
 <div class="desc-box" id="desc-box"></div>
 
-<script src="/script.js?v=20261204_radio"></script>
+<script src="/script.js?v=20261214_v1"></script>
   <script src="/assets/build-badge.js" defer></script>
 </body>
 </html>
