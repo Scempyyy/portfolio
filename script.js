@@ -321,6 +321,44 @@ const PROJECT_DATA = {
     github: 'https://github.com/Scempyyy/EvoRyz',
     apk: 'https://github.com/Scempyyy/EvoRyz/releases/tag/v1.0.0'
   },
+  'stereoheaven': {
+    title: 'StereoHeaven — Cloud Music & Native Android Player',
+    tagline: 'A dark-violet 320kbps cloud music ecosystem across Web, PWA, and native Android (Media3/ExoPlayer), featuring synced lyrics, Dual Shuffle modes, crossfade, 5-band Studio EQ, Spatial 8D audio, and multi-device Party Aux DJ.',
+    sections: [
+      { icon: '🎧', title: 'Dual Shuffle & Instant Pre-Resolution', body: 'Supports both Playlist-only shuffle and Taste-suggested discovery shuffle, with startup pre-resolution of top tracks to eliminate initial playback latency.' },
+      { icon: '📱', title: 'Native Android APK & Bluetooth Sync', body: 'Packaged as a native Android app with MediaSession lock-screen controls, background playback, sleep timer sync, and seamless crossfade on manual or earpod skips.' },
+      { icon: '🎚️', title: '5-Band Studio EQ & Spatial 8D Audio', body: 'Built-in Web Audio API equalizer, real-time audio visualizer, and live Party Aux DJ rooms powered by WebSockets.' }
+    ],
+    github: 'https://github.com/Scempyyy/stereoheaven'
+  },
+  'freellmapi': {
+    title: 'FreeLLMAPI — Multi-Account OpenAI-Compatible Proxy',
+    tagline: 'Local-first LLM gateway running an OpenAI-compatible /v1 API with automatic multi-account rotation, rate-limit failover, and a live telemetry dashboard.',
+    sections: [
+      { icon: '⚡', title: 'Zero-Downtime Account Rotation', body: 'Automatically rotates across multiple upstream provider sessions when rate limits or quota thresholds are hit, keeping local AI agents uninterrupted.' },
+      { icon: '🔌', title: 'Drop-In OpenAI /v1 Compatibility', body: 'Exposes standard chat completions and model listing endpoints for seamless integration with Roborabbit, CLI tools, and custom apps.' },
+      { icon: '📊', title: 'Live Admin & AutoPilot Console', body: 'Includes a dedicated web dashboard at /admin/freellmapi/ for monitoring active keys, request latency, and token throughput.' }
+    ],
+    github: 'https://github.com/Scempyyy'
+  },
+  'kinpulse': {
+    title: 'KinPulse — Biomechanics & Movement Telemetry',
+    tagline: 'Real-time posture, form, and movement telemetry application built for web and native Android to track physical consistency and rep quality.',
+    sections: [
+      { icon: '🦴', title: 'Real-Time Joint & Posture Tracking', body: 'Analyzes movement symmetry, form alignment, and cadence with low-latency feedback.' },
+      { icon: '📱', title: 'Cross-Platform Web & Android APK', body: 'Shipped as both a responsive web experience and a standalone Android APK for on-the-go tracking.' }
+    ],
+    github: 'https://github.com/Scempyyy'
+  },
+  'jarvis-sentinel': {
+    title: 'Jarvis Sentinel — Hardware Telemetry & Remote Control',
+    tagline: 'System-level command plane for Arch Linux and Acer Nitro hardware: live CPU/GPU thermals, NitroSense fan curves, Tailscale mesh reachability, and Wake-on-LAN.',
+    sections: [
+      { icon: '🌡️', title: 'Thermal & Fan Curve Control', body: 'Custom Linux NitroSense control and live thermal telemetry monitoring without heavy vendor bloat.' },
+      { icon: '🌐', title: 'Tailscale Mesh & Wake-on-LAN', body: 'Securely wakes, monitors, and manages remote servers and workstations directly from the scempyy.me/admin/ console.' }
+    ],
+    github: 'https://github.com/Scempyyy'
+  },
   'privacy-auditor': {
     title: 'Auditor — Android Privacy & Security Auditor',
     tagline: 'A local-first static analysis platform designed to inspect Android apps and APKs, surface risky permissions and tracker fingerprints, and turn technical findings into understandable risk reports.',
