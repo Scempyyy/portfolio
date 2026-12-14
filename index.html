@@ -3,26 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#04060c" />
-  <meta name="description" content="SCEMPYY // Interactive 3D VFX Command Hub — About Owner, Admin Panel, Cloud Music & Browser." />
-  <title>⚡ SCEMPYY // COMMAND HUB</title>
-  <meta property="og:title" content="⚡ SCEMPYY // COMMAND HUB" />
-  <meta property="og:description" content="Interactive 3D VFX Command Hub — About Owner, Admin Panel, Cloud Music & Upcoming Browser." />
+  <meta name="theme-color" content="#090b0f" />
+  <meta name="description" content="Pranav Sharma (@Scempyyy) — Software & Systems Engineer. AI Systems, Mobile Architecture & Local-First Security." />
+  <title>Pranav Sharma — Scempyy</title>
+  <meta property="og:title" content="Pranav Sharma — Scempyy" />
+  <meta property="og:description" content="Software & Systems Engineer — Portfolio, Admin Console, StereoHeaven & Web Proxy." />
   <meta property="og:image" content="https://scempyy.me/assets/og-banner.jpg" />
   <link rel="icon" type="image/jpeg" href="/assets/favicon.jpg" />
   <link rel="stylesheet" href="/assets/fonts/fonts.css" />
   <link rel="stylesheet" href="/assets/fa/all.min.css" />
   <style>
     :root {
-      --bg: #04060c;
-      --cyan: #00f5d4;
-      --violet: #8b5cf6;
-      --amber: #f59e0b;
-      --rose: #f43f5e;
-      --text: #eef4ff;
-      --muted: #8a9bb8;
-      --glass: rgba(10, 16, 30, 0.56);
-      --border: rgba(0, 245, 212, 0.22);
+      --bg: #090b0f;
+      --surface: rgba(16, 20, 28, 0.78);
+      --surface-hover: rgba(22, 27, 38, 0.92);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.18);
+      --accent: #2dd4bf;
+      --text: #f0f4f8;
+      --secondary: #9aa5b4;
+      --muted: #64748b;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -32,7 +32,8 @@
       min-height: 100dvh;
       background: var(--bg);
       color: var(--text);
-      font-family: 'Rajdhani', system-ui, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
       -webkit-tap-highlight-color: transparent;
     }
@@ -44,32 +45,7 @@
       height: 100%;
       z-index: 0;
       pointer-events: none;
-    }
-
-    .aurora {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      background:
-        radial-gradient(circle at 50% 42%, rgba(0, 245, 212, 0.14), transparent 46%),
-        radial-gradient(circle at 18% 80%, rgba(139, 92, 246, 0.14), transparent 42%),
-        radial-gradient(circle at 84% 20%, rgba(0, 245, 212, 0.08), transparent 36%);
-    }
-
-    .scanlines {
-      position: fixed;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      opacity: 0.18;
-      background: repeating-linear-gradient(
-        to bottom,
-        transparent 0px,
-        transparent 2px,
-        rgba(0, 245, 212, 0.04) 3px,
-        transparent 4px
-      );
+      opacity: 0.55;
     }
 
     .warp-flash {
@@ -78,41 +54,22 @@
       z-index: 90;
       pointer-events: none;
       opacity: 0;
-      background: #04060c;
-      transition: opacity 0.22s ease-in;
+      background: var(--bg);
+      transition: opacity 0.2s ease-in;
     }
     .warp-flash.active { opacity: 1; }
-
-    .cursor-ring {
-      position: fixed;
-      top: 0; left: 0;
-      width: 34px; height: 34px;
-      border: 1.5px solid rgba(0, 245, 212, 0.65);
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 95;
-      transform: translate(-50%, -50%);
-      transition: width 0.2s, height 0.2s, border-color 0.2s, background 0.2s;
-      display: none;
-    }
-    .cursor-ring.hovered {
-      width: 52px; height: 52px;
-      border-color: var(--violet);
-      background: rgba(139, 92, 246, 0.08);
-    }
-    @media (pointer: fine) { .cursor-ring { display: block; } }
 
     .hub-shell {
       position: relative;
       z-index: 10;
       min-height: 100dvh;
-      max-width: 1220px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 20px 20px 28px;
+      padding: 24px 24px 32px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 22px;
+      gap: 28px;
     }
 
     .hud-top {
@@ -120,38 +77,35 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 10px 16px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 999px;
-      background: rgba(8, 13, 24, 0.62);
-      backdrop-filter: blur(18px);
-      font-size: 0.85rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
+      padding: 12px 20px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      font-size: 0.8125rem;
     }
     .hud-brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-family: 'Oswald', sans-serif;
       font-weight: 600;
-      letter-spacing: 0.16em;
-      color: var(--cyan);
+      letter-spacing: -0.01em;
+      color: var(--text);
     }
     .hud-dot {
-      width: 8px; height: 8px;
+      width: 7px; height: 7px;
       border-radius: 50%;
-      background: var(--cyan);
-      box-shadow: 0 0 12px var(--cyan);
+      background: var(--accent);
     }
     .hud-meta {
       display: flex;
       align-items: center;
       gap: 16px;
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      font-size: 0.75rem;
       color: var(--muted);
-      font-weight: 600;
     }
-    .hud-meta span b { color: var(--text); }
+    .hud-meta span b { color: var(--secondary); font-weight: 500; }
 
     .stage {
       flex: 1;
@@ -159,110 +113,107 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 26px;
+      gap: 24px;
       perspective: 1100px;
     }
 
-    /* Giant Centerpiece: ABOUT OWNER */
+    /* Primary Profile Card */
     .hero-portal {
       position: relative;
       width: 100%;
       max-width: 760px;
-      padding: 42px 32px;
-      border-radius: 26px;
-      background: linear-gradient(145deg, rgba(11, 20, 38, 0.78), rgba(8, 12, 24, 0.56));
-      border: 1px solid rgba(0, 245, 212, 0.34);
-      backdrop-filter: blur(22px);
+      padding: 36px 32px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(20px);
       text-decoration: none;
       color: inherit;
       text-align: center;
       overflow: hidden;
       transform-style: preserve-3d;
-      box-shadow:
-        0 24px 70px rgba(0, 0, 0, 0.65),
-        inset 0 0 40px rgba(0, 245, 212, 0.06);
-      transition: border-color 0.25s, box-shadow 0.25s;
+      transition: border-color 0.2s ease, background 0.2s ease;
       cursor: pointer;
     }
     .hero-portal::before {
       content: '';
       position: absolute;
       inset: 0;
-      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 245, 212, 0.16), transparent 65%);
+      background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.04), transparent 65%);
       opacity: 0;
-      transition: opacity 0.25s;
+      transition: opacity 0.2s;
       pointer-events: none;
     }
     .hero-portal:hover::before { opacity: 1; }
     .hero-portal:hover {
-      border-color: rgba(0, 245, 212, 0.78);
-      box-shadow:
-        0 28px 90px rgba(0, 245, 212, 0.16),
-        inset 0 0 50px rgba(139, 92, 246, 0.12);
+      border-color: var(--border-hover);
+      background: var(--surface-hover);
+    }
+
+    .hero-avatar {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      margin: 0 auto 16px;
+      display: block;
     }
 
     .hero-kicker {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 5px 14px;
+      padding: 4px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(0, 245, 212, 0.3);
-      background: rgba(0, 245, 212, 0.08);
-      color: var(--cyan);
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--secondary);
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      font-size: 0.75rem;
+      font-weight: 500;
       margin-bottom: 14px;
     }
 
     .hero-title {
-      font-family: 'Oswald', sans-serif;
-      font-size: clamp(2.8rem, 8vw, 5.4rem);
-      font-weight: 700;
-      line-height: 0.96;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: #ffffff;
-      text-shadow: 0 0 34px rgba(0, 245, 212, 0.26);
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      color: var(--text);
     }
     .hero-title span {
-      color: var(--cyan);
+      color: var(--secondary);
+      font-weight: 500;
     }
 
     .hero-sub {
-      margin-top: 12px;
-      font-size: clamp(1rem, 2.2vw, 1.2rem);
-      color: var(--muted);
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      font-weight: 600;
+      margin-top: 10px;
+      font-size: 1rem;
+      color: var(--secondary);
+      font-weight: 400;
+      line-height: 1.5;
     }
 
     .hero-cta {
-      margin-top: 22px;
+      margin-top: 24px;
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      padding: 11px 24px;
-      border-radius: 10px;
-      background: rgba(0, 245, 212, 0.14);
-      border: 1px solid rgba(0, 245, 212, 0.45);
-      color: var(--cyan);
-      font-weight: 700;
-      font-size: 0.92rem;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      transition: transform 0.2s, background 0.2s;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 8px;
+      background: var(--text);
+      color: var(--bg);
+      font-weight: 500;
+      font-size: 0.875rem;
+      transition: transform 0.18s ease, opacity 0.18s ease;
     }
     .hero-portal:hover .hero-cta {
-      background: var(--cyan);
-      color: #031014;
-      transform: translateY(-2px);
+      opacity: 0.92;
+      transform: translateY(-1px);
     }
 
-    /* Surrounding Portal Grid */
+    /* Portal Grid */
     .portal-grid {
       width: 100%;
       display: grid;
@@ -275,106 +226,91 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 14px;
-      padding: 20px 22px;
-      border-radius: 18px;
-      background: var(--glass);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(20px);
+      gap: 16px;
+      padding: 20px 24px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
       text-decoration: none;
       color: inherit;
       overflow: hidden;
       transform-style: preserve-3d;
-      transition: border-color 0.24s, box-shadow 0.24s, transform 0.24s;
+      transition: border-color 0.2s ease, background 0.2s ease;
       cursor: pointer;
     }
     .portal-card::before {
       content: '';
       position: absolute;
       inset: 0;
-      background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(139, 92, 246, 0.18), transparent 65%);
+      background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.035), transparent 65%);
       opacity: 0;
-      transition: opacity 0.24s;
+      transition: opacity 0.2s;
       pointer-events: none;
     }
     .portal-card:hover::before { opacity: 1; }
     .portal-card:hover {
-      border-color: rgba(0, 245, 212, 0.55);
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 24px rgba(0, 245, 212, 0.1);
+      border-color: var(--border-hover);
+      background: var(--surface-hover);
     }
 
     .card-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
     }
     .card-icon {
-      width: 42px; height: 42px;
-      border-radius: 12px;
+      width: 36px; height: 36px;
+      border-radius: 8px;
       display: grid;
       place-items: center;
-      font-size: 1.15rem;
-      background: rgba(0, 245, 212, 0.1);
-      border: 1px solid rgba(0, 245, 212, 0.28);
-      color: var(--cyan);
+      font-size: 0.95rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--secondary);
+      transition: color 0.2s ease, border-color 0.2s ease;
     }
-    .portal-card[data-accent="violet"] .card-icon {
-      background: rgba(139, 92, 246, 0.12);
-      border-color: rgba(139, 92, 246, 0.35);
-      color: #c4b5fd;
-    }
-    .portal-card[data-accent="amber"] .card-icon {
-      background: rgba(245, 158, 11, 0.12);
-      border-color: rgba(245, 158, 11, 0.35);
-      color: #fcd34d;
-    }
-    .portal-card[data-accent="rose"] .card-icon {
-      background: rgba(244, 63, 94, 0.12);
-      border-color: rgba(244, 63, 94, 0.35);
-      color: #fda4af;
+    .portal-card:hover .card-icon {
+      color: var(--text);
+      border-color: var(--border-hover);
     }
 
     .card-badge {
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      font-size: 0.7rem;
+      font-weight: 500;
+      border: 1px solid var(--border);
       color: var(--muted);
-    }
-    .card-badge.soon {
-      border-color: rgba(245, 158, 11, 0.45);
-      color: #fcd34d;
-      background: rgba(245, 158, 11, 0.08);
     }
 
     .card-title {
-      font-family: 'Oswald', sans-serif;
-      font-size: 1.45rem;
+      font-size: 1.05rem;
       font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      letter-spacing: -0.01em;
+      color: var(--text);
     }
     .card-desc {
-      margin-top: 4px;
-      color: var(--muted);
-      font-size: 0.95rem;
-      font-weight: 500;
-      line-height: 1.35;
+      margin-top: 6px;
+      color: var(--secondary);
+      font-size: 0.875rem;
+      font-weight: 400;
+      line-height: 1.45;
     }
 
     .card-foot {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.78rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--cyan);
-      font-weight: 700;
+      font-size: 0.8125rem;
+      color: var(--muted);
+      font-weight: 500;
+      transition: color 0.2s ease;
+    }
+    .portal-card:hover .card-foot {
+      color: var(--accent);
     }
 
     .hud-bottom {
@@ -382,40 +318,43 @@
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 10px;
-      font-size: 0.8rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
+      gap: 12px;
+      font-size: 0.78rem;
       color: var(--muted);
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
     }
     .quick-pills {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
     .quick-pill {
-      padding: 6px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(10, 16, 30, 0.5);
-      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--secondary);
       text-decoration: none;
-      font-weight: 600;
-      transition: border-color 0.2s, color 0.2s;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 500;
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
     }
     .quick-pill:hover {
-      border-color: var(--cyan);
-      color: var(--cyan);
+      border-color: var(--border-hover);
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
     }
 
-    /* Browser Coming Soon Modal */
+    /* Guestbook Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 80;
-      background: rgba(3, 5, 10, 0.78);
-      backdrop-filter: blur(12px);
+      background: rgba(5, 7, 10, 0.76);
+      backdrop-filter: blur(10px);
       display: none;
       place-items: center;
       padding: 20px;
@@ -424,46 +363,40 @@
     .modal-box {
       width: 100%;
       max-width: 440px;
-      padding: 28px;
-      border-radius: 20px;
-      background: rgba(11, 18, 32, 0.94);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      text-align: center;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      padding: 24px;
+      border-radius: 14px;
+      background: #10141c;
+      border: 1px solid var(--border-hover);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
     .modal-box h3 {
-      font-family: 'Oswald', sans-serif;
-      font-size: 1.7rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: #fcd34d;
-    }
-    .modal-box p {
-      margin-top: 10px;
-      color: var(--muted);
-      font-size: 1rem;
-      line-height: 1.5;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
     }
     .modal-close {
-      margin-top: 20px;
-      padding: 10px 24px;
-      border-radius: 10px;
-      border: 1px solid rgba(0, 245, 212, 0.45);
-      background: rgba(0, 245, 212, 0.14);
-      color: var(--cyan);
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--text);
+      color: var(--bg);
       font-family: inherit;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
+      font-size: 0.85rem;
+      font-weight: 500;
       cursor: pointer;
+    }
+    .modal-close.icon-btn {
+      background: transparent;
+      color: var(--secondary);
+      padding: 4px 10px;
     }
 
     @media (max-width: 900px) {
       .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 600px) {
-      .hub-shell { padding: 14px 14px 22px; gap: 16px; }
-      .hero-portal { padding: 30px 18px; }
+      .hub-shell { padding: 16px 16px 24px; gap: 20px; }
+      .hero-portal { padding: 28px 20px; }
       .portal-grid { grid-template-columns: 1fr; gap: 12px; }
       .hud-meta .hide-sm { display: none; }
     }
@@ -471,111 +404,106 @@
 </head>
 <body>
   <canvas id="vfx-canvas"></canvas>
-  <div class="aurora"></div>
-  <div class="scanlines"></div>
   <div class="warp-flash" id="warp-flash"></div>
-  <div class="cursor-ring" id="cursor-ring"></div>
 
   <div class="hub-shell">
     <header class="hud-top">
       <div class="hud-brand">
         <span class="hud-dot"></span>
-        <span>SCEMPYY // HUB</span>
+        <span>scempyy.me</span>
       </div>
       <div class="hud-meta">
-        <span class="hide-sm">SYS: <b>ONLINE</b></span>
+        <span class="hide-sm">Status: <b>Online</b></span>
         <span id="hud-clock">--:--:--</span>
       </div>
     </header>
 
     <main class="stage">
-      <!-- Giant Centerpiece -->
       <a href="/about/" class="hero-portal tilt-node" data-warp="/about/">
-        <img src="/assets/owner-avatar.webp" alt="Pranav Sharma" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid var(--cyan);box-shadow:0 0 26px rgba(0,245,212,0.45);margin:0 auto 12px;display:block;" />
-        <div class="hero-kicker"><i class="fa-solid fa-bolt"></i> PRIMARY NODE // PRANAV SHARMA</div>
-        <h1 class="hero-title">ABOUT <span>OWNER</span></h1>
-        <p class="hero-sub">AI Systems · Cyber Command · Full-Stack Architecture</p>
-        <div class="hero-cta">ENTER PORTFOLIO <i class="fa-solid fa-arrow-right"></i></div>
+        <img src="/assets/owner-avatar.webp" alt="Pranav Sharma" class="hero-avatar" />
+        <div class="hero-kicker">Pranav Sharma · @Scempyyy</div>
+        <h1 class="hero-title">Software &amp; <span>Systems Engineer</span></h1>
+        <p class="hero-sub">AI systems, mobile architecture, and local-first security engineering</p>
+        <div class="hero-cta">View portfolio <i class="fa-solid fa-arrow-right"></i></div>
       </a>
 
-      <!-- Surrounding Portals -->
       <section class="portal-grid">
-        <a href="/admin/" class="portal-card tilt-node" data-warp="/admin/" data-accent="cyan">
+        <a href="/admin/" class="portal-card tilt-node" data-warp="/admin/">
           <div class="card-top">
             <div class="card-icon"><i class="fa-solid fa-shield-halved"></i></div>
-            <span class="card-badge">SECURE</span>
+            <span class="card-badge">Console</span>
           </div>
           <div>
-            <div class="card-title">ADMIN PANEL</div>
-            <div class="card-desc">Server Wake-on-LAN, laptop control, live telemetry &amp; sentinel.</div>
+            <div class="card-title">Admin Panel</div>
+            <div class="card-desc">Server Wake-on-LAN, laptop control, live telemetry, and sentinel.</div>
           </div>
-          <div class="card-foot"><span>LAUNCH CONSOLE</span><i class="fa-solid fa-chevron-right"></i></div>
+          <div class="card-foot"><span>Open console</span><i class="fa-solid fa-arrow-right"></i></div>
         </a>
 
-        <a href="/music/" class="portal-card tilt-node" data-warp="/music/" data-accent="violet">
+        <a href="/music/" class="portal-card tilt-node" data-warp="/music/">
           <div class="card-top">
             <div class="card-icon"><i class="fa-solid fa-headphones"></i></div>
-            <span class="card-badge">CLOUD</span>
+            <span class="card-badge">Audio</span>
           </div>
           <div>
-            <div class="card-title">STEREOHEAVEN</div>
-            <div class="card-desc">A little heaven in every sound — cloud music, synced lyrics &amp; Party DJ.</div>
+            <div class="card-title">StereoHeaven</div>
+            <div class="card-desc">Cloud music player with synced lyrics, studio EQ, and Party DJ.</div>
           </div>
-          <div class="card-foot"><span>OPEN PLAYER</span><i class="fa-solid fa-chevron-right"></i></div>
+          <div class="card-foot"><span>Open player</span><i class="fa-solid fa-arrow-right"></i></div>
         </a>
 
-        <a href="/browser/" class="portal-card tilt-node" data-warp="/browser/" data-accent="amber">
+        <a href="/browser/" class="portal-card tilt-node" data-warp="/browser/">
           <div class="card-top">
             <div class="card-icon"><i class="fa-solid fa-globe"></i></div>
-            <span class="card-badge" style="border-color:rgba(245,158,11,0.45);color:#fcd34d;">LIVE</span>
+            <span class="card-badge">Proxy</span>
           </div>
           <div>
-            <div class="card-title">WEB BROWSER</div>
-            <div class="card-desc">Multi-tab in-site web browser routed through your cloud proxy.</div>
+            <div class="card-title">Web Browser</div>
+            <div class="card-desc">Multi-tab in-site browser routed through the cloud proxy.</div>
           </div>
-          <div class="card-foot" style="color:#fcd34d;"><span>OPEN BROWSER</span><i class="fa-solid fa-chevron-right"></i></div>
+          <div class="card-foot"><span>Open browser</span><i class="fa-solid fa-arrow-right"></i></div>
         </a>
 
-        <a href="/admin/radio/" class="portal-card tilt-node" data-warp="/admin/radio/" data-accent="rose">
+        <a href="/admin/radio/" class="portal-card tilt-node" data-warp="/admin/radio/">
           <div class="card-top">
             <div class="card-icon"><i class="fa-solid fa-tower-broadcast"></i></div>
-            <span class="card-badge">LIVE</span>
+            <span class="card-badge">Stream</span>
           </div>
           <div>
-            <div class="card-title">RADIO DECK</div>
-            <div class="card-desc">24/7 vibe switcher, live track queue &amp; remote playback.</div>
+            <div class="card-title">Radio Deck</div>
+            <div class="card-desc">24/7 vibe switcher, live track queue, and remote playback.</div>
           </div>
-          <div class="card-foot"><span>TUNE IN</span><i class="fa-solid fa-chevron-right"></i></div>
+          <div class="card-foot"><span>Tune in</span><i class="fa-solid fa-arrow-right"></i></div>
         </a>
 
-        <a href="/about/#projects" class="portal-card tilt-node" data-warp="/about/#projects" data-accent="cyan">
+        <a href="/about/#projects" class="portal-card tilt-node" data-warp="/about/#projects">
           <div class="card-top">
             <div class="card-icon"><i class="fa-solid fa-cubes"></i></div>
-            <span class="card-badge">ARCHIVE</span>
+            <span class="card-badge">Builds</span>
           </div>
           <div>
-            <div class="card-title">PROJECTS</div>
-            <div class="card-desc">NeuroDrive, KinPulse, Jarvis Sentinel &amp; AI builds.</div>
+            <div class="card-title">Projects</div>
+            <div class="card-desc">EvoRyz, Auditor, NeuroDrive AI, Roborabbit, and Phalanx Suite.</div>
           </div>
-          <div class="card-foot"><span>EXPLORE BUILDS</span><i class="fa-solid fa-chevron-right"></i></div>
+          <div class="card-foot"><span>Explore builds</span><i class="fa-solid fa-arrow-right"></i></div>
         </a>
 
-        <a href="/about/#contact" class="portal-card tilt-node" data-warp="/about/#contact" data-accent="violet">
+        <a href="/about/#contact" class="portal-card tilt-node" data-warp="/about/#contact">
           <div class="card-top">
             <div class="card-icon"><i class="fa-solid fa-paper-plane"></i></div>
-            <span class="card-badge">DIRECT</span>
+            <span class="card-badge">Direct</span>
           </div>
           <div>
-            <div class="card-title">CONTACT &amp; CV</div>
-            <div class="card-desc">Email, GitHub, resume download &amp; direct links.</div>
+            <div class="card-title">Contact &amp; CV</div>
+            <div class="card-desc">Email, GitHub, resume PDF, and direct social channels.</div>
           </div>
-          <div class="card-foot"><span>CONNECT</span><i class="fa-solid fa-chevron-right"></i></div>
+          <div class="card-foot"><span>Connect</span><i class="fa-solid fa-arrow-right"></i></div>
         </a>
       </section>
     </main>
 
     <footer class="hud-bottom">
-      <span>SCEMPYY.ME // WEBGL VFX ENGINE • CTRL+K</span>
+      <span>Pranav Sharma · scempyy.me</span>
       <div class="quick-pills">
         <a class="quick-pill" href="/about/">About</a>
         <a class="quick-pill" href="/admin/">Admin</a>
@@ -586,17 +514,17 @@
   </div>
 
   <div class="modal-backdrop" id="guestbook-modal">
-    <div class="modal-box" style="text-align:left;border-color:rgba(0,245,212,0.4);">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 style="color:var(--cyan);font-size:1.4rem;"><i class="fa-solid fa-comments"></i> GUESTBOOK</h3>
-        <button class="modal-close" id="close-gb-modal" style="margin:0;padding:5px 12px;">✕</button>
+        <h3>Guestbook</h3>
+        <button class="modal-close icon-btn" id="close-gb-modal">✕</button>
       </div>
       <div id="hub-gb-rx" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;"></div>
-      <div id="hub-gb-list" style="margin-top:12px;max-height:140px;overflow-y:auto;font-size:0.88rem;color:#cbd5e1;display:flex;flex-direction:column;gap:6px;"></div>
-      <form id="hub-gb-form" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
-        <input id="hub-gb-name" type="text" placeholder="Your name..." maxlength="30" required style="padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#050811;color:#fff;" />
-        <input id="hub-gb-msg" type="text" placeholder="Leave a note for Scempyy..." maxlength="160" required style="padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#050811;color:#fff;" />
-        <button class="modal-close" type="submit" style="margin-top:4px;">POST NOTE</button>
+      <div id="hub-gb-list" style="margin-top:12px;max-height:140px;overflow-y:auto;font-size:0.85rem;color:var(--secondary);display:flex;flex-direction:column;gap:8px;"></div>
+      <form id="hub-gb-form" style="margin-top:14px;display:flex;flex-direction:column;gap:8px;">
+        <input id="hub-gb-name" type="text" placeholder="Name" maxlength="30" required style="padding:9px 12px;border-radius:8px;border:1px solid var(--border);background:#090b0f;color:var(--text);font-family:inherit;font-size:0.875rem;" />
+        <input id="hub-gb-msg" type="text" placeholder="Leave a note" maxlength="160" required style="padding:9px 12px;border-radius:8px;border:1px solid var(--border);background:#090b0f;color:var(--text);font-family:inherit;font-size:0.875rem;" />
+        <button class="modal-close" type="submit" style="margin-top:4px;">Post note</button>
       </form>
     </div>
   </div>
@@ -691,15 +619,15 @@
       const coreGroup = new THREE.Group();
       const ico = new THREE.Mesh(
         new THREE.IcosahedronGeometry(4.2, 1),
-        new THREE.MeshBasicMaterial({ color: 0x00f5d4, wireframe: true, transparent: true, opacity: 0.22 })
+        new THREE.MeshBasicMaterial({ color: 0x334155, wireframe: true, transparent: true, opacity: 0.14 })
       );
       const ring1 = new THREE.Mesh(
-        new THREE.TorusGeometry(6.2, 0.04, 12, 96),
-        new THREE.MeshBasicMaterial({ color: 0x8b5cf6, transparent: true, opacity: 0.42 })
+        new THREE.TorusGeometry(6.2, 0.03, 12, 96),
+        new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.18 })
       );
       const ring2 = new THREE.Mesh(
-        new THREE.TorusGeometry(7.6, 0.03, 12, 96),
-        new THREE.MeshBasicMaterial({ color: 0x00f5d4, transparent: true, opacity: 0.28 })
+        new THREE.TorusGeometry(7.6, 0.02, 12, 96),
+        new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.12 })
       );
       ring1.rotation.x = Math.PI * 0.35;
       ring2.rotation.y = Math.PI * 0.4;
@@ -707,31 +635,31 @@
       coreGroup.position.set(0, 1.2, -4);
       scene.add(coreGroup);
 
-      // 1500 Depth Particles
-      const count = 1500;
+      // Subtle Depth Particles
+      const count = 900;
       const pos = new Float32Array(count * 3);
       const col = new Float32Array(count * 3);
-      const c1 = new THREE.Color(0x00f5d4);
-      const c2 = new THREE.Color(0x8b5cf6);
+      const c1 = new THREE.Color(0x64748b);
+      const c2 = new THREE.Color(0x2dd4bf);
       for (let i = 0; i < count; i++) {
         pos[i * 3] = (Math.random() - 0.5) * 60;
         pos[i * 3 + 1] = (Math.random() - 0.5) * 44;
         pos[i * 3 + 2] = (Math.random() - 0.5) * 80;
-        const c = Math.random() > 0.4 ? c1 : c2;
+        const c = Math.random() > 0.25 ? c1 : c2;
         col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
       }
       const pGeo = new THREE.BufferGeometry();
       pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       pGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      const pMat = new THREE.PointsMaterial({ size: 0.14, vertexColors: true, transparent: true, opacity: 0.85 });
+      const pMat = new THREE.PointsMaterial({ size: 0.11, vertexColors: true, transparent: true, opacity: 0.45 });
       const stars = new THREE.Points(pGeo, pMat);
       scene.add(stars);
 
-      // Cyber Grid Floor
-      const grid = new THREE.GridHelper(90, 45, 0x00f5d4, 0x16243d);
+      // Subtle Grid Floor
+      const grid = new THREE.GridHelper(90, 45, 0x1e293b, 0x0f172a);
       grid.position.y = -10;
       grid.material.transparent = true;
-      grid.material.opacity = 0.28;
+      grid.material.opacity = 0.22;
       scene.add(grid);
 
       window.addEventListener('resize', () => {
@@ -841,7 +769,7 @@
           };
           rxBox.appendChild(b);
         });
-        document.getElementById('hub-gb-list').innerHTML = (d.notes || []).slice(0, 8).map((n) => `<div><b style="color:var(--cyan);">${n.name}:</b> ${n.message}</div>`).join('') || '<div>No notes yet — say hi!</div>';
+        document.getElementById('hub-gb-list').innerHTML = (d.notes || []).slice(0, 8).map((n) => `<div><b style="color:var(--text);">${n.name}:</b> ${n.message}</div>`).join('') || '<div>No notes yet — say hi!</div>';
       } catch (_) {}
     }
     document.getElementById('open-gb-btn').addEventListener('click', () => { playClick(); gbModal.classList.add('open'); loadHubGuestbook(); });

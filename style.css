@@ -4,31 +4,31 @@
    ========================================================================== */
 
 :root {
-  --bg-deep: #03070b;
-  --bg-surface: #070e14;
-  --bg-card: rgba(10, 20, 29, 0.75);
-  --bg-card-hover: rgba(15, 30, 44, 0.9);
+  --bg-deep: #090b0f;
+  --bg-surface: #0d1117;
+  --bg-card: rgba(16, 20, 28, 0.84);
+  --bg-card-hover: rgba(22, 27, 38, 0.94);
   
-  --line-dim: rgba(56, 189, 248, 0.12);
-  --line-bright: rgba(56, 189, 248, 0.35);
-  --line-strong: rgba(56, 189, 248, 0.6);
+  --line-dim: rgba(255, 255, 255, 0.08);
+  --line-bright: rgba(255, 255, 255, 0.16);
+  --line-strong: rgba(45, 212, 191, 0.45);
 
-  --cyan: #00f0ff;
-  --cyan-dim: #0284c7;
+  --cyan: #2dd4bf;
+  --cyan-dim: #0d9488;
   --amber: #f59e0b;
-  --amber-glow: rgba(245, 158, 11, 0.35);
+  --amber-glow: rgba(245, 158, 11, 0.2);
   --green: #10b981;
   --purple: #a855f7;
-  --red: #ff4655;
+  --red: #f43f5e;
 
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
+  --text-main: #f0f4f8;
+  --text-muted: #9aa5b4;
   --text-dim: #64748b;
 
-  --font-display: "Oswald", "Arial Narrow", sans-serif;
-  --font-tech: "Rajdhani", "Oswald", sans-serif;
-  --font-ui: "Inter", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "Courier New", Courier, monospace;
+  --font-display: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --font-tech: "Rajdhani", "Inter", sans-serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
 *, *::before, *::after {
@@ -43,11 +43,10 @@ html, body {
   background-color: var(--bg-deep);
   color: var(--text-main);
   font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
   font-size: 14px;
   line-height: 1.5;
-  selection-background-color: var(--cyan);
-  selection-color: #000;
 }
 
 /* Custom Scrollbars */
@@ -56,11 +55,11 @@ html, body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(3, 7, 11, 0.9);
+  background: var(--bg-deep);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--line-strong);
-  border-radius: 2px;
+  background: var(--line-bright);
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--cyan);
@@ -72,6 +71,7 @@ html, body {
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  opacity: 0.45;
 }
 
 #matrix-canvas {
@@ -83,28 +83,16 @@ html, body {
   transition: opacity 0.4s ease;
 }
 body.matrix-active #matrix-canvas {
-  opacity: 0.85;
+  opacity: 0.75;
 }
 
-/* CRT & Scanline Overlay */
+/* CRT & Scanline Overlay disabled for clean legibility */
 .crt-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
-              linear-gradient(90deg, rgba(255, 0, 0, 0.015), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.015));
-  background-size: 100% 3px, 6px 100%;
-  opacity: 0.6;
+  display: none;
 }
 
 .ambient-glow {
-  position: fixed;
-  border-radius: 50%;
-  filter: blur(120px);
-  pointer-events: none;
-  z-index: 1;
-  opacity: 0.15;
+  display: none;
 }
 .ambient-glow-1 {
   width: 500px;
