@@ -95,11 +95,11 @@ setInterval(updateLiveClock, 1000);
 // ===== 3. TYPEWRITER EFFECT =====
 const phrases = [
   "Building practical software, local AI systems, and privacy-first tools.",
-  "Shipped EvoRyz v1.0.0 APK — 100-Day Winter Arc Challenge Engine.",
-  "1,602 verified GitHub commits with unbroken 366-day streak.",
-  "Android Privacy Auditor: Local-first DEX & manifest static analysis.",
-  "NeuroDrive AI: Real-time 478-point facial computer vision safety.",
-  "RoboRabbit: Voice AI companion with local Piper neural TTS."
+  "StereoHeaven: 320kbps cloud music ecosystem across Web, PWA & Android APK.",
+  "FreeLLMAPI: 34 free LLM providers & 635 endpoints behind one /v1 gateway.",
+  "3,138+ GitHub contributions with an unbroken 366-day daily streak.",
+  "RoboRabbit 2.0: Multi-device JARVIS AI across Laptop, Server & Mobile.",
+  "EvoRyz & Privacy Auditor: Production Android APKs shipped on GitHub."
 ];
 let phraseIdx = 0, charIdx = 0, isDeleting = false;
 const typeEl = document.getElementById('typewriter-text');
@@ -654,8 +654,8 @@ function openInfoPage(type) {
               <p>Engineered and demonstrated NeuroDrive AI real-time driver drowsiness monitoring at tech fest.</p>
             </div>
             <div>
-              <span>03</span><b>SHIPPING BUILDS</b>
-              <p>Packaged & released EvoRyz v1.0.0 and Android Privacy Auditor v1.0.0, maintaining a 366-day dev streak.</p>
+              <span>03</span><b>SHIPPING ECOSYSTEMS</b>
+              <p>Shipped StereoHeaven, FreeLLMAPI (635 endpoints), Roborabbit 2.0, EvoRyz v1.0.0, Privacy Auditor v1.0.0, and the 30-tool Phalanx Suite.</p>
             </div>
           </div>
         </div>
@@ -676,28 +676,35 @@ function openInfoPage(type) {
               <div class="achievement-icon text-amber"><i class="fa-solid fa-fire"></i></div>
               <div>
                 <strong>366-DAY ACTIVE DEV STREAK</strong>
-                <span>Maintained an unbroken daily commit streak across 2025–2026 with 1,602 contributions recorded.</span>
+                <span>Maintained an unbroken daily commit streak across 2025–2026 with 3,138+ verified contributions recorded.</span>
+              </div>
+            </div>
+            <div class="achievement-line">
+              <div class="achievement-icon text-cyan"><i class="fa-solid fa-bolt"></i></div>
+              <div>
+                <strong>FREELMAPI &amp; PHALANX SUITE</strong>
+                <span>Built a 34-provider, 635-model OpenAI /v1 gateway and 30 zero-dependency Python 3 security &amp; FinOps micro-systems.</span>
               </div>
             </div>
             <div class="achievement-line">
               <div class="achievement-icon text-purple"><i class="fa-solid fa-trophy"></i></div>
               <div>
                 <strong>AI TECH FEST — RUNNER-UP</strong>
-                <span>Engineered and demonstrated a real-time computer vision driver drowsiness detection system with MediaPipe facial telemetry. Finished runner-up.</span>
+                <span>Engineered and demonstrated NeuroDrive AI, a real-time computer vision driver drowsiness system with 478-point MediaPipe telemetry.</span>
               </div>
             </div>
             <div class="achievement-line">
               <div class="achievement-icon text-cyan"><i class="fa-solid fa-medal"></i></div>
               <div>
                 <strong>GITHUB ACHIEVEMENTS UNLOCKED</strong>
-                <span>Awarded GitHub Pull Shark, Quickdraw, YOLO, and Pair Extraordinaire badges on public engineering work.</span>
+                <span>Awarded GitHub Pull Shark, Quickdraw, YOLO, and Pair Extraordinaire badges across 48 public &amp; private repositories.</span>
               </div>
             </div>
             <div class="achievement-line">
               <div class="achievement-icon text-green"><i class="fa-solid fa-rocket"></i></div>
               <div>
-                <strong>04 PRODUCTION BUILDS & APKS</strong>
-                <span>Packaged, tested, and shipped standalone Android APK releases for EvoRyz v1.0.0 and Auditor v1.0.0.</span>
+                <strong>06 PRODUCTION APKS &amp; ECOSYSTEMS</strong>
+                <span>Packaged and shipped standalone Android APKs &amp; live platforms for EvoRyz v1.0.0, Auditor v1.0.0, StereoHeaven, KinPulse, and Roborabbit 2.0.</span>
               </div>
             </div>
           </article>
@@ -850,7 +857,7 @@ function executeTerminalCommand(cmd) {
       printTerm(`
         <span class="text-amber">🔥 GITHUB STREAK TELEMETRY</span><br>
         &bull; Current Daily Streak: <strong>366 Days</strong> (Active)<br>
-        &bull; Total Contributions: <strong>1,602 Commits</strong><br>
+        &bull; Total Contributions: <strong>3,138+ Contributions</strong><br>
         &bull; Missing Days in Year: <strong>0 (100% Continuity)</strong><br>
         &bull; Permanent Streak Card: <strong>69 Streak Locked Forever</strong>
       `);
