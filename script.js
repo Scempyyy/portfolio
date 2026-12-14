@@ -415,7 +415,7 @@ const PROJECT_DATA = {
       { icon: '📦', title: 'Automated SBOM Generation (Syft)', body: 'Integrates Anchore Syft to automatically inspect application binaries and archives, producing Software Bill of Materials (SBOM) for supply-chain vulnerability inspection.' },
       { icon: '🛡️', title: 'Local-First Threat Heuristics', body: 'Performs all inspection routines locally on-device, ensuring zero sensitive user file data or metadata leaves the local machine.' }
     ],
-    github: 'https://github.com/Scempyyy/phishing-detector'
+    github: 'https://github.com/Scempyyy/PrivacyBrowser-CyberShield'
   },
   'content-creation': {
     title: 'Content Creation — Digital Media & Analytics',
