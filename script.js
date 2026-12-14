@@ -329,7 +329,8 @@ const PROJECT_DATA = {
       { icon: '📱', title: 'Native Android APK & Bluetooth Sync', body: 'Packaged as a native Android app with MediaSession lock-screen controls, background playback, sleep timer sync, and seamless crossfade on manual or earpod skips.' },
       { icon: '🎚️', title: '5-Band Studio EQ & Spatial 8D Audio', body: 'Built-in Web Audio API equalizer, real-time audio visualizer, and live Party Aux DJ rooms powered by WebSockets.' }
     ],
-    github: 'https://github.com/Scempyyy/stereoheaven'
+    github: 'https://github.com/Scempyyy/stereoheaven',
+    apk: 'https://github.com/Scempyyy/stereoheaven/releases/tag/v1.0.3'
   },
   'freellmapi': {
     title: 'FreeLLMAPI — Multi-Account OpenAI-Compatible Proxy',
@@ -1230,3 +1231,54 @@ document.querySelectorAll('[data-desc]').forEach(el => {
     })
     .catch(() => {});
 })();
+
+// ===== 9. LIVE GITHUB STATS SYNC (1H CACHE) =====
+(function syncLiveGitHubStats() {
+  const CACHE_KEY = 'scempyy_gh_stats_v1';
+  const applyStats = (commits, repos) => {
+    if (typeof commits === 'number' && commits > 0) {
+      const fmt = commits.toLocaleString('en-US');
+      const cardVal = document.querySelector('.metric-card .metric-value');
+      if (cardVal) cardVal.textContent = fmt;
+      const pill = document.querySelector('.card-floating-pill');
+      if (pill) pill.innerHTML = `<i class="fa-solid fa-code-commit text-cyan"></i> ${fmt} COMMITS`;
+      const calPill = document.querySelector('.telemetry-widget-card .pill-cyan');
+      if (calPill) calPill.textContent = `${fmt} COMMITS`;
+      const calVal = document.querySelector('.cal-stat-box .val.text-cyan');
+      if (calVal) calVal.textContent = fmt;
+      if (Array.isArray(phrases)) {
+        const idx = phrases.findIndex((p) => p.includes('GitHub contributions'));
+        if (idx !== -1) phrases[idx] = `${fmt}+ GitHub contributions with an unbroken 366-day daily streak.`;
+      }
+    }
+    if (typeof repos === 'number' && repos > 0) {
+      const cardSub = document.querySelector('.metric-card .metric-sub');
+      if (cardSub) cardSub.textContent = `VERIFIED IN 2026 // ${repos} REPOSITORIES`;
+    }
+  };
+
+  try {
+    const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if (cached && (Date.now() - cached.ts) < 3600000) {
+      applyStats(cached.commits, cached.repos);
+      return;
+    }
+  } catch (_) {}
+
+  Promise.allSettled([
+    fetch('https://github-contributions-api.jogruber.de/v4/Scempyyy?y=last').then((r) => r.ok ? r.json() : null),
+    fetch('https://api.github.com/users/Scempyyy').then((r) => r.ok ? r.json() : null),
+  ]).then(([contribRes, userRes]) => {
+    const contribData = contribRes.status === 'fulfilled' ? contribRes.value : null;
+    const userData = userRes.status === 'fulfilled' ? userRes.value : null;
+    const commits = contribData?.total?.lastYear || null;
+    const repos = userData?.public_repos || null;
+    if (commits || repos) {
+      applyStats(commits, repos);
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ commits, repos, ts: Date.now() }));
+      } catch (_) {}
+    }
+  }).catch(() => {});
+})();
+
