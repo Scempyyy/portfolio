@@ -459,20 +459,42 @@
   };
 
   // --- JioSaavn Client Resolver + Backend Stream ---
-  const cleanTitle = s => String(s || '').toLowerCase().replace(/\(.*?\)|\[.*?\]|official|video|audio|lyrics|full song|hd|4k/gi, '').replace(/[^a-z0-9 ]/g, ' ').trim();
+  const cleanTitle = s => String(s || '').toLowerCase().replace(/\(.*?\)|\[.*?\]|official|video|audio|lyrics|full song|hd|4k/gi, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const isSaavnMatch = (t, item) => {
+    const want = cleanTitle(t.title);
+    const got = cleanTitle(item.name || item.title);
+    if (!want || !got) return false;
+    const titleOk = got === want || (want.length >= 4 && got.includes(want)) || (got.length >= 4 && want.includes(got));
+    if (!titleOk) return false;
+    for (const tag of ['remix', 'slowed', 'reverb', 'lofi', 'instrumental', 'karaoke', 'cover', '8d']) {
+      if (got.includes(tag) && !want.includes(tag)) return false;
+    }
+    const wantArt = cleanTitle(t.artist);
+    const gotArt = cleanTitle([
+      item.primaryArtists,
+      item.featuredArtists,
+      ...((item.artists && item.artists.primary) || []).map(a => a && a.name)
+    ].filter(Boolean).join(' '));
+    if (wantArt && !['unknown', 'various artists', 'youtube music'].includes(wantArt) && gotArt) {
+      const tokens = wantArt.split(' ').filter(w => w.length >= 2);
+      if (tokens.length && !tokens.some(tok => gotArt.includes(tok) || got.includes(tok))) return false;
+    }
+    const wantDur = Number(t.duration || 0);
+    const gotDur = Number(item.duration || 0);
+    if (wantDur > 0 && gotDur > 0 && Math.abs(wantDur - gotDur) > 25) return false;
+    return true;
+  };
   const resolveSaavnClient = async t => {
     const q = `${cleanTitle(t.title)} ${cleanTitle(t.artist).split(' ')[0] || ''}`.trim();
     if (!q) return null;
     for (const base of ['https://jiosaavn-api-privatecvc2.vercel.app/search/songs']) {
       try {
-        const res = await fetch(`${base}?query=${encodeURIComponent(q)}&limit=5`, { signal: AbortSignal.timeout(4000) });
+        const res = await fetch(`${base}?query=${encodeURIComponent(q)}&limit=6`, { signal: AbortSignal.timeout(4000) });
         if (!res.ok) continue;
         const j = await res.json();
         const list = j?.data?.results || j?.results || [];
-        const want = cleanTitle(t.title);
         for (const item of list) {
-          const got = cleanTitle(item.name || item.title);
-          if (!got.includes(want.slice(0, 6)) && !want.includes(got.slice(0, 6))) continue;
+          if (!isSaavnMatch(t, item)) continue;
           const urls = item.downloadUrl || item.media_url || [];
           const best = Array.isArray(urls) ? (urls.find(u => u.quality === state.audioQuality) || urls.find(u => u.quality === '320kbps') || urls[urls.length - 1])?.url || urls[urls.length - 1]?.link : urls;
           if (best && String(best).startsWith('http')) return String(best).replace(/^http:\/\//, 'https://');
@@ -524,7 +546,8 @@
     let url = t.stream_url || await resolveSaavnClient(t);
     const realYt = (t.yt && !String(t.yt).startsWith('sp:') && !String(t.yt).startsWith('js:')) ? t.yt : '';
     if (!url && (realYt || t.title)) {
-      url = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(realYt)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`;
+      const qHint = `${t.title || ''} ${t.artist || ''}`.trim();
+      url = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(realYt)}&q=${encodeURIComponent(qHint)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`;
     }
     if (url) streamCache.set(key, { url, ts: Date.now() });
     return url;
