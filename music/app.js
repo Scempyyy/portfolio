@@ -52,6 +52,10 @@
     liked: loadJSON('scempyy_liked', []),
     history: loadJSON('scempyy_history', []),
     search: '',
+    searchLoading: false,
+    searchSuggestOpen: false,
+    searchTab: 'All',
+    searchSuggestIdx: -1,
     overlay: (localStorage.getItem('scempyy_user_tok') || localStorage.getItem('scempyy_user_token') || new URLSearchParams(location.search).get('oauth_token')) ? '' : 'Account',
     studioTab: 0,
     toastTimer: 0,
@@ -1325,17 +1329,107 @@
 
   // --- Search & Artist Lookup ---
   let searchDebounce = 0;
+  let searchGen = 0;
+  const refreshSearchUi = () => {
+    if (state.route !== 'search') return;
+    const resEl = app.querySelector('.search-results');
+    if (resEl) resEl.innerHTML = searchResultsHtml();
+    const sugEl = app.querySelector('.search-suggest');
+    if (sugEl) {
+      const h = searchSuggestHtml();
+      sugEl.innerHTML = h;
+      sugEl.hidden = !h || !state.searchSuggestOpen;
+    }
+  };
   const runOnlineSearch = async q => {
-    if (!q.trim()) { searchResults = []; artistResults = []; render(); return; }
-    try {
-      const r = await fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q.trim())}`, { signal: AbortSignal.timeout(7000) });
-      if (r.ok) {
-        const d = await r.json();
-        searchResults = Array.isArray(d.tracks) ? d.tracks : (Array.isArray(d.results) ? d.results : []);
-        artistResults = Array.isArray(d.artists) ? d.artists : [];
-        if (state.route === 'search') render();
-      }
-    } catch {}
+    const query = (q || '').trim();
+    const gen = ++searchGen;
+    if (!query) {
+      searchResults = []; artistResults = []; state.searchLoading = false;
+      refreshSearchUi();
+      return;
+    }
+    state.searchLoading = true;
+    const merged = [];
+    const seen = new Set();
+    const pushTrack = tr => {
+      if (!tr || !tr.title) return;
+      const k = `${cleanTitle(tr.title)}|${cleanTitle(tr.artist).split(' ')[0] || ''}`;
+      if (seen.has(k)) return;
+      seen.add(k);
+      merged.push(tr);
+    };
+    const commit = () => {
+      if (gen !== searchGen) return;
+      const qLow = cleanTitle(query);
+      searchResults = merged.slice().sort((a, b) => {
+        const at = cleanTitle(a.title), bt = cleanTitle(b.title);
+        const as = (at === qLow ? 4 : at.startsWith(qLow) ? 3 : at.includes(qLow) ? 2 : 0) + (a.stream_url ? 1 : 0);
+        const bs = (bt === qLow ? 4 : bt.startsWith(qLow) ? 3 : bt.includes(qLow) ? 2 : 0) + (b.stream_url ? 1 : 0);
+        return bs - as;
+      });
+      refreshSearchUi();
+    };
+    const pItunes = fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=10`, { signal: AbortSignal.timeout(3500) })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (gen !== searchGen || !d || !Array.isArray(d.results)) return;
+        d.results.forEach(it => {
+          const art = String(it.artworkUrl100 || '').replace('100x100bb', '300x300bb');
+          pushTrack({
+            id: `it_${it.trackId}`,
+            yt: `sp:${it.trackId}`,
+            title: it.trackName || '',
+            artist: it.artistName || 'Unknown',
+            source: 'Catalog',
+            duration: Math.round((it.trackTimeMillis || 0) / 1000),
+            dur: Math.round((it.trackTimeMillis || 0) / 1000),
+            thumb: art,
+            image: art
+          });
+        });
+        commit();
+      }).catch(() => {});
+    const pSaavn = fetch(`https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(query)}&limit=8`, { signal: AbortSignal.timeout(3500) })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        const list = d?.data?.results || d?.results || [];
+        if (gen !== searchGen || !list.length) return;
+        list.forEach(it => {
+          const imgs = it.image || [];
+          const thumb = (imgs[imgs.length - 1]?.url || imgs[imgs.length - 1]?.link || imgs[0]?.url || '');
+          const dls = it.downloadUrl || [];
+          const surl = (dls[dls.length - 1]?.url || dls[dls.length - 1]?.link || '');
+          const pa = (it.artists?.primary || []).map(a => a.name).filter(Boolean).join(', ') || it.primaryArtists || 'Unknown';
+          pushTrack({
+            id: `js_${it.id}`,
+            yt: `js:${it.id}`,
+            title: (it.name || '').replace(/&quot;/g, '"').replace(/&amp;/g, '&'),
+            artist: pa,
+            source: 'JioSaavn',
+            duration: Number(it.duration || 0),
+            dur: Number(it.duration || 0),
+            thumb,
+            image: thumb,
+            ...(surl ? { stream_url: surl.replace(/^http:\/\//, 'https://') } : {})
+          });
+        });
+        commit();
+      }).catch(() => {});
+    const pBackend = fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(query)}`, { signal: AbortSignal.timeout(5000) })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (gen !== searchGen || !d) return;
+        const list = Array.isArray(d.tracks) ? d.tracks : (Array.isArray(d.results) ? d.results : []);
+        list.forEach(pushTrack);
+        if (Array.isArray(d.artists) && d.artists.length) artistResults = d.artists;
+        commit();
+      }).catch(() => {});
+    Promise.allSettled([pItunes, pSaavn, pBackend]).then(() => {
+      if (gen !== searchGen) return;
+      state.searchLoading = false;
+      refreshSearchUi();
+    });
   };
   const openArtistProfile = async name => {
     if (!name) return;
@@ -1673,18 +1767,66 @@
 
   const title = (kicker, heading, description) => `<div class="page-title view-title"><div class="eyebrow"><span class="status-dot"></span>${kicker}</div><h1>${heading}</h1><p>${description}</p></div>`;
 
-  const searchPage = () => `${title('FIND YOUR SOUND', 'Search', 'Search the local catalog & online YouTube/JioSaavn.')}<form id="search-form" class="search-field">${icon('search', 22)}<input type="search" id="search-input" value="${esc(state.search)}" placeholder="What do you want to listen to?"><button class="icon-button" type="button" data-clear-search aria-label="Clear search">${state.search ? icon('close', 18) : ''}</button></form><div class="search-results">${searchResultsHtml()}</div>`;
+  const getMergedSearch = () => {
+    const q = (state.search || '').trim().toLowerCase();
+    if (!q) return [];
+    const localMatches = [...baseTracks, ...punjabiTracks, ...maaTracks].filter(t => `${t.title} ${t.artist}`.toLowerCase().includes(q)).slice(0, 25);
+    return [...localMatches, ...searchResults.filter(r => !localMatches.some(l => (l.yt && l.yt === r.yt) || (cleanTitle(l.title) === cleanTitle(r.title) && cleanTitle(l.artist) === cleanTitle(r.artist))))].slice(0, 40);
+  };
+
+  const searchSuggestHtml = () => {
+    const raw = (state.search || '').trim();
+    if (!raw || !state.searchSuggestOpen) return '';
+    const merged = getMergedSearch();
+    const top5 = merged.slice(0, 5);
+    window.__scempyySuggestSongs = top5;
+    const qLow = raw.toLowerCase();
+    const qList = [raw];
+    top5.forEach(tr => {
+      const a1 = String(tr.artist || '').split(',')[0].trim();
+      if (a1 && !qLow.includes(a1.toLowerCase())) qList.push(`${a1} ${tr.title}`.trim());
+    });
+    if (qList.length < 4 && !qLow.includes('slowed')) qList.push(`${raw} slowed reverb`);
+    if (qList.length < 4 && !qLow.includes('vibes')) qList.push(`${raw} vibes`);
+    const uniqQ = qList.filter((v, i, arr) => v && arr.findIndex(x => x.toLowerCase() === v.toLowerCase()) === i).slice(0, 4);
+    window.__scempyySuggestQueries = uniqQ;
+    let idx = 0;
+    const qHtml = uniqQ.map(qStr => {
+      const cur = idx++;
+      return `<button type="button" class="suggest-row ${state.searchSuggestIdx === cur ? 'is-active' : ''}" data-suggest-q="${esc(qStr)}"><span class="suggest-q-icon">${icon('search', 16)}</span><span class="suggest-meta"><strong>${esc(qStr)}</strong></span></button>`;
+    }).join('');
+    const sHtml = top5.map((tr, si) => {
+      const cur = idx++;
+      return `<div class="suggest-row ${state.searchSuggestIdx === cur ? 'is-active' : ''}" data-suggest-play="${si}" role="button" tabindex="0"><img class="suggest-song-art" src="${esc(thumbOf(tr))}" alt="" onerror="this.style.opacity='0'"><span class="suggest-meta"><strong>${esc(tr.title)}</strong><small>Song • ${esc(tr.artist)}</small></span><button type="button" class="suggest-add" data-suggest-add="${si}" title="Add to queue" aria-label="Add to queue">${icon('plus', 15)}</button></div>`;
+    }).join('');
+    return `<div class="suggest-hints"><span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span><span><kbd>Enter</kbd> Search</span></div>${qHtml}${sHtml}`;
+  };
+
+  const searchPage = () => {
+    const sug = searchSuggestHtml();
+    return `${title('FIND YOUR SOUND', 'Search', 'Instant search across local catalog, JioSaavn & global tracks.')}<div class="search-wrap"><form id="search-form" class="search-field">${icon('search', 22)}<input type="search" id="search-input" autocomplete="off" value="${esc(state.search)}" placeholder="What do you want to listen to?"><button class="icon-button" type="button" data-clear-search aria-label="Clear search">${state.search ? icon('close', 18) : ''}</button></form><div class="search-suggest" ${sug ? '' : 'hidden'}>${sug}</div></div><div class="search-results">${searchResultsHtml()}</div>`;
+  };
 
   const searchResultsHtml = () => {
     if (!state.search.trim()) {
       const recHtml = state.recentSearches.length ? `<section class="section-block"><div class="section-heading"><h2>Recent searches</h2><button class="see-all" data-clear-recent>Clear</button></div><div class="chips">${state.recentSearches.map((q, i) => `<button class="filter-chip" data-recent-q="${esc(q)}">${esc(q)} <span data-del-recent="${i}" style="margin-left:6px;opacity:.7;">✕</span></button>`).join('')}</div></section>` : '';
       return `${recHtml}<section class="section-block"><div class="section-heading"><h2>Trending searches</h2></div>${chips(['AP Dhillon', 'Karan Aujla', 'Seedhe Maut', 'Anuv Jain', 'Arjan Dhillon'], '')}</section><section class="section-block"><div class="section-heading"><h2>Browse your moods</h2></div>${mixCards()}</section>`;
     }
-    const q = state.search.toLowerCase();
-    const localMatches = [...baseTracks, ...punjabiTracks, ...maaTracks].filter(t => `${t.title} ${t.artist}`.toLowerCase().includes(q)).slice(0, 25);
-    const merged = [...localMatches, ...searchResults.filter(r => !localMatches.some(l => l.yt && l.yt === r.yt))].slice(0, 40);
-    const artHtml = artistResults.length ? `<div class="chips">${artistResults.slice(0, 6).map(a => `<button class="filter-chip" data-artist-open="${esc(a.name || a)}">${esc(a.name || a)}</button>`).join('')}</div>` : '';
-    return `<section class="section-block"><div class="section-heading"><h2>Results for “${esc(state.search)}”</h2></div>${artHtml}${merged.length ? trackRows(merged, 'search') : `<div class="empty-state">${icon('search', 28)}<h3>Searching online...</h3><p>Press Enter or try another artist name.</p></div>`}</section>`;
+    const merged = getMergedSearch();
+    const tabsHtml = `<div class="chips">${['All', 'Songs', 'Artists'].map(tb => `<button class="filter-chip ${state.searchTab === tb ? 'is-selected' : ''}" data-search-tab="${tb}">${tb}</button>`).join('')}</div>`;
+    const artNames = [...new Set([...artistResults.map(a => a.name || a), ...merged.map(t => String(t.artist || '').split(',')[0].trim())].filter(Boolean))].slice(0, 8);
+    const artHtml = artNames.length ? `<div class="chips">${artNames.map(a => `<button class="filter-chip" data-artist-open="${esc(a)}">${esc(a)}</button>`).join('')}</div>` : '';
+    if (state.searchTab === 'Artists') {
+      return `<section class="section-block"><div class="section-heading"><h2>Artists for “${esc(state.search)}”</h2></div>${tabsHtml}${artHtml || `<div class="empty-state">${icon('search', 28)}<h3>No matching artists</h3></div>`}</section>`;
+    }
+    const top = merged[0];
+    if (top) {
+      window.__scempyyLists = window.__scempyyLists || {};
+      window.__scempyyLists['search'] = merged;
+    }
+    const topCard = (state.searchTab === 'All' && top) ? `<div class="top-result-card" data-play-list="search" data-play-idx="0"><img src="${esc(thumbOf(top))}" alt="" onerror="this.style.opacity='0'"><div class="top-result-info"><strong>${esc(top.title)}</strong><small>Song • ${esc(top.artist)}</small></div><div class="top-result-actions"><button class="icon-button" data-add-list="search" data-add-idx="0" title="Add to queue">${icon('plus', 18)}</button><button class="primary-button" data-play-list="search" data-play-idx="0">${icon('play', 15)}</button></div></div>` : '';
+    const emptyMsg = state.searchLoading ? `<h3>Searching...</h3><p>Fetching instant matches.</p>` : `<h3>No results found</h3><p>Try another song or artist name.</p>`;
+    return `<section class="section-block"><div class="section-heading"><h2>Results for “${esc(state.search)}”</h2></div>${tabsHtml}${state.searchTab === 'All' ? artHtml : ''}${topCard}${merged.length ? trackRows(merged, 'search') : `<div class="empty-state">${icon('search', 28)}${emptyMsg}</div>`}</section>`;
   };
 
   const discoverPage = () => {
@@ -2284,6 +2426,41 @@
     }
     if (target.hasAttribute('data-more-current')) {
       if (state.current) { state.songMenuTrack = state.current; state.overlay = 'SongOptions'; render(); }
+      return;
+    }
+    const sugAdd = target.closest('[data-suggest-add]');
+    if (sugAdd) {
+      event.stopPropagation();
+      const tr = (window.__scempyySuggestSongs || [])[Number(sugAdd.dataset.suggestAdd)];
+      if (tr) {
+        state.queue.push({ ...tr, image: thumbOf(tr) });
+        saveLocal(); syncAccountPush();
+        toast(`Added to queue: ${tr.title}`);
+      }
+      return;
+    }
+    const sugPlay = target.closest('[data-suggest-play]');
+    if (sugPlay) {
+      const tr = (window.__scempyySuggestSongs || [])[Number(sugPlay.dataset.suggestPlay)];
+      state.searchSuggestOpen = false;
+      if (tr) playTrackObj(tr, true);
+      refreshSearchUi();
+      return;
+    }
+    const sugQ = target.closest('[data-suggest-q]');
+    if (sugQ) {
+      state.search = sugQ.dataset.suggestQ || '';
+      state.searchSuggestOpen = false;
+      state.searchSuggestIdx = -1;
+      const inp = app.querySelector('#search-input');
+      if (inp) inp.value = state.search;
+      refreshSearchUi();
+      runOnlineSearch(state.search);
+      return;
+    }
+    if (target.dataset.searchTab) {
+      state.searchTab = target.dataset.searchTab;
+      refreshSearchUi();
       return;
     }
     if (target.hasAttribute('data-share-current')) {
@@ -3204,9 +3381,11 @@
   app.addEventListener('submit', async e => {
     if (e.target.id === 'search-form') {
       e.preventDefault();
+      state.searchSuggestOpen = false;
       const inp = document.getElementById('search-input');
       if (inp) inp.blur();
       try { if (window.ScempyyNativeMedia?.hideKeyboard) window.ScempyyNativeMedia.hideKeyboard(); } catch {}
+      refreshSearchUi();
       runOnlineSearch(state.search);
       return;
     }
@@ -3371,8 +3550,9 @@
     if (t.id === 'search-input') {
       const start = t.selectionStart;
       state.search = t.value;
-      const results = app.querySelector('.search-results');
-      if (results) results.innerHTML = searchResultsHtml();
+      state.searchSuggestOpen = Boolean(t.value.trim());
+      state.searchSuggestIdx = -1;
+      refreshSearchUi();
       const input = app.querySelector('#search-input');
       if (input) { input.focus(); input.setSelectionRange(start, start); }
       clearTimeout(searchDebounce);
@@ -3383,7 +3563,7 @@
           saveLocal();
         }
         runOnlineSearch(state.search);
-      }, 300);
+      }, 180);
       return;
     }
     if (t.id === 'p-seek' || t.id === 'm-seek') {
