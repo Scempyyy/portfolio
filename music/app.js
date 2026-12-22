@@ -276,7 +276,7 @@
   let activeDeck = audioA;
   let idleDeck = audioB;
   let audioCtx = null, eqNodes = [], bassNode = null, preampNode = null, delayNode = null, dryGain = null, wetGain = null, pannerNode = null, leftGain = null, rightGain = null, analyser = null;
-  let ytPlayer = null, ytReady = false, ytFallbackActive = false, ytTimer = 0;
+  let ytPlayer = null, ytReady = false, ytFallbackActive = false, ytTimer = 0, ytSeekGraceUntil = 0;
   let streamCache = new Map();
   let playGen = 0;
   let crossfadeTimer = 0;
@@ -451,8 +451,18 @@
                 }
                 return;
               }
-              if (e.data === YT.PlayerState.PLAYING) { state.playing = true; syncAndroidPlayback(); updatePlayerLive(); }
-              else if (e.data === YT.PlayerState.PAUSED) { state.playing = false; syncAndroidPlayback(); updatePlayerLive(); }
+              if (e.data === YT.PlayerState.PLAYING) {
+                state.playing = true;
+                state.sourceStatus = 'YouTube Stream';
+                syncAndroidPlayback();
+                updatePlayerLive();
+              }
+              else if (e.data === YT.PlayerState.PAUSED) {
+                if (Date.now() < ytSeekGraceUntil) return;
+                state.playing = false;
+                syncAndroidPlayback();
+                updatePlayerLive();
+              }
               else if (e.data === YT.PlayerState.ENDED) { onTrackEnded(); }
             },
             onError: () => { if (ytFallbackActive) { toast('Track unavailable — skipping'); advance(1); } }
@@ -728,6 +738,8 @@
             if (ytPlayer && ytReady) {
               try { window.ScempyyNativeMedia?.pauseNative?.(); } catch {}
               ytFallbackActive = true;
+              state.playing = true;
+              syncAndroidTrack(state.current);
               ytPlayer.loadVideoById(realYt);
               ytPlayer.setVolume(state.muted ? 0 : state.volume);
               clearInterval(ytTimer);
@@ -908,7 +920,7 @@
   const seekToSec = sec => {
     const s = Math.max(0, Number(sec || 0));
     if (nativeStreamActive && window.ScempyyNativeMedia?.seekNative) window.ScempyyNativeMedia.seekNative(s);
-    else if (ytFallbackActive && ytPlayer && ytReady) ytPlayer.seekTo(s);
+    else if (ytFallbackActive && ytPlayer && ytReady) { ytSeekGraceUntil = Date.now() + 900; ytPlayer.seekTo(s); }
     else if (activeDeck.duration) activeDeck.currentTime = s;
     state.curTime = s;
     updateProgressDom();
@@ -1062,6 +1074,8 @@
       await loadYtApi();
       if (gen === playGen && ytPlayer && ytReady) {
         ytFallbackActive = true;
+        state.playing = true;
+        syncAndroidTrack(t);
         ytPlayer.loadVideoById(t.yt);
       } else if (gen === playGen) {
         state.playing = false;
