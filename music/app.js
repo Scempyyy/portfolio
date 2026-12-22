@@ -441,7 +441,7 @@
       }
       window.onYouTubeIframeAPIReady = () => {
         ytPlayer = new YT.Player('yt-fb-0', {
-          height: '1', width: '1', playerVars: { autoplay: 1, playsinline: 1 },
+          height: '1', width: '1', playerVars: { autoplay: 1, playsinline: 1, origin: location.origin },
           events: {
             onReady: () => { ytReady = true; resolve(); },
             onStateChange: e => {
@@ -565,7 +565,13 @@
     const realYt = (t.yt && !String(t.yt).startsWith('sp:') && !String(t.yt).startsWith('js:')) ? t.yt : '';
     if (!url && (realYt || t.title)) {
       const qHint = `${t.title || ''} ${t.artist || ''}`.trim();
-      url = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(realYt)}&q=${encodeURIComponent(qHint)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`;
+      const apiUrl = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(realYt)}&q=${encodeURIComponent(qHint)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`;
+      try {
+        const chk = await fetch(apiUrl, { headers: { Range: 'bytes=0-1' }, signal: AbortSignal.timeout(3000) });
+        if (chk.ok) {
+          url = (chk.redirected && chk.url) ? chk.url : apiUrl;
+        }
+      } catch {}
     }
     if (url) streamCache.set(key, { url, ts: Date.now() });
     return url;
