@@ -3723,6 +3723,26 @@
     }
   });
   window.addEventListener('pagehide', () => saveLocal());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (ytFallbackActive && state.userWantedPlay && ytPlayer && ytReady) {
+      try { ytPlayer.playVideo(); } catch {}
+    }
+    try {
+      const rawNs = window.ScempyyNativeMedia?.getNativeState?.();
+      if (rawNs) {
+        const ns = JSON.parse(rawNs);
+        if (ns && (ns.isPlaying || ns.hasPlayer)) {
+          nativeStreamActive = true;
+          state.playing = Boolean(ns.isPlaying);
+          if (Number(ns.positionMs || 0) > 0) state.curTime = Number(ns.positionMs) / 1000;
+          if (Number(ns.durationMs || 0) > 0) state.durTime = Number(ns.durationMs) / 1000;
+          updatePlayerLive();
+          updateProgressDom();
+        }
+      }
+    } catch {}
+  });
   window.addEventListener('hashchange', () => { state.route = location.hash.slice(2) || 'home'; render(); });
   window.addEventListener('keydown', e => {
     const tag = (e.target?.tagName || '').toLowerCase();
