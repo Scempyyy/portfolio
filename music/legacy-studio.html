@@ -2454,7 +2454,7 @@
           try {
             const ctrl = new AbortController();
             const tid = setTimeout(() => ctrl.abort(), 3500);
-            const resp = await fetch(`https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(rawQ)}&limit=5`, { signal: ctrl.signal });
+            const resp = await fetch(`https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(rawQ)}&limit=5`, { signal: ctrl.signal });
             clearTimeout(tid);
             if (resp.ok) {
               const data = await resp.json();
@@ -3120,7 +3120,7 @@
       try {
         const [resYt, resSaavn, resSp, resYtPunj, resSpPunj] = await Promise.all([
           fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q)}`).then((r) => r.json()).catch(() => ({ results: [] })),
-          fetch(`https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(q)}&limit=10`).then((r) => r.json()).catch(() => ({ data: { results: [] } })),
+          fetch(`https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(q)}&limit=10`).then((r) => r.json()).catch(() => ({ data: { results: [] } })),
           fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=IN&entity=song&limit=8`).then((r) => r.json()).catch(() => ({ results: [] })),
           isShortQuery ? fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q + ' punjabi')}`).then((r) => r.json()).catch(() => ({ results: [] })) : Promise.resolve({ results: [] }),
           isShortQuery ? fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q + ' punjabi')}&country=IN&entity=song&limit=4`).then((r) => r.json()).catch(() => ({ results: [] })) : Promise.resolve({ results: [] })
@@ -4146,7 +4146,7 @@
               .replace(/\(.*?\)|\[.*?\]|official\s*(music\s*)?(video|audio|lyric(s|al)?)|full\s*video|4k|hd/gi, ' ')
               .replace(/[-–—|•]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
             if (!rawQ) return;
-            fetch(`https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(rawQ)}&limit=3`)
+            fetch(`https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(rawQ)}&limit=3`)
               .then((r) => r.ok ? r.json() : null)
               .then((d) => {
                 const res = (d && d.data && d.data.results) || [];

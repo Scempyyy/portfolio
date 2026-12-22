@@ -1169,7 +1169,7 @@
         try {
           const ctrl = new AbortController();
           const tid = setTimeout(() => ctrl.abort(), 3500);
-          const resp = await fetch(`https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(rawQ)}&limit=3`, { signal: ctrl.signal });
+          const resp = await fetch(`https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(rawQ)}&limit=3`, { signal: ctrl.signal });
           clearTimeout(tid);
           if (resp.ok) {
             const data = await resp.json();
