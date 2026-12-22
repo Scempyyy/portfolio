@@ -463,7 +463,7 @@
   };
 
   // --- JioSaavn Client Resolver + Backend Stream ---
-  const cleanTitle = s => String(s || '').toLowerCase().replace(/\(.*?\)|\[.*?\]|official|video|audio|lyrics|full song|hd|4k/gi, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const cleanTitle = s => String(s || '').toLowerCase().replace(/['’]/g, '').replace(/\(.*?\)|\[.*?\]|official|video|audio|lyrics|full song|hd|4k/gi, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
   const isSaavnMatch = (t, item) => {
     const want = cleanTitle(t.title);
     const got = cleanTitle(item.name || item.title);
@@ -584,12 +584,17 @@
 
   // --- Android Native Media Bridge + Web MediaSession ---
   let nativeStreamActive = false;
+  let nativeResumeGraceUntil = 0;
   let lastNativeTickPersist = 0;
   window.__nativePlaybackTick = (posMs, durMs, isPlaying) => {
-    if (!nativeStreamActive) return;
+    const playing = Boolean(isPlaying);
+    if (!nativeStreamActive) {
+      if (!playing) return;
+      nativeStreamActive = true;
+    }
+    if (!playing && Date.now() < nativeResumeGraceUntil) return;
     state.curTime = Math.max(0, Number(posMs || 0) / 1000);
     if (Number(durMs || 0) > 0) state.durTime = Number(durMs) / 1000;
-    const playing = Boolean(isPlaying);
     if (state.playing !== playing) {
       state.playing = playing;
       updatePlayerLive();
@@ -692,6 +697,10 @@
       updatePlayerLive();
       toast('Sleep Timer: Stopped after track');
     } else if (act === 'ended') { nativeStreamActive = false; onTrackEnded(); }
+    else if (act === 'native_need_reload') {
+      nativeStreamActive = false;
+      if (state.current) playTrackObj(state.current, false);
+    }
     else if (act === 'native_error') {
       nativeStreamActive = false;
       if (state.current) {
@@ -1049,8 +1058,13 @@
     const next = force !== undefined ? force : !state.playing;
     state.userWantedPlay = Boolean(next);
     if (nativeStreamActive && window.ScempyyNativeMedia?.pauseNative) {
-      if (next) window.ScempyyNativeMedia.resumeNative();
-      else window.ScempyyNativeMedia.pauseNative();
+      if (next) {
+        nativeResumeGraceUntil = Date.now() + 1400;
+        window.ScempyyNativeMedia.resumeNative();
+      } else {
+        nativeResumeGraceUntil = 0;
+        window.ScempyyNativeMedia.pauseNative();
+      }
       state.playing = next;
       updatePlayerLive();
       return;
@@ -3702,6 +3716,26 @@
     toast(`Signed in as ${oaUser}`);
   };
 
+  try {
+    const rawNs = window.ScempyyNativeMedia?.getNativeState?.();
+    if (rawNs) {
+      const ns = JSON.parse(rawNs);
+      if (ns && (ns.isPlaying || ns.hasPlayer)) {
+        nativeStreamActive = true;
+        state.playing = Boolean(ns.isPlaying);
+        state.userWantedPlay = Boolean(ns.isPlaying);
+        if (Number(ns.positionMs || 0) > 0) state.curTime = Number(ns.positionMs) / 1000;
+        if (Number(ns.durationMs || 0) > 0) state.durTime = Number(ns.durationMs) / 1000;
+        if (ns.title && (!state.current || state.current.title !== ns.title)) {
+          state.current = { ...(state.current || {}), title: ns.title, artist: ns.artist || 'STEREOHEAVEN' };
+        }
+      }
+    }
+  } catch {}
+  if (!nativeStreamActive) {
+    if (state.current) resolveStream(state.current).catch(() => {});
+    if (state.queue[0]) resolveStream(state.queue[0]).catch(() => {});
+  }
   render();
   loadCatalogs().then(() => {
     const params = new URLSearchParams(location.search);
