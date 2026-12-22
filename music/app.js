@@ -278,6 +278,22 @@
   let audioCtx = null, eqNodes = [], bassNode = null, preampNode = null, delayNode = null, dryGain = null, wetGain = null, pannerNode = null, leftGain = null, rightGain = null, analyser = null;
   let ytPlayer = null, ytReady = false, ytFallbackActive = false, ytTimer = 0, ytSeekGraceUntil = 0;
   let streamCache = new Map();
+  try {
+    const savedSc = JSON.parse(localStorage.getItem('scempyy_stream_cache_v1') || '{}');
+    const nowSc = Date.now();
+    Object.entries(savedSc).forEach(([k, v]) => {
+      if (v && v.ts && nowSc - v.ts < 6 * 3600 * 1000) streamCache.set(k, v);
+    });
+  } catch {}
+  const persistStreamCache = () => {
+    try {
+      const obj = {};
+      const entries = [...streamCache.entries()].slice(-40);
+      entries.forEach(([k, v]) => { obj[k] = v; });
+      localStorage.setItem('scempyy_stream_cache_v1', JSON.stringify(obj));
+    } catch {}
+  };
+  const streamInflight = new Map();
   let playGen = 0;
   let crossfadeTimer = 0;
   let panPhase = 0;
@@ -575,21 +591,32 @@
       }
     } catch {}
     const cached = streamCache.get(key);
-    if (cached && Date.now() - cached.ts < 15 * 60 * 1000) return cached.url;
-    let url = t.stream_url || await resolveSaavnClient(t);
-    const realYt = (t.yt && !String(t.yt).startsWith('sp:') && !String(t.yt).startsWith('js:')) ? t.yt : '';
-    if (!url && (realYt || t.title)) {
-      const qHint = `${t.title || ''} ${t.artist || ''}`.trim();
-      const apiUrl = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(realYt)}&q=${encodeURIComponent(qHint)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`;
-      try {
-        const chk = await fetch(apiUrl, { headers: { Range: 'bytes=0-1' }, signal: AbortSignal.timeout(3000) });
-        if (chk.ok) {
-          url = (chk.redirected && chk.url) ? chk.url : apiUrl;
-        }
-      } catch {}
-    }
-    if (url) streamCache.set(key, { url, ts: Date.now() });
-    return url;
+    if (cached && Date.now() - cached.ts < 6 * 3600 * 1000) return cached.url || null;
+    if (streamInflight.has(key)) return streamInflight.get(key);
+    const prom = (async () => {
+      let url = t.stream_url || await resolveSaavnClient(t);
+      const realYt = (t.yt && !String(t.yt).startsWith('sp:') && !String(t.yt).startsWith('js:')) ? t.yt : '';
+      if (!url && (realYt || t.title)) {
+        const qHint = `${t.title || ''} ${t.artist || ''}`.trim();
+        const apiUrl = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(realYt)}&q=${encodeURIComponent(qHint)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`;
+        try {
+          const chk = await fetch(apiUrl, { headers: { Range: 'bytes=0-1' }, signal: AbortSignal.timeout(3000) });
+          if (chk.ok) {
+            url = (chk.redirected && chk.url) ? chk.url : apiUrl;
+          }
+        } catch {}
+      }
+      if (url) {
+        streamCache.set(key, { url, ts: Date.now() });
+        persistStreamCache();
+      } else if (realYt) {
+        streamCache.set(key, { url: '', ts: Date.now() - (5 * 3600 * 1000) });
+        persistStreamCache();
+      }
+      return url || null;
+    })();
+    streamInflight.set(key, prom);
+    try { return await prom; } finally { streamInflight.delete(key); }
   };
 
   const prebufferNext = () => {
@@ -3778,7 +3805,7 @@
     if (state.current) resolveStream(state.current).catch(() => {});
     if (state.queue[0]) resolveStream(state.queue[0]).catch(() => {});
   }
-  setTimeout(() => { try { loadYtApi(); } catch {} }, 1200);
+  try { loadYtApi(); } catch {}
   render();
   loadCatalogs().then(() => {
     const params = new URLSearchParams(location.search);
