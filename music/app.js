@@ -445,7 +445,12 @@
           events: {
             onReady: () => { ytReady = true; resolve(); },
             onStateChange: e => {
-              if (!ytFallbackActive) return;
+              if (!ytFallbackActive) {
+                if (e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING) {
+                  try { ytPlayer.pauseVideo(); } catch {}
+                }
+                return;
+              }
               if (e.data === YT.PlayerState.PLAYING) { state.playing = true; syncAndroidPlayback(); updatePlayerLive(); }
               else if (e.data === YT.PlayerState.PAUSED) { state.playing = false; syncAndroidPlayback(); updatePlayerLive(); }
               else if (e.data === YT.PlayerState.ENDED) { onTrackEnded(); }
@@ -713,14 +718,27 @@
         streamCache.delete(trackKey(state.current));
         window.__scempyyFails = (window.__scempyyFails || 0) + 1;
         const realYt = (state.current.yt && !String(state.current.yt).startsWith('sp:') && !String(state.current.yt).startsWith('js:')) ? state.current.yt : '';
+        const errGen = playGen;
+        const errTrack = state.current;
         if (realYt && !state.current.__ytTried) {
           state.current.__ytTried = true;
           state.sourceStatus = 'YouTube Fallback';
           loadYtApi().then(() => {
+            if (errGen !== playGen || !isSameTrack(errTrack, state.current)) return;
             if (ytPlayer && ytReady) {
+              try { window.ScempyyNativeMedia?.pauseNative?.(); } catch {}
               ytFallbackActive = true;
               ytPlayer.loadVideoById(realYt);
               ytPlayer.setVolume(state.muted ? 0 : state.volume);
+              clearInterval(ytTimer);
+              ytTimer = setInterval(() => {
+                if (!ytFallbackActive) return;
+                try {
+                  state.curTime = ytPlayer.getCurrentTime() || 0;
+                  state.durTime = ytPlayer.getDuration() || state.current?.dur || 0;
+                  updateProgressDom();
+                } catch {}
+              }, 500);
             } else if (window.__scempyyFails < 4) {
               advance(1);
             }
@@ -903,6 +921,10 @@
     const gen = ++playGen;
     initAudioGraph();
     stopYt();
+    if (nativeStreamActive) {
+      nativeStreamActive = false;
+      try { window.ScempyyNativeMedia?.pauseNative?.(); } catch {}
+    }
     clearInterval(crossfadeTimer);
 
     const isResuming = isSameTrack(t, state.current) && state.pendingResumeSeek > 2;
@@ -3742,6 +3764,7 @@
     if (state.current) resolveStream(state.current).catch(() => {});
     if (state.queue[0]) resolveStream(state.queue[0]).catch(() => {});
   }
+  setTimeout(() => { try { loadYtApi(); } catch {} }, 1200);
   render();
   loadCatalogs().then(() => {
     const params = new URLSearchParams(location.search);
