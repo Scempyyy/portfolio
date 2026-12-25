@@ -538,7 +538,7 @@
     const queries = [`${tClean} ${aFirst}`.trim(), tClean].filter((v, i, arr) => v && arr.indexOf(v) === i);
     for (const q of queries) {
       try {
-        const res = await fetch(`https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(q)}&limit=6`, { signal: AbortSignal.timeout(4000) });
+        const res = await fetch(`https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(q)}&limit=6`, { signal: AbortSignal.timeout(2200) });
         if (!res.ok) continue;
         const j = await res.json();
         const list = j?.data?.results || j?.results || [];
@@ -596,11 +596,11 @@
     const prom = (async () => {
       let url = t.stream_url || await resolveSaavnClient(t);
       const realYt = (t.yt && !String(t.yt).startsWith('sp:') && !String(t.yt).startsWith('js:')) ? t.yt : '';
-      if (!url && (realYt || t.title)) {
+      if (!url && !realYt && t.title) {
         const qHint = `${t.title || ''} ${t.artist || ''}`.trim();
-        const apiUrl = `${API_BASE}/api/music/stream?yt=${encodeURIComponent(realYt)}&q=${encodeURIComponent(qHint)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`;
+        const apiUrl = `${API_BASE}/api/music/stream?yt=&q=${encodeURIComponent(qHint)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`;
         try {
-          const chk = await fetch(apiUrl, { headers: { Range: 'bytes=0-1' }, signal: AbortSignal.timeout(3000) });
+          const chk = await fetch(apiUrl, { headers: { Range: 'bytes=0-1' }, signal: AbortSignal.timeout(2500) });
           if (chk.ok) {
             url = (chk.redirected && chk.url) ? chk.url : apiUrl;
           }
@@ -1003,6 +1003,7 @@
 
     const prevDeck = activeDeck;
     if (url && window.ScempyyNativeMedia?.playStream && !url.startsWith('blob:')) {
+      stopYt();
       try { audioA.pause(); audioA.src = ''; audioB.pause(); audioB.src = ''; } catch {}
       nativeStreamActive = true;
       state.playing = true;
@@ -1022,6 +1023,7 @@
       return;
     }
     nativeStreamActive = false;
+    try { window.ScempyyNativeMedia?.pauseNative?.(); } catch {}
     if (useXfade && state.crossfadeSec > 0 && !prevDeck.paused) {
       activeDeck = idleDeck;
       idleDeck = prevDeck;
@@ -2262,11 +2264,12 @@
     return homePage();
   };
 
+  let isSeekingBar = false;
   const updateProgressDom = () => {
     if (document.hidden) return;
     const pct = state.durTime > 0 ? Math.min(1000, Math.round((state.curTime / state.durTime) * 1000)) : 0;
-    const pSeek = document.getElementById('p-seek'); if (pSeek) pSeek.value = pct;
-    const mSeek = document.getElementById('m-seek'); if (mSeek) mSeek.value = pct;
+    const pSeek = document.getElementById('p-seek'); if (pSeek && !isSeekingBar) pSeek.value = pct;
+    const mSeek = document.getElementById('m-seek'); if (mSeek && !isSeekingBar) mSeek.value = pct;
     const pCur = document.getElementById('p-cur'); if (pCur) pCur.textContent = fmtTime(state.curTime);
     const pDur = document.getElementById('p-dur'); if (pDur) pDur.textContent = fmtTime(state.durTime);
     const mCur = document.getElementById('m-cur'); if (mCur) mCur.textContent = fmtTime(state.curTime);
@@ -3652,9 +3655,12 @@
       return;
     }
     if (t.id === 'p-seek' || t.id === 'm-seek') {
+      isSeekingBar = true;
+      clearTimeout(window.__seekDragTimer);
+      window.__seekDragTimer = setTimeout(() => { isSeekingBar = false; }, 600);
       const sec = (Number(t.value) / 1000) * (state.durTime || state.current?.dur || 180);
       if (nativeStreamActive && window.ScempyyNativeMedia?.seekNative) window.ScempyyNativeMedia.seekNative(sec);
-      else if (ytFallbackActive && ytPlayer && ytReady) ytPlayer.seekTo(sec);
+      else if (ytFallbackActive && ytPlayer && ytReady) { ytSeekGraceUntil = Date.now() + 900; ytPlayer.seekTo(sec); }
       else if (activeDeck.duration) activeDeck.currentTime = sec;
       state.curTime = sec; updateProgressDom(); return;
     }
