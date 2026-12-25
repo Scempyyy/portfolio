@@ -131,3 +131,7 @@ button:focus,a:focus,input:focus{outline:none}
 .sp-card small{width:100%;font-size:11px;color:#a59eb5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sp-card-q{margin-top:2px;padding:4px 10px;border-radius:999px;border:1px solid rgba(193,170,255,.3);background:rgba(193,170,255,.1);color:#d7c7ff;font-size:11px;font-weight:600;cursor:pointer}
 .sp-card-q:hover{background:rgba(193,170,255,.22)}
+.artist-hero{display:flex;flex-direction:column;justify-content:flex-end;min-height:210px;padding:24px;border-radius:16px;background-size:cover;background-position:center;border:1px solid rgba(193,170,255,.2);margin-bottom:16px}
+.artist-verified{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#9de8ff;margin-bottom:6px}
+.artist-hero h1{margin:0;font-size:clamp(30px,5vw,54px);font-weight:900;letter-spacing:-.04em;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.6)}
+.artist-hero p{margin:6px 0 0;font-size:13px;color:#d6d0e6}
