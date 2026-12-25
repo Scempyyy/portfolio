@@ -696,7 +696,9 @@
     if (!window.ScempyyNativeMedia?.setNativeQueue) return;
     try {
       const nextPool = getNextFromPool();
-      const combined = [state.current, ...state.queue, ...nextPool, ...getAutoMixCandidates()].filter(Boolean);
+      const autoMix = getAutoMixCandidates();
+      const fallbackPool = (nextPool.length + autoMix.length < 5) ? [...baseTracks, ...punjabiTracks].slice(0, 20) : [];
+      const combined = [state.current, ...state.queue, ...nextPool, ...autoMix, ...fallbackPool].filter(Boolean);
       const seen = new Set();
       const uniq = [];
       for (const tr of combined) {
