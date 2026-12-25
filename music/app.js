@@ -1533,8 +1533,9 @@
       const qLow = cleanTitle(query);
       searchResults = merged.slice().sort((a, b) => {
         const at = cleanTitle(a.title), bt = cleanTitle(b.title);
-        const as = (at === qLow ? 4 : at.startsWith(qLow) ? 3 : at.includes(qLow) ? 2 : 0) + (a.stream_url ? 1 : 0);
-        const bs = (bt === qLow ? 4 : bt.startsWith(qLow) ? 3 : bt.includes(qLow) ? 2 : 0) + (b.stream_url ? 1 : 0);
+        const srcScore = s => (s === 'Spotify' ? 3 : s === 'YouTube Music' ? 1 : 0);
+        const as = (at === qLow ? 4 : at.startsWith(qLow) ? 3 : at.includes(qLow) ? 2 : 0) + srcScore(a.source);
+        const bs = (bt === qLow ? 4 : bt.startsWith(qLow) ? 3 : bt.includes(qLow) ? 2 : 0) + srcScore(b.source);
         return bs - as;
       });
       refreshSearchUi();
