@@ -757,8 +757,10 @@
     try {
       const nextPool = getNextFromPool();
       const autoMix = getAutoMixCandidates();
-      const fallbackPool = (nextPool.length + autoMix.length < 5) ? [...baseTracks, ...punjabiTracks].slice(0, 20) : [];
-      const combined = [state.current, ...state.queue, ...nextPool, ...autoMix, ...fallbackPool].filter(Boolean);
+      const useAutoFirst = state.shuffleMode === 2 || nextPool.length === 0;
+      const primaryNext = useAutoFirst ? [...autoMix, ...nextPool] : [...nextPool, ...autoMix];
+      const fallbackPool = (primaryNext.length < 5) ? [...baseTracks, ...punjabiTracks].slice(0, 20) : [];
+      const combined = [state.current, ...state.queue, ...primaryNext, ...fallbackPool].filter(Boolean);
       const seen = new Set();
       const uniq = [];
       for (const tr of combined) {
@@ -1310,6 +1312,7 @@
     state.postQueueLoading = false;
     if (state.overlay === 'Queue') render();
   };
+  let autoMixCache = { key: '', list: [] };
   const getAutoMixCandidates = () => {
     const anchor = getQueueAnchor();
     const now = Date.now(), cutoff = 30 * 86400000;
@@ -1321,30 +1324,38 @@
       return !(sn && now - sn < cutoff);
     };
     const rawArtist = String(anchor?.artist || '').split(',')[0].trim().replace(/@\S+|\(.*?\)|\[.*?\]/g, '').trim();
-    const anchorKey = `${anchor?.yt || anchor?.title}|${rawArtist}`.toLowerCase();
+    const anchorKey = `${anchor?.yt || anchor?.title}|${rawArtist}|${state.mix?.title || ''}`.toLowerCase();
     const isCleanRec = t => isOk(t) && !/\b(slowed|reverb|lofi|8d|karaoke|instrumental|cover|remix|sped up)\b/i.test(t.title || '');
+    if (state.postQueueKey === `${anchor?.yt || anchor?.title}|${rawArtist}`.toLowerCase() && state.postQueueRecs.length) {
+      const online = state.postQueueRecs.filter(isCleanRec);
+      if (online.length) return online.slice(0, 6);
+    }
+    if (autoMixCache.key === anchorKey && autoMixCache.list.length) {
+      const cached = autoMixCache.list.filter(isCleanRec);
+      if (cached.length) return cached.slice(0, 6);
+    }
+    let built = [];
     const mixPool = (state.mixTracks || []).filter(isCleanRec);
     if (mixPool.length >= 4 && state.mix?.title) {
       const pa = rawArtist.toLowerCase();
       const sameArt = pa ? mixPool.filter(t => String(t.artist || '').toLowerCase().includes(pa)) : [];
       const rest = mixPool.filter(t => !sameArt.includes(t)).slice().sort(() => Math.random() - 0.5);
-      return [...sameArt, ...rest].slice(0, 6);
+      built = [...sameArt, ...rest].slice(0, 12);
+    } else {
+      const pool = [...baseTracks, ...punjabiTracks, ...maaTracks].filter(isCleanRec);
+      if (pool.length) {
+        const pa = rawArtist.toLowerCase();
+        const sameArtist = pa ? pool.filter(t => String(t.artist || '').toLowerCase().includes(pa)) : [];
+        if (sameArtist.length) built = sameArtist.slice().sort(() => Math.random() - 0.5).slice(0, 12);
+        else {
+          const curVibes = new Set(anchor?.vibes || []);
+          const matched = curVibes.size ? pool.filter(t => (t.vibes || []).some(v => curVibes.has(v))) : [];
+          built = matched.slice().sort(() => Math.random() - 0.5).slice(0, 12);
+        }
+      }
     }
-    if (state.postQueueKey === anchorKey && state.postQueueRecs.length) {
-      const online = state.postQueueRecs.filter(isCleanRec);
-      if (online.length) return online.slice(0, 6);
-    }
-    const pool = [...baseTracks, ...punjabiTracks, ...maaTracks].filter(isCleanRec);
-    if (!pool.length) return [];
-    const pa = rawArtist.toLowerCase();
-    const sameArtist = pa ? pool.filter(t => String(t.artist || '').toLowerCase().includes(pa)) : [];
-    if (sameArtist.length) return sameArtist.slice().sort(() => Math.random() - 0.5).slice(0, 6);
-    const curVibes = new Set(anchor?.vibes || []);
-    if (curVibes.size) {
-      const matched = pool.filter(t => (t.vibes || []).some(v => curVibes.has(v)));
-      if (matched.length) return matched.slice().sort(() => Math.random() - 0.5).slice(0, 6);
-    }
-    return [];
+    autoMixCache = { key: anchorKey, list: built };
+    return built.slice(0, 6);
   };
 
   const advance = async dir => {
@@ -1401,7 +1412,7 @@
       }
     }
     const atPlaylistEnd = pool.length <= 1 || (state.repeatMode === 0 && idx === pool.length - 1);
-    if (state.shuffleMode === 2 || atPlaylistEnd || state.route === 'search' || (state.autoVibe && state.route === 'home')) {
+    if (state.shuffleMode === 2 || atPlaylistEnd) {
       let taste = getAutoMixCandidates().filter(x => !isSameTrack(x, state.current));
       if (!taste.length) {
         await fetchPostQueueRecs(true);
@@ -1410,6 +1421,7 @@
       if (taste.length) {
         const pick = taste[0];
         state.postQueueRecs = (state.postQueueRecs || []).filter(x => !isSameTrack(x, pick));
+        autoMixCache.list = (autoMixCache.list || []).filter(x => !isSameTrack(x, pick));
         if (state.postQueueRecs.length < 3) fetchPostQueueRecs(true);
         playTrackObj(pick, true, 1);
         return;
