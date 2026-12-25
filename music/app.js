@@ -492,6 +492,35 @@
       setTimeout(resolve, 2500);
     });
   };
+  const startYtPlayer = (ytId, t) => {
+    if (!ytId || !ytPlayer || !ytReady) return false;
+    try { window.ScempyyNativeMedia?.pauseNative?.(); } catch {}
+    nativeStreamActive = false;
+    ytFallbackActive = true;
+    state.playing = true;
+    state.sourceStatus = 'YouTube Stream';
+    syncAndroidTrack(t || state.current);
+    ytPlayer.loadVideoById(ytId);
+    ytPlayer.setVolume(state.muted ? 0 : state.volume);
+    clearInterval(ytTimer);
+    let lastSync = 0;
+    ytTimer = setInterval(() => {
+      if (!ytFallbackActive) return;
+      try {
+        const ct = ytPlayer.getCurrentTime() || 0;
+        const dt = ytPlayer.getDuration() || (t && t.dur) || state.durTime || 0;
+        state.curTime = ct;
+        if (dt > 0) state.durTime = dt;
+        updateProgressDom();
+        if (Date.now() - lastSync > 2000) {
+          lastSync = Date.now();
+          syncAndroidPlayback();
+        }
+      } catch {}
+    }, 450);
+    updatePlayerLive();
+    return true;
+  };
 
   // --- JioSaavn Client Resolver + Backend Stream ---
   const cleanTitle = s => String(s || '').toLowerCase().replace(/['’]/g, '').replace(/\(.*?\)|\[.*?\]|official|video|audio|lyrics|full song|hd|4k/gi, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -594,17 +623,24 @@
     if (cached && Date.now() - cached.ts < 6 * 3600 * 1000) return cached.url || null;
     if (streamInflight.has(key)) return streamInflight.get(key);
     const prom = (async () => {
-      let url = t.stream_url || await resolveSaavnClient(t);
       const realYt = (t.yt && !String(t.yt).startsWith('sp:') && !String(t.yt).startsWith('js:')) ? t.yt : '';
-      if (!url && !realYt && t.title) {
+      let url = t.stream_url || null;
+      if (!url) {
         const qHint = `${t.title || ''} ${t.artist || ''}`.trim();
-        const apiUrl = `${API_BASE}/api/music/stream?yt=&q=${encodeURIComponent(qHint)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`;
-        try {
-          const chk = await fetch(apiUrl, { headers: { Range: 'bytes=0-1' }, signal: AbortSignal.timeout(2500) });
-          if (chk.ok) {
-            url = (chk.redirected && chk.url) ? chk.url : apiUrl;
-          }
-        } catch {}
+        const pClient = resolveSaavnClient(t).catch(() => null);
+        const pServer = fetch(`${API_BASE}/api/music/resolve?yt=${encodeURIComponent(realYt)}&q=${encodeURIComponent(qHint)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`, { signal: AbortSignal.timeout(2200) })
+          .then(r => r.ok ? r.json() : null)
+          .then(d => (d && d.url && String(d.url).startsWith('http')) ? String(d.url).replace(/^http:\/\//, 'https://') : null)
+          .catch(() => null);
+        url = await new Promise(res => {
+          let done = 0;
+          const finish = v => {
+            if (v) res(v);
+            else if (++done >= 2) res(null);
+          };
+          pClient.then(finish);
+          pServer.then(finish);
+        });
       }
       if (url) {
         streamCache.set(key, { url, ts: Date.now() });
@@ -1103,11 +1139,7 @@
     } else if (t.yt) {
       state.sourceStatus = 'YouTube Fallback';
       await loadYtApi();
-      if (gen === playGen && ytPlayer && ytReady) {
-        ytFallbackActive = true;
-        state.playing = true;
-        syncAndroidTrack(t);
-        ytPlayer.loadVideoById(t.yt);
+      if (gen === playGen && startYtPlayer(t.yt, t)) {
       } else if (gen === playGen) {
         state.playing = false;
         toast('Stream unavailable');
@@ -3836,6 +3868,9 @@
   try { loadYtApi(); } catch {}
   render();
   loadCatalogs().then(() => {
+    [...baseTracks.slice(0, 2), ...punjabiTracks.slice(0, 2)].forEach(tr => {
+      if (tr) resolveStream(tr).catch(() => {});
+    });
     const params = new URLSearchParams(location.search);
     const oaTok = params.get('oauth_token');
     const oaUser = params.get('oauth_user');
