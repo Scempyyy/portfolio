@@ -441,7 +441,9 @@
   const stopYt = () => {
     ytFallbackActive = false;
     clearInterval(ytTimer);
-    if (ytPlayer && ytReady) { try { ytPlayer.pauseVideo(); } catch {} }
+    if (ytPlayer && ytReady) {
+      try { ytPlayer.mute(); ytPlayer.pauseVideo(); ytPlayer.stopVideo(); } catch {}
+    }
   };
 
   const loadYtApi = () => {
@@ -500,6 +502,7 @@
     state.playing = true;
     state.sourceStatus = 'YouTube Stream';
     syncAndroidTrack(t || state.current);
+    try { ytPlayer.unMute(); } catch {}
     ytPlayer.loadVideoById(ytId);
     ytPlayer.setVolume(state.muted ? 0 : state.volume);
     clearInterval(ytTimer);
@@ -628,6 +631,17 @@
       if (!url) {
         const qHint = `${t.title || ''} ${t.artist || ''}`.trim();
         const pClient = resolveSaavnClient(t).catch(() => null);
+        const pNative = window.ScempyyNativeMedia?.resolveStreamNativeAsync ? new Promise(res => {
+          window.__nativeResolveCbs = window.__nativeResolveCbs || new Map();
+          const rid = (window.__nativeResolveSeq = (window.__nativeResolveSeq || 0) + 1);
+          const tm = setTimeout(() => { window.__nativeResolveCbs.delete(rid); res(null); }, 2500);
+          window.__nativeResolveCbs.set(rid, u => { clearTimeout(tm); res(u && u.startsWith('http') ? u.replace(/^http:\/\//, 'https://') : null); });
+          window.__onNativeResolve = window.__onNativeResolve || ((id, u) => {
+            const cb = window.__nativeResolveCbs.get(id);
+            if (cb) { window.__nativeResolveCbs.delete(id); cb(u); }
+          });
+          try { window.ScempyyNativeMedia.resolveStreamNativeAsync(rid, t.title || '', t.artist || '', t.yt || ''); } catch { clearTimeout(tm); window.__nativeResolveCbs.delete(rid); res(null); }
+        }) : Promise.resolve(null);
         const pServer = fetch(`${API_BASE}/api/music/resolve?yt=${encodeURIComponent(realYt)}&q=${encodeURIComponent(qHint)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`, { signal: AbortSignal.timeout(2200) })
           .then(r => r.ok ? r.json() : null)
           .then(d => (d && d.url && String(d.url).startsWith('http')) ? String(d.url).replace(/^http:\/\//, 'https://') : null)
@@ -636,9 +650,10 @@
           let done = 0;
           const finish = v => {
             if (v) res(v);
-            else if (++done >= 2) res(null);
+            else if (++done >= 3) res(null);
           };
           pClient.then(finish);
+          pNative.then(finish);
           pServer.then(finish);
         });
       }
@@ -998,10 +1013,9 @@
     const gen = ++playGen;
     initAudioGraph();
     stopYt();
-    if (nativeStreamActive) {
-      nativeStreamActive = false;
-      try { window.ScempyyNativeMedia?.pauseNative?.(); } catch {}
-    }
+    nativeStreamActive = false;
+    try { window.ScempyyNativeMedia?.pauseNative?.(); } catch {}
+    try { audioA.pause(); audioA.src = ''; audioB.pause(); audioB.src = ''; } catch {}
     clearInterval(crossfadeTimer);
 
     const isResuming = isSameTrack(t, state.current) && state.pendingResumeSeek > 2;
