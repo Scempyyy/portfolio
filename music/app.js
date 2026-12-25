@@ -3762,6 +3762,29 @@
       reader.readAsDataURL(file);
     }
   });
+  const applyNativeLiveState = rawNs => {
+    try {
+      const ns = typeof rawNs === 'string' ? JSON.parse(rawNs) : rawNs;
+      if (!ns || (!ns.isPlaying && !ns.hasPlayer)) return;
+      nativeStreamActive = true;
+      state.playing = Boolean(ns.isPlaying);
+      state.userWantedPlay = Boolean(ns.isPlaying);
+      if (Number(ns.positionMs || 0) > 0) state.curTime = Number(ns.positionMs) / 1000;
+      if (Number(ns.durationMs || 0) > 0) state.durTime = Number(ns.durationMs) / 1000;
+      if (ns.title && (!state.current || state.current.title !== ns.title)) {
+        const allKnown = [...(window.__scempyyNativeQueueList || []), ...state.queue, ...baseTracks, ...punjabiTracks, ...maaTracks];
+        const found = allKnown.find(x => x && x.title === ns.title && (!ns.artist || x.artist === ns.artist));
+        state.current = found ? { ...found, image: thumbOf(found) } : { title: ns.title, artist: ns.artist || 'STEREOHEAVEN', image: ns.artUrl || '', dur: state.durTime || 0 };
+        fetchLyrics(state.current);
+        saveLocal();
+        render();
+      } else {
+        updatePlayerLive();
+        updateProgressDom();
+      }
+    } catch {}
+  };
+  window.__syncFromNativeState = applyNativeLiveState;
   window.addEventListener('pagehide', () => saveLocal());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
@@ -3770,17 +3793,7 @@
     }
     try {
       const rawNs = window.ScempyyNativeMedia?.getNativeState?.();
-      if (rawNs) {
-        const ns = JSON.parse(rawNs);
-        if (ns && (ns.isPlaying || ns.hasPlayer)) {
-          nativeStreamActive = true;
-          state.playing = Boolean(ns.isPlaying);
-          if (Number(ns.positionMs || 0) > 0) state.curTime = Number(ns.positionMs) / 1000;
-          if (Number(ns.durationMs || 0) > 0) state.durTime = Number(ns.durationMs) / 1000;
-          updatePlayerLive();
-          updateProgressDom();
-        }
-      }
+      if (rawNs) applyNativeLiveState(rawNs);
     } catch {}
   });
   window.addEventListener('hashchange', () => { state.route = location.hash.slice(2) || 'home'; render(); });
