@@ -279,7 +279,7 @@
   let ytPlayer = null, ytReady = false, ytFallbackActive = false, ytTimer = 0, ytSeekGraceUntil = 0;
   let streamCache = new Map();
   try {
-    const savedSc = JSON.parse(localStorage.getItem('scempyy_stream_cache_v1') || '{}');
+    const savedSc = JSON.parse(localStorage.getItem('scempyy_stream_cache_v2') || '{}');
     const nowSc = Date.now();
     Object.entries(savedSc).forEach(([k, v]) => {
       if (v && v.ts && nowSc - v.ts < 6 * 3600 * 1000) streamCache.set(k, v);
@@ -290,7 +290,7 @@
       const obj = {};
       const entries = [...streamCache.entries()].slice(-40);
       entries.forEach(([k, v]) => { obj[k] = v; });
-      localStorage.setItem('scempyy_stream_cache_v1', JSON.stringify(obj));
+      localStorage.setItem('scempyy_stream_cache_v2', JSON.stringify(obj));
     } catch {}
   };
   const streamInflight = new Map();
