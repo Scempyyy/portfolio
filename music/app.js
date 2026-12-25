@@ -279,7 +279,7 @@
   let ytPlayer = null, ytReady = false, ytFallbackActive = false, ytTimer = 0, ytSeekGraceUntil = 0;
   let streamCache = new Map();
   try {
-    const savedSc = JSON.parse(localStorage.getItem('scempyy_stream_cache_v3') || '{}');
+    const savedSc = JSON.parse(localStorage.getItem('scempyy_stream_cache_v4') || '{}');
     const nowSc = Date.now();
     Object.entries(savedSc).forEach(([k, v]) => {
       if (v && v.ts && nowSc - v.ts < 6 * 3600 * 1000) streamCache.set(k, v);
@@ -290,7 +290,7 @@
       const obj = {};
       const entries = [...streamCache.entries()].slice(-40);
       entries.forEach(([k, v]) => { obj[k] = v; });
-      localStorage.setItem('scempyy_stream_cache_v3', JSON.stringify(obj));
+      localStorage.setItem('scempyy_stream_cache_v4', JSON.stringify(obj));
     } catch {}
   };
   const streamInflight = new Map();
@@ -530,26 +530,30 @@
   const isSaavnMatch = (t, item) => {
     const want = cleanTitle(t.title);
     const got = cleanTitle(item.name || item.title);
-    if (!want || !got) return false;
-    const titleOk = got === want || (want.length >= 4 && got.includes(want)) || (got.length >= 4 && want.includes(got));
-    if (!titleOk) return false;
+    if (!want || !got) return 0;
+    const exactTitle = got === want;
+    const prefixOk = want.length >= 6 && (got.startsWith(want + ' ') || want.startsWith(got + ' '));
+    if (!exactTitle && !prefixOk) return 0;
     for (const tag of ['remix', 'slowed', 'reverb', 'lofi', 'instrumental', 'karaoke', 'cover', '8d']) {
-      if (got.includes(tag) && !want.includes(tag)) return false;
+      if (got.includes(tag) && !want.includes(tag)) return 0;
     }
     const wantArt = cleanTitle(t.artist);
+    const mainArt = cleanTitle(String(t.artist || '').split(',')[0]);
     const gotArt = cleanTitle([
       item.primaryArtists,
       item.featuredArtists,
       ...((item.artists && item.artists.primary) || []).map(a => a && a.name)
     ].filter(Boolean).join(' '));
-    if (wantArt && !['unknown', 'various artists', 'youtube music'].includes(wantArt) && gotArt) {
-      const tokens = wantArt.split(' ').filter(w => w.length >= 2);
-      if (tokens.length && !tokens.some(tok => gotArt.includes(tok) || got.includes(tok))) return false;
+    if (wantArt && !['unknown', 'various artists', 'youtube music'].includes(wantArt)) {
+      if (!gotArt) return 0;
+      const stop = new Set(['feat', 'ft', 'beatz', 'music', 'official', 'records', 'prod', 'the', 'and']);
+      const tokens = (mainArt || wantArt).split(' ').filter(w => w.length >= 3 && !stop.has(w));
+      if (tokens.length && !tokens.some(tok => gotArt.includes(tok))) return 0;
     }
     const wantDur = Number(t.duration || 0);
     const gotDur = Number(item.duration || 0);
-    if (wantDur > 0 && gotDur > 0 && Math.abs(wantDur - gotDur) > 25) return false;
-    return true;
+    if (wantDur > 0 && gotDur > 0 && Math.abs(wantDur - gotDur) > 25) return 0;
+    return exactTitle ? 2 : 1;
   };
   const resolveSaavnClient = async t => {
     if (t?.yt && String(t.yt).startsWith('js:')) {
@@ -566,17 +570,22 @@
       } catch {}
     }
     const tClean = cleanTitle(t.title);
-    const aFirst = cleanTitle(t.artist).split(' ')[0] || '';
+    const aFirst = cleanTitle(String(t.artist || '').split(',')[0]).split(' ')[0] || '';
     const queries = [`${tClean} ${aFirst}`.trim(), tClean].filter((v, i, arr) => v && arr.indexOf(v) === i);
     for (const q of queries) {
       try {
-        const res = await fetch(`https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(q)}&limit=6`, { signal: AbortSignal.timeout(2200) });
+        const res = await fetch(`https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(q)}&limit=8`, { signal: AbortSignal.timeout(2200) });
         if (!res.ok) continue;
         const j = await res.json();
         const list = j?.data?.results || j?.results || [];
+        let bestItem = null, bestScore = 0;
         for (const item of list) {
-          if (!isSaavnMatch(t, item)) continue;
-          const urls = item.downloadUrl || item.media_url || [];
+          const sc = isSaavnMatch(t, item);
+          if (sc > bestScore) { bestScore = sc; bestItem = item; }
+          if (sc === 2) break;
+        }
+        if (bestItem) {
+          const urls = bestItem.downloadUrl || bestItem.media_url || [];
           const best = Array.isArray(urls) ? (urls.find(u => u.quality === state.audioQuality) || urls.find(u => u.quality === '320kbps') || urls[urls.length - 1])?.url || urls[urls.length - 1]?.link : urls;
           if (best && String(best).startsWith('http')) return String(best).replace(/^http:\/\//, 'https://');
         }
