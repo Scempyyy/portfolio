@@ -985,6 +985,36 @@
       updateProgressDom();
     });
     deck.addEventListener('ended', () => { if (deck === activeDeck && !ytFallbackActive) onTrackEnded(); });
+    const clearStall = () => { if (deck._stallTimer) { clearTimeout(deck._stallTimer); deck._stallTimer = 0; } };
+    const armStallWatch = () => {
+      clearStall();
+      if (deck !== activeDeck || !state.playing || ytFallbackActive || deck.paused) return;
+      const at = deck.currentTime || 0;
+      deck._stallTimer = setTimeout(() => {
+        if (deck !== activeDeck || !state.playing || ytFallbackActive || deck.paused) return;
+        if (Math.abs((deck.currentTime || 0) - at) < 0.25 && state.current) {
+          try { deck.currentTime = at + 0.08; deck.play().catch(() => {}); } catch {}
+          deck._stallTimer = setTimeout(() => {
+            if (deck !== activeDeck || !state.playing || ytFallbackActive || deck.paused) return;
+            if (Math.abs((deck.currentTime || 0) - at) < 0.4 && state.current) {
+              const yt = String(state.current.yt || '');
+              if (yt && !/^(js:|sp:)/.test(yt)) startYtPlayer(state.current, at);
+            }
+          }, 4000);
+        }
+      }, 4500);
+    };
+    deck.addEventListener('playing', clearStall);
+    deck.addEventListener('timeupdate', clearStall);
+    deck.addEventListener('stalled', armStallWatch);
+    deck.addEventListener('waiting', armStallWatch);
+    deck.addEventListener('error', () => {
+      clearStall();
+      if (deck !== activeDeck || ytFallbackActive || !state.playing || !state.current) return;
+      const at = deck.currentTime || state.curTime || 0;
+      const yt = String(state.current.yt || '');
+      if (yt && !/^(js:|sp:)/.test(yt)) startYtPlayer(state.current, at);
+    });
   };
   bindDeckEvents(audioA);
   bindDeckEvents(audioB);
