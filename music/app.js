@@ -1510,13 +1510,20 @@
       sugEl.hidden = !h || !state.searchSuggestOpen;
     }
   };
+  let lastSearchQuery = '';
   const runOnlineSearch = async q => {
     const query = (q || '').trim();
     const gen = ++searchGen;
     if (!query) {
+      lastSearchQuery = '';
       searchResults = []; artistResults = []; playlistResults = []; state.searchLoading = false;
       refreshSearchUi();
       return;
+    }
+    if (query.toLowerCase() !== lastSearchQuery) {
+      lastSearchQuery = query.toLowerCase();
+      artistResults = [];
+      playlistResults = [];
     }
     state.searchLoading = true;
     const merged = [];
@@ -1586,7 +1593,7 @@
         });
         commit();
       }).catch(() => {});
-    const pBackend = fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(query)}`, { signal: AbortSignal.timeout(6500) })
+    const pBackend = fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(query)}`, { signal: AbortSignal.timeout(15000) })
       .then(r => r.ok ? r.json() : null)
       .then(d => {
         if (gen !== searchGen || !d) return;
@@ -2062,7 +2069,9 @@
     const merged = getMergedSearch();
     const qLow = cleanTitle(state.search);
     const tabsHtml = `<div class="chips">${['All', 'Songs', 'Artists', 'Playlists'].map(tb => `<button class="filter-chip ${state.searchTab === tb ? 'is-selected' : ''}" data-search-tab="${tb}">${tb}</button>`).join('')}</div>`;
-    const fallbackArts = merged.map(t => String(t.artist || '').split(',')[0].trim()).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 6).map(n => ({ name: n, subtitle: 'Artist', thumb: '', browseId: '' }));
+    const fallbackArts = (!state.searchLoading && !artistResults.length)
+      ? merged.map(t => String(t.artist || '').split(',')[0].trim()).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 6).map(n => ({ name: n, subtitle: 'Artist', thumb: '', browseId: '' }))
+      : [];
     const artList = (artistResults.length ? artistResults : fallbackArts).slice(0, 8);
     window.__scempyySearchPls = playlistResults;
     const artCardsHtml = artList.length ? `<div class="sp-grid">${artList.map(a => `<div class="sp-card" data-artist-open="${esc(a.name)}" data-artist-bid="${esc(a.browseId || '')}" role="button" tabindex="0"><img class="sp-card-img is-artist" src="${esc(a.thumb || thumbOf(merged.find(t => (t.artist || '').toLowerCase().includes((a.name || '').toLowerCase()))))}" alt="" onerror="this.style.opacity='.25'"><strong>${esc(a.name)}</strong><small>${esc(a.subtitle || 'Artist')}</small><button type="button" class="sp-card-q" data-queue-artist-top5="${esc(a.name)}" data-artist-bid="${esc(a.browseId || '')}" title="Queue Top 5">+ Top 5</button></div>`).join('')}</div>` : '';
