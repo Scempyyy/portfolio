@@ -279,7 +279,7 @@
   let ytPlayer = null, ytReady = false, ytFallbackActive = false, ytTimer = 0, ytSeekGraceUntil = 0;
   let streamCache = new Map();
   try {
-    const savedSc = JSON.parse(localStorage.getItem('scempyy_stream_cache_v2') || '{}');
+    const savedSc = JSON.parse(localStorage.getItem('scempyy_stream_cache_v3') || '{}');
     const nowSc = Date.now();
     Object.entries(savedSc).forEach(([k, v]) => {
       if (v && v.ts && nowSc - v.ts < 6 * 3600 * 1000) streamCache.set(k, v);
@@ -290,7 +290,7 @@
       const obj = {};
       const entries = [...streamCache.entries()].slice(-40);
       entries.forEach(([k, v]) => { obj[k] = v; });
-      localStorage.setItem('scempyy_stream_cache_v2', JSON.stringify(obj));
+      localStorage.setItem('scempyy_stream_cache_v3', JSON.stringify(obj));
     } catch {}
   };
   const streamInflight = new Map();
@@ -1313,11 +1313,19 @@
     };
     const rawArtist = String(anchor?.artist || '').split(',')[0].trim().replace(/@\S+|\(.*?\)|\[.*?\]/g, '').trim();
     const anchorKey = `${anchor?.yt || anchor?.title}|${rawArtist}`.toLowerCase();
+    const isCleanRec = t => isOk(t) && !/\b(slowed|reverb|lofi|8d|karaoke|instrumental|cover|remix|sped up)\b/i.test(t.title || '');
+    const mixPool = (state.mixTracks || []).filter(isCleanRec);
+    if (mixPool.length >= 4 && state.mix?.title) {
+      const pa = rawArtist.toLowerCase();
+      const sameArt = pa ? mixPool.filter(t => String(t.artist || '').toLowerCase().includes(pa)) : [];
+      const rest = mixPool.filter(t => !sameArt.includes(t)).slice().sort(() => Math.random() - 0.5);
+      return [...sameArt, ...rest].slice(0, 6);
+    }
     if (state.postQueueKey === anchorKey && state.postQueueRecs.length) {
-      const online = state.postQueueRecs.filter(isOk);
+      const online = state.postQueueRecs.filter(isCleanRec);
       if (online.length) return online.slice(0, 6);
     }
-    const pool = [...baseTracks, ...punjabiTracks, ...maaTracks].filter(isOk);
+    const pool = [...baseTracks, ...punjabiTracks, ...maaTracks].filter(isCleanRec);
     if (!pool.length) return [];
     const pa = rawArtist.toLowerCase();
     const sameArtist = pa ? pool.filter(t => String(t.artist || '').toLowerCase().includes(pa)) : [];
