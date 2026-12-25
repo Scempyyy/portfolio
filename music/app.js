@@ -492,10 +492,10 @@
       s.id = 'yt-api-script';
       s.src = 'https://www.youtube.com/iframe_api';
       document.head.appendChild(s);
-      setTimeout(resolve, 2500);
+      setTimeout(resolve, 6000);
     });
   };
-  const startYtPlayer = (ytId, t) => {
+  const startYtPlayer = (ytId, t, seekSec = 0) => {
     if (!ytId || !ytPlayer || !ytReady) return false;
     try { window.ScempyyNativeMedia?.pauseNative?.(); } catch {}
     nativeStreamActive = false;
@@ -504,7 +504,8 @@
     state.sourceStatus = 'YouTube Stream';
     syncAndroidTrack(t || state.current);
     try { ytPlayer.unMute(); } catch {}
-    ytPlayer.loadVideoById(ytId);
+    if (seekSec > 0.5) ytPlayer.loadVideoById({ videoId: ytId, startSeconds: seekSec });
+    else ytPlayer.loadVideoById(ytId);
     ytPlayer.setVolume(state.muted ? 0 : state.volume);
     clearInterval(ytTimer);
     let lastSync = 0;
@@ -998,7 +999,7 @@
             if (deck !== activeDeck || !state.playing || ytFallbackActive || deck.paused) return;
             if (Math.abs((deck.currentTime || 0) - at) < 0.4 && state.current) {
               const yt = String(state.current.yt || '');
-              if (yt && !/^(js:|sp:)/.test(yt)) startYtPlayer(state.current, at);
+              if (yt && !/^(js:|sp:)/.test(yt)) loadYtApi().then(() => startYtPlayer(yt, state.current, at));
             }
           }, 4000);
         }
@@ -1013,7 +1014,7 @@
       if (deck !== activeDeck || ytFallbackActive || !state.playing || !state.current) return;
       const at = deck.currentTime || state.curTime || 0;
       const yt = String(state.current.yt || '');
-      if (yt && !/^(js:|sp:)/.test(yt)) startYtPlayer(state.current, at);
+      if (yt && !/^(js:|sp:)/.test(yt)) loadYtApi().then(() => startYtPlayer(yt, state.current, at));
     });
   };
   bindDeckEvents(audioA);
