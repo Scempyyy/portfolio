@@ -471,6 +471,7 @@
                 return;
               }
               if (e.data === YT.PlayerState.PLAYING) {
+                window.__scempyyFails = 0;
                 state.playing = true;
                 state.sourceStatus = 'YouTube Stream';
                 syncAndroidPlayback();
@@ -482,9 +483,22 @@
                 syncAndroidPlayback();
                 updatePlayerLive();
               }
-              else if (e.data === YT.PlayerState.ENDED) { onTrackEnded(); }
+              else if (e.data === YT.PlayerState.ENDED) { if (ytFallbackActive) onTrackEnded(); }
             },
-            onError: () => { if (ytFallbackActive) { toast('Track unavailable — skipping'); advance(1); } }
+            onError: () => {
+              if (!ytFallbackActive) return;
+              window.__scempyyFails = (window.__scempyyFails || 0) + 1;
+              if (window.__scempyyFails < 2) {
+                toast('Track unavailable — skipping');
+                advance(1);
+              } else {
+                window.__scempyyFails = 0;
+                ytFallbackActive = false;
+                state.playing = false;
+                toast('Tracks unavailable right now');
+                updatePlayerLive();
+              }
+            }
           }
         });
       };
@@ -1011,7 +1025,7 @@
     deck.addEventListener('waiting', armStallWatch);
     deck.addEventListener('error', () => {
       clearStall();
-      if (deck !== activeDeck || ytFallbackActive || !state.playing || !state.current) return;
+      if (!deck.getAttribute('src') || deck !== activeDeck || ytFallbackActive || !state.playing || !state.current) return;
       const at = deck.currentTime || state.curTime || 0;
       const yt = String(state.current.yt || '');
       if (yt && !/^(js:|sp:)/.test(yt)) loadYtApi().then(() => startYtPlayer(yt, state.current, at));
@@ -1058,7 +1072,7 @@
     stopYt();
     nativeStreamActive = false;
     try { window.ScempyyNativeMedia?.pauseNative?.(); } catch {}
-    try { audioA.pause(); audioA.src = ''; audioB.pause(); audioB.src = ''; } catch {}
+    try { audioA.pause(); audioA.removeAttribute('src'); audioB.pause(); audioB.removeAttribute('src'); } catch {}
     clearInterval(crossfadeTimer);
 
     const isResuming = isSameTrack(t, state.current) && state.pendingResumeSeek > 2;
@@ -1077,7 +1091,7 @@
     state.current = { ...t, image: thumbOf(t) };
     shuffledSeen.add(trackKey(state.current));
     state.curTime = isResuming ? state.pendingResumeSeek : 0;
-    state.durTime = t.dur || state.durTime || 0;
+    state.durTime = Number(t.dur || t.duration || 0);
     state.sourceStatus = 'Resolving 320kbps...';
     state.history = state.history.filter(h => !isSameTrack(h, t));
     state.history.push(state.current);
