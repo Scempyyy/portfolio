@@ -121,3 +121,13 @@ button:focus,a:focus,input:focus{outline:none}
 .top-result-info strong{display:block;font-size:18px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top-result-info small{display:block;font-size:13px;color:#a59eb5;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top-result-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.top-result-card img.is-artist,.suggest-song-art.is-artist{border-radius:50%}
+.sp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:12px;margin-top:8px}
+.sp-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border-radius:14px;background:#16141e;border:1px solid rgba(193,170,255,.12);color:#f3f0fa;text-align:left;cursor:pointer;transition:background .15s,border-color .15s;min-width:0}
+.sp-card:hover{background:#1f1c2b;border-color:rgba(193,170,255,.32)}
+.sp-card-img{width:100%;aspect-ratio:1/1;border-radius:10px;object-fit:cover;background:#23202e}
+.sp-card-img.is-artist{border-radius:50%}
+.sp-card strong{width:100%;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-card small{width:100%;font-size:11px;color:#a59eb5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-card-q{margin-top:2px;padding:4px 10px;border-radius:999px;border:1px solid rgba(193,170,255,.3);background:rgba(193,170,255,.1);color:#d7c7ff;font-size:11px;font-weight:600;cursor:pointer}
+.sp-card-q:hover{background:rgba(193,170,255,.22)}
