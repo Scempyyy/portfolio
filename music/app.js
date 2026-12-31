@@ -280,10 +280,10 @@
   let ytPlayer = null, ytReady = false, ytFallbackActive = false, ytTimer = 0, ytSeekGraceUntil = 0;
   let streamCache = new Map();
   try {
-    const savedSc = JSON.parse(localStorage.getItem('scempyy_stream_cache_v4') || '{}');
+    const savedSc = JSON.parse(localStorage.getItem('scempyy_stream_cache_v5') || '{}');
     const nowSc = Date.now();
     Object.entries(savedSc).forEach(([k, v]) => {
-      if (v && v.ts && nowSc - v.ts < 6 * 3600 * 1000) streamCache.set(k, v);
+      if (v && v.url && v.ts && nowSc - v.ts < 6 * 3600 * 1000) streamCache.set(k, v);
     });
   } catch {}
   const persistStreamCache = () => {
@@ -291,7 +291,7 @@
       const obj = {};
       const entries = [...streamCache.entries()].slice(-40);
       entries.forEach(([k, v]) => { obj[k] = v; });
-      localStorage.setItem('scempyy_stream_cache_v4', JSON.stringify(obj));
+      localStorage.setItem('scempyy_stream_cache_v5', JSON.stringify(obj));
     } catch {}
   };
   const streamInflight = new Map();
@@ -648,7 +648,7 @@
       }
     } catch {}
     const cached = streamCache.get(key);
-    if (cached && Date.now() - cached.ts < 6 * 3600 * 1000) return cached.url || null;
+    if (cached && cached.url && Date.now() - cached.ts < 6 * 3600 * 1000) return cached.url;
     if (streamInflight.has(key)) return streamInflight.get(key);
     const prom = (async () => {
       const realYt = (t.yt && !String(t.yt).startsWith('sp:') && !String(t.yt).startsWith('js:')) ? t.yt : '';
@@ -684,9 +684,6 @@
       }
       if (url) {
         streamCache.set(key, { url, ts: Date.now() });
-        persistStreamCache();
-      } else if (realYt) {
-        streamCache.set(key, { url: '', ts: Date.now() - (5 * 3600 * 1000) });
         persistStreamCache();
       }
       return url || null;
