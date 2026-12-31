@@ -659,7 +659,7 @@
         const pNative = window.ScempyyNativeMedia?.resolveStreamNativeAsync ? new Promise(res => {
           window.__nativeResolveCbs = window.__nativeResolveCbs || new Map();
           const rid = (window.__nativeResolveSeq = (window.__nativeResolveSeq || 0) + 1);
-          const tm = setTimeout(() => { window.__nativeResolveCbs.delete(rid); res(null); }, 2500);
+          const tm = setTimeout(() => { window.__nativeResolveCbs.delete(rid); res(null); }, 5500);
           window.__nativeResolveCbs.set(rid, u => { clearTimeout(tm); res(u && u.startsWith('http') ? u.replace(/^http:\/\//, 'https://') : null); });
           window.__onNativeResolve = window.__onNativeResolve || ((id, u) => {
             const cb = window.__nativeResolveCbs.get(id);
