@@ -914,9 +914,12 @@
     let maaEmotionalTracks = [];
     let visibleTracks = [];
     let searchResults = [];
-    let queue = JSON.parse(localStorage.getItem('scempyy_queue') || '[]');
+    const safeParse = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } };
+    const _rawFetch = window.fetch.bind(window);
+    const fetch = (url, opts = {}) => _rawFetch(url, (opts && opts.signal) || !AbortSignal?.timeout ? opts : { ...opts, signal: AbortSignal.timeout(12000) });
+    let queue = safeParse('scempyy_queue', []);
     let history = [];
-    let liked = JSON.parse(localStorage.getItem('scempyy_liked') || '[]');
+    let liked = safeParse('scempyy_liked', []);
     let currentView = 'home';
     let currentTrack = null;
     let shuffle = false;
@@ -1769,7 +1772,7 @@
         vibeCards.forEach((v) => {
           const c = document.createElement('div');
           c.className = 'sp-card';
-          c.innerHTML = `<div class="sp-art"><img src="${v.thumb}" alt="" /><div class="cover-shade"></div><span class="cover-brand">✳ STEREOHEAVEN</span><span class="cover-title">${v.title}</span></div><div class="sp-play-fab"><i class="fa-solid fa-play"></i></div><div class="sp-card-t">${v.title}</div><div class="sp-card-s">${v.sub}</div>`;
+          c.innerHTML = `<div class="sp-art"><img src="${escHtml(v.thumb)}" alt="" /><div class="cover-shade"></div><span class="cover-brand">✳ STEREOHEAVEN</span><span class="cover-title">${escHtml(v.title)}</span></div><div class="sp-play-fab"><i class="fa-solid fa-play"></i></div><div class="sp-card-t">${escHtml(v.title)}</div><div class="sp-card-s">${escHtml(v.sub)}</div>`;
           c.onclick = () => setView(v.view);
           vShelf.appendChild(c);
         });
@@ -2260,7 +2263,7 @@
           lyricsBody.appendChild(div);
         });
       } else if (data && data.plainLyrics) {
-        lyricsBody.innerHTML = srcBadge + data.plainLyrics.split('\n').filter(Boolean).map((l) => `<div class="lyric-line active">${l}</div>`).join('');
+        lyricsBody.innerHTML = srcBadge + data.plainLyrics.split('\n').filter(Boolean).map((l) => `<div class="lyric-line active">${escHtml(l)}</div>`).join('');
       } else {
         lyricsBody.innerHTML = '<div class="lyric-line active">No lyrics found on LRCLIB, Lyrics.ovh, or Lyrist for this track.</div>';
       }
@@ -3686,7 +3689,7 @@
     wrappedModal.addEventListener('click', (e) => { if (e.target === wrappedModal) wrappedModal.classList.remove('open'); });
 
     // #3 Custom Cloud Playlists (per-user + drag-to-playlist + shuffle/repeat playlist)
-    let customPlaylists = JSON.parse(localStorage.getItem('scempyy_local_pls') || '{}');
+    let customPlaylists = safeParse('scempyy_local_pls', {});
     const customPlList = document.getElementById('custom-pl-list');
 
     async function addTrackToCustomPlaylist(plName, track) {
@@ -4022,7 +4025,7 @@
         Object.keys(unlockedPlaylists).forEach((k) => delete unlockedPlaylists[k]);
       }
       if (userToken && userName) {
-        acctOpenBtn.innerHTML = `<i class="fa-solid fa-user"></i> ${userName.toUpperCase()}`;
+        acctOpenBtn.innerHTML = `<i class="fa-solid fa-user"></i> ${escHtml(userName.toUpperCase())}`;
         acctOpenBtn.classList.add('active');
         acctOut.style.display = 'none';
         acctIn.style.display = 'flex';

@@ -1100,6 +1100,9 @@
       leftGainNode.gain.setTargetAtTime(leftOn ? 1 : 0, audioCtx.currentTime, 0.02);
       rightGainNode.gain.setTargetAtTime(rightOn ? 1 : 0, audioCtx.currentTime, 0.02);
     }
+    const escH = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const _rawFetch = window.fetch.bind(window);
+    const fetch = (url, opts = {}) => _rawFetch(url, (opts && opts.signal) || !AbortSignal?.timeout ? opts : { ...opts, signal: AbortSignal.timeout(12000) });
 
     function initPartyAudioGraph() {
       if (audioCtx) {
@@ -1377,7 +1380,7 @@
         const cnt = pool.filter((t) => trackLangMatch(t, new Set([ld.id]))).length;
         const btn = document.createElement('button');
         btn.className = `party-card ${selectedLangs.has(ld.id) ? 'active' : ''}`;
-        btn.innerHTML = `<div class="card-title">${ld.label}</div><div class="card-sub">${cnt} songs ready</div>`;
+        btn.innerHTML = `<div class="card-title">${escH(ld.label)}</div><div class="card-sub">${cnt} songs ready</div>`;
         btn.onclick = () => {
           if (selectedLangs.has(ld.id)) selectedLangs.delete(ld.id);
           else selectedLangs.add(ld.id);
@@ -1409,14 +1412,14 @@
       const grp = document.createElement('div');
       grp.className = 'kind-group';
       const lbl = selectedLangs.size ? [...selectedLangs].map((x) => x.toUpperCase()).join(' · ') : 'ALL SOUNDS';
-      grp.innerHTML = `<div class="kind-lbl">${lbl}</div><div class="grid-4"></div>`;
+      grp.innerHTML = `<div class="kind-lbl">${escH(lbl)}</div><div class="grid-4"></div>`;
       const grid = grp.querySelector('.grid-4');
       const langCount = Math.max(8, pool.filter((t) => trackLangMatch(t, selectedLangs)).length);
       kinds.forEach((k, idx) => {
         const btn = document.createElement('button');
         btn.className = `party-card ${selectedKinds.has(k.id) ? 'active' : ''}`;
         const est = Math.max(4, Math.round(langCount * [0.65, 0.35, 0.2, 0.4][idx]));
-        btn.innerHTML = `<div class="card-title">${k.label}</div><div class="card-sub">${est} ready</div>`;
+        btn.innerHTML = `<div class="card-title">${escH(k.label)}</div><div class="card-sub">${est} ready</div>`;
         btn.onclick = () => {
           if (selectedKinds.has(k.id)) selectedKinds.delete(k.id); else selectedKinds.add(k.id);
           renderKinds();
@@ -1628,7 +1631,7 @@
         const w = getTrackWindow(t, i === 0);
         const r = document.createElement('div');
         r.className = 'set-row';
-        r.innerHTML = `<div class="set-idx">${i + 1}</div><div style="min-width:0;"><div class="set-title">${t.title}</div><div class="set-artist">${t.artist}</div></div><div class="set-win" style="grid-column:span 2;color:var(--muted);">QUEUED</div><div class="set-win">${fmtSec(w.start)}-${fmtSec(w.end)}</div>`;
+        r.innerHTML = `<div class="set-idx">${i + 1}</div><div style="min-width:0;"><div class="set-title">${escH(t.title)}</div><div class="set-artist">${escH(t.artist)}</div></div><div class="set-win" style="grid-column:span 2;color:var(--muted);">QUEUED</div><div class="set-win">${fmtSec(w.start)}-${fmtSec(w.end)}</div>`;
         list.appendChild(r);
         return r;
       });
@@ -1995,15 +1998,18 @@
       let matches = pool.filter((t) => `${t.title} ${t.artist}`.toLowerCase().includes(q.toLowerCase())).slice(0, 6);
       if (matches.length < 3) {
         try {
-          const d = await (await fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q)}`)).json();
-          matches = [...matches, ...(d.results || []).slice(0, 5)];
+          const sr = await fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q)}`);
+          if (sr.ok) {
+            const d = await sr.json();
+            matches = [...matches, ...(d.results || []).slice(0, 5)];
+          }
         } catch (_) {}
       }
       box.innerHTML = '';
       matches.slice(0, 8).forEach((t) => {
         const row = document.createElement('div');
         row.className = 'modal-row';
-        row.innerHTML = `<div style="min-width:0;flex:1;"><div style="font-weight:600;">${t.title}</div><div style="font-size:0.82rem;color:var(--muted);">${t.artist}</div></div><button class="lime-outline-pill">${modalMode === 'request' ? 'ADD' : 'PLAY NEXT'}</button>`;
+        row.innerHTML = `<div style="min-width:0;flex:1;"><div style="font-weight:600;">${escH(t.title)}</div><div style="font-size:0.82rem;color:var(--muted);">${escH(t.artist)}</div></div><button class="lime-outline-pill">${modalMode === 'request' ? 'ADD' : 'PLAY NEXT'}</button>`;
         row.querySelector('button').onclick = () => {
           if (modalMode === 'request') {
             setQueue.unshift(t);
@@ -2035,7 +2041,7 @@
         const tracks = pool.filter((t) => trackLangMatch(t, l.langs));
         const card = document.createElement('button');
         card.className = 'party-card';
-        card.innerHTML = `<div class="card-title">${l.name}</div><div class="card-sub">${tracks.length} songs</div>`;
+        card.innerHTML = `<div class="card-title">${escH(l.name)}</div><div class="card-sub">${tracks.length} songs</div>`;
         card.onclick = () => {
           setQueue = [...tracks].sort(() => Math.random() - 0.5).slice(0, 30);
           showScreen('player');
@@ -2136,7 +2142,7 @@
     document.getElementById('vfx-btn').onclick = () => {
       vfxIdx = (vfxIdx + 1) % VFX_MODES.length;
       const mode = VFX_MODES[vfxIdx];
-      document.getElementById('vfx-btn').innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> VFX: ${mode}`;
+      document.getElementById('vfx-btn').innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> VFX: ${escH(mode)}`;
       document.getElementById('vfx-btn').classList.toggle('active', mode !== 'OFF');
       if (mode === 'OFF') vctx.clearRect(0, 0, vfxCanvas.width, vfxCanvas.height);
     };
@@ -2211,7 +2217,8 @@
       const box = document.getElementById('lyrics-scroll');
       box.innerHTML = '<div class="lyr-line active">Fetching synced lyrics...</div>';
       try {
-        const d = await (await fetch(`${API_BASE}/api/music/lyrics?title=${encodeURIComponent(track.title)}&artist=${encodeURIComponent(track.artist)}`)).json();
+        const lr = await fetch(`${API_BASE}/api/music/lyrics?title=${encodeURIComponent(track.title)}&artist=${encodeURIComponent(track.artist)}`);
+        const d = lr.ok ? await lr.json() : {};
         const syncedStr = d.syncedLyrics || '';
         const plainStr = d.plainLyrics || d.plain || '';
         if (syncedStr) {

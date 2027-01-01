@@ -16,6 +16,9 @@
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   };
   const loadJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch { return d; } };
+  const clonePls = obj => { try { return JSON.parse(JSON.stringify(obj || {})); } catch { return {}; } };
+  const _rawFetch = window.fetch.bind(window);
+  const fetch = (url, opts = {}) => _rawFetch(url, (opts && opts.signal) || !AbortSignal?.timeout ? opts : { ...opts, signal: AbortSignal.timeout(12000) });
 
   let baseTracks = [];
   let punjabiTracks = [];
@@ -1929,7 +1932,7 @@
           state.queue = isAuto ? [] : prof.queue;
         }
         if (prof.custom_playlists) {
-          const localBackup = JSON.parse(JSON.stringify(customPlaylists || {}));
+          const localBackup = clonePls(customPlaylists);
           customPlaylists = prof.custom_playlists;
           if (guestPls) mergeGuestData(null, localBackup);
           else Object.keys(localBackup).forEach(pn => {
@@ -2059,7 +2062,7 @@
     const isRoot = (state.userName || '').toLowerCase() === 'rootscempyy';
     const unlocked = isRoot ? getUnlockedMap() : {};
     const privHtml = isRoot ? PRIVATE_PLS.map(p => `<button class="nav-item" style="background:none;border:0;width:100%;text-align:left;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 10px;color:#b8b2c4;font-size:13px;" data-unlock-pl="${p}"><span>${unlocked[p] ? '🔓' : '🔒'}</span><span>${esc(p)}</span></button>`).join('') : '';
-    return `<aside class="sidebar"><a href="#/home" class="brand" data-route="home"><span class="brand-mark" style="width:40px;height:40px;background:transparent;overflow:hidden;"><img src="icon-192.png?v=2" alt="STEREOHEAVEN" style="width:100%;height:100%;object-fit:cover;border-radius:10px;display:block;"></span><span>STEREO<small>HEAVEN</small></span></a><div class="side-label">MENU</div><nav class="side-nav">${routeLink('home', 'Home', 'home', state.route === 'home')}${routeLink('discover', 'Discover', 'spark', state.route === 'discover')}${routeLink('search', 'Search', 'search', state.route === 'search')}${routeLink('library', 'Library', 'library', state.route === 'library')}</nav><div class="side-label library-label">YOUR LIBRARY <button aria-label="Create playlist" data-create-pl>${icon('plus', 17)}</button></div><nav class="side-nav"><a href="#/library" data-route="library">${icon('heart')}<span>Liked Songs</span></a><a href="#/library" data-route="library">${icon('library')}<span>Playlists</span></a>${routeLink('radio', 'Radio Stations', 'radio', state.route === 'radio')}${orderedPls.slice(0, 6).map(n => `<a href="#/playlist" data-custom-pl="${esc(n)}">${icon('library')}<span>${pinned.includes(n) ? '📌 ' : ''}${esc(n)}</span></a>`).join('')}${privHtml}</nav><div class="side-spacer"></div><a class="party-promo" href="/music/party/index.html"><span class="party-icon">${icon('party', 19)}</span><span><strong>Party Aux DJ</strong><small>Set the mood, your way</small></span>${icon('arrow', 16)}</a><div class="side-bottom"><span class="avatar" style="overflow:hidden;padding:0;">${avatarInner()}</span><span><strong>${esc(state.userName || 'Guest Listener')}</strong><small>${state.userToken ? 'Cloud Sync Active' : 'Guest Mode · Sign In'}</small></span><button class="icon-button" data-overlay="Account">···</button></div></aside>`;
+    return `<aside class="sidebar"><a href="#/home" class="brand" data-route="home"><span class="brand-mark" style="width:40px;height:40px;background:transparent;overflow:hidden;"><img src="icon-192.png?v=2" alt="STEREOHEAVEN" style="width:100%;height:100%;object-fit:cover;border-radius:10px;display:block;"></span><span>STEREO<small>HEAVEN</small></span></a><div class="side-label">MENU</div><nav class="side-nav">${routeLink('home', 'Home', 'home', state.route === 'home')}${routeLink('discover', 'Discover', 'spark', state.route === 'discover')}${routeLink('search', 'Search', 'search', state.route === 'search')}${routeLink('library', 'Library', 'library', state.route === 'library')}</nav><div class="side-label library-label">YOUR LIBRARY <button aria-label="Create playlist" data-create-pl>${icon('plus', 17)}</button></div><nav class="side-nav"><a href="#/library" data-route="library">${icon('heart')}<span>Liked Songs</span></a><a href="#/library" data-route="library">${icon('library')}<span>Playlists</span></a>${routeLink('radio', 'Radio Stations', 'radio', state.route === 'radio')}${orderedPls.slice(0, 6).map(n => `<a href="#/playlist" data-custom-pl="${esc(n)}">${icon('library')}<span>${pinned.includes(n) ? '📌 ' : ''}${esc(n)}</span></a>`).join('')}${privHtml}</nav><div class="side-spacer"></div><a class="party-promo" href="/music/party/index.html"><span class="party-icon">${icon('party', 19)}</span><span><strong>Party Aux DJ</strong><small>Set the mood, your way</small></span>${icon('arrow', 16)}</a><div class="side-bottom"><span class="avatar" style="overflow:hidden;padding:0;">${avatarInner()}</span><span><strong>${esc(state.userName || 'Guest Listener')}</strong><small>${state.userToken ? 'Cloud Sync Active' : 'Guest Mode · Sign In'}</small></span><button class="icon-button" data-overlay="Account" aria-label="Account">···</button></div></aside>`;
   };
   const topbar = () => `<header class="topbar"><div class="history-buttons"><button class="icon-button circle" data-back aria-label="Go back">‹</button><button class="icon-button circle" data-forward aria-label="Go forward">›</button></div><button class="top-search" data-route="search">${icon('search')}<span>What do you want to listen to?</span><kbd>⌘ K</kbd></button><div class="top-actions"><span class="demo-label"><span></span> ${esc(state.sourceStatus || '320KBPS STUDIO')}</span><button class="icon-button" data-overlay="Shortcuts" title="Keyboard Shortcuts (?)">?</button><button class="icon-button" data-overlay="Studio Tools" title="Studio FX">${icon('studio', 19)}</button><button class="top-avatar" style="overflow:hidden;padding:0;" aria-label="Open account" data-overlay="Account">${avatarInner()}</button></div></header>`;
   const chips = (labels, selected = state.filter) => `<div class="chips">${labels.map(label => `<button class="filter-chip ${label === selected ? 'is-selected' : ''}" data-filter="${esc(label)}">${esc(label)}</button>`).join('')}</div>`;
@@ -3050,10 +3053,6 @@
       }
       return;
     }
-    if (target.dataset.delRecent !== undefined) {
-      state.recentSearches.splice(Number(target.dataset.delRecent), 1);
-      saveLocal(); render(); return;
-    }
     if (target.dataset.recentQ !== undefined) {
       state.search = target.dataset.recentQ;
       openRoute('search'); runOnlineSearch(state.search); return;
@@ -3634,7 +3633,7 @@
       const lang = (document.getElementById('auth-lang')?.value || '').trim();
       if (!u || !p) { state.acctErr = 'Enter username & password'; render(); return; }
       const guestLiked = state.liked.slice();
-      const guestPls = JSON.parse(JSON.stringify(customPlaylists));
+      const guestPls = clonePls(customPlaylists);
       state.acctBusy = true; state.acctErr = ''; render();
       try {
         const r = await fetch(`${API_BASE}/api/music/auth/${target.dataset.auth}`, {
