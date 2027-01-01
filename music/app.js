@@ -2386,9 +2386,13 @@
       return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts"><div class="sheet-head"><div><div class="section-kicker">DESKTOP CONTROLS</div><h2>Keyboard Shortcuts</h2></div>${close}</div><div class="studio-list">${rows.map(([k, d]) => `<button type="button"><span><strong>${esc(d)}</strong></span><kbd style="background:#23222b;padding:4px 8px;border-radius:6px;font-size:11px;color:#c1aaff;">${esc(k)}</kbd></button>`).join('')}</div></section></div>`;
     }
     if (state.overlay === 'AddToPlaylist' && state.pendingAddTrack) {
-      const baseNames = mixes.map(m => m.title).filter(n => !customPlaylists[n]);
-      const plNames = [...Object.keys(customPlaylists), ...baseNames];
-      return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Add to Playlist"><div class="sheet-head"><div><div class="section-kicker">${esc(state.pendingAddTrack.title)}</div><h2>Add to Playlist</h2></div>${close}</div>${plNames.length ? `<div class="studio-list">${plNames.map(n => { const cnt = (customPlaylists[n] || []).length; return `<button data-add-to-pl="${esc(n)}"><span><strong>${esc(n)}</strong><small>${cnt ? `${cnt} songs` : 'Curated Playlist'}</small></span>${icon('plus', 18)}</button>`; }).join('')}</div>` : '<p class="quick-note">No playlists yet.</p>'}<div style="margin-top:14px;"><button class="primary-button" data-create-pl>+ Create New Playlist</button></div></section></div>`;
+      const isRoot = state.userToken && (state.userName || '').toLowerCase() === 'rootscempyy';
+      const privNames = isRoot ? PRIVATE_PLS.filter(n => !customPlaylists[n]) : [];
+      const unlocked = loadJSON('scempyy_unlocked_pls', {});
+      const customNames = Object.keys(customPlaylists);
+      const baseNames = mixes.map(m => m.title).filter(n => !customPlaylists[n] && !privNames.includes(n));
+      const plNames = [...privNames, ...customNames, ...baseNames];
+      return `<div class="modal-backdrop open" data-backdrop><section class="sheet" role="dialog" aria-modal="true" aria-label="Add to Playlist"><div class="sheet-head"><div><div class="section-kicker">${esc(state.pendingAddTrack.title)}</div><h2>Add to Playlist</h2></div>${close}</div>${plNames.length ? `<div class="studio-list">${plNames.map(n => { const isPriv = PRIVATE_PLS.includes(n); const cnt = isPriv ? (Array.isArray(unlocked[n]) ? unlocked[n].length : 0) : (customPlaylists[n] || []).length; const sub = isPriv ? (cnt ? `Private Cloud • ${cnt} songs` : 'Private Cloud Playlist') : (cnt ? `${cnt} songs` : 'Curated Playlist'); return `<button data-add-to-pl="${esc(n)}"><span><strong>${isPriv ? '🔒 ' : ''}${esc(n)}</strong><small>${sub}</small></span>${icon('plus', 18)}</button>`; }).join('')}</div>` : '<p class="quick-note">No playlists yet.</p>'}<div style="margin-top:14px;"><button class="primary-button" data-create-pl>+ Create New Playlist</button></div></section></div>`;
     }
     if (state.overlay === 'Now Playing') {
       if (!state.current) return '';
@@ -3359,9 +3363,30 @@
     if (target.hasAttribute('data-add-to-pl')) {
       const pn = target.dataset.addToPl;
       if (pn && state.pendingAddTrack) {
+        const trackToAdd = { ...state.pendingAddTrack, image: thumbOf(state.pendingAddTrack) };
+        if (PRIVATE_PLS.includes(pn) && state.userToken && (state.userName || '').toLowerCase() === 'rootscempyy') {
+          state.pendingAddTrack = null; state.overlay = '';
+          if (state.mix?.title === pn && Array.isArray(state.mixTracks) && !state.mixTracks.some(x => isSameTrack(x, trackToAdd))) {
+            state.mixTracks.push(trackToAdd);
+          }
+          try {
+            const unlocked = loadJSON('scempyy_unlocked_pls', {});
+            if (Array.isArray(unlocked[pn]) && !unlocked[pn].some(x => isSameTrack(x, trackToAdd))) {
+              unlocked[pn].push(trackToAdd);
+              localStorage.setItem('scempyy_unlocked_pls', JSON.stringify(unlocked));
+            }
+          } catch {}
+          render();
+          fetch(`${API_BASE}/api/music/playlist_add`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.userToken}` },
+            body: JSON.stringify({ name: pn, track: trackToAdd })
+          }).then(r => r.ok ? toast(`Added to ${pn}`) : toast(`Failed to add to ${pn}`)).catch(() => toast(`Failed to add to ${pn}`));
+          return;
+        }
         customPlaylists[pn] = customPlaylists[pn] || [];
-        if (!customPlaylists[pn].some(x => (x.yt && state.pendingAddTrack.yt && x.yt === state.pendingAddTrack.yt) || (x.id && x.id === state.pendingAddTrack.id) || (x.title === state.pendingAddTrack.title && x.artist === state.pendingAddTrack.artist))) {
-          customPlaylists[pn].push(state.pendingAddTrack);
+        if (!customPlaylists[pn].some(x => (x.yt && trackToAdd.yt && x.yt === trackToAdd.yt) || (x.id && x.id === trackToAdd.id) || (x.title === trackToAdd.title && x.artist === trackToAdd.artist))) {
+          customPlaylists[pn].push(trackToAdd);
         }
         saveLocal(); syncAccountPush();
         toast(`Added to ${pn}`);
