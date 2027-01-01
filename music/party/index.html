@@ -1168,7 +1168,7 @@
       const rawQ = `${tr.title || ''} ${tr.artist || ''}`
         .replace(/\(.*?\)|\[.*?\]|official\s*(music\s*)?(video|audio|lyric(s|al)?)|full\s*video|4k|hd/gi, ' ')
         .replace(/[-–—|•]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
-      if (rawQ) {
+      if (false && rawQ) {
         try {
           const ctrl = new AbortController();
           const tid = setTimeout(() => ctrl.abort(), 3500);
