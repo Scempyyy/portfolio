@@ -1426,7 +1426,8 @@
       if (cached.length) return cached.slice(0, 6);
     }
     let built = [];
-    const mixPool = (state.mixTracks || []).filter(isCleanRec);
+    const curInMix = (state.mixTracks || []).some(x => isSameTrack(x, state.current));
+    const mixPool = curInMix ? (state.mixTracks || []).filter(isCleanRec) : [];
     if (mixPool.length >= 4 && state.mix?.title) {
       const pa = rawArtist.toLowerCase();
       const sameArt = pa ? mixPool.filter(t => String(t.artist || '').toLowerCase().includes(pa)) : [];
@@ -1462,11 +1463,11 @@
       }
       const pool = getPool();
       const idx = pool.findIndex(x => isSameTrack(x, state.current));
-      if (pool.length > 1 && idx > 0) {
+      if (idx > 0 && pool.length > 1) {
         playTrackObj(pool[idx - 1], true, -1);
         return;
       }
-      if (pool.length > 1 && state.repeatMode === 1) {
+      if (idx !== -1 && pool.length > 1 && state.repeatMode === 1) {
         playTrackObj(pool[pool.length - 1], true, -1);
         return;
       }
@@ -1502,7 +1503,7 @@
         return;
       }
     }
-    const atPlaylistEnd = pool.length <= 1 || (state.repeatMode === 0 && idx === pool.length - 1);
+    const atPlaylistEnd = idx === -1 || pool.length <= 1 || (state.repeatMode === 0 && idx === pool.length - 1);
     if (state.shuffleMode === 2 || atPlaylistEnd) {
       let taste = getAutoMixCandidates().filter(x => !isSameTrack(x, state.current));
       if (!taste.length) {
@@ -1518,8 +1519,8 @@
         return;
       }
     }
-    if (!pool.length) return;
-    const nextIdx = idx === -1 ? 0 : (idx + 1) % pool.length;
+    if (idx === -1 || !pool.length) return;
+    const nextIdx = (idx + 1) % pool.length;
     playTrackObj(pool[nextIdx], true, 1);
   };
 
