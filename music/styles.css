@@ -50,10 +50,11 @@
 }
 
 .cover-title{padding-right:34px}
+.player-left{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}
 .player-track{max-width:100%;min-width:0!important;overflow:hidden}
 .player-track>span{min-width:0;overflow:hidden;flex:1}
 .player-track strong,.player-track small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:760px){.player-track{max-width:none}}
+@media(max-width:760px){.player-left{display:contents}.player-track{max-width:none}}
 #np-live-lyric{width:100%;box-sizing:border-box}
 
 @keyframes shFadeIn{from{opacity:0}to{opacity:1}}
