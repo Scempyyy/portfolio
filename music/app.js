@@ -896,13 +896,32 @@
       else state.liked.unshift({ ...t, image: thumbOf(t) });
       saveLocal(); syncAccountPush(); render();
     } else if (act === 'radio' && state.current) {
-      const t = state.current;
-      const curVibes = new Set(t.vibes || []);
-      const pool = [...baseTracks, ...punjabiTracks, ...maaTracks].filter(x => x && x.yt !== t.yt);
-      const related = pool.filter(x => (x.artist || '').toLowerCase().includes((t.artist || '').split(',')[0].trim().toLowerCase()) || (x.vibes || []).some(v => curVibes.has(v)));
-      state.queue = (related.length >= 4 ? related : pool).slice().sort(() => Math.random() - 0.5).slice(0, 15);
-      saveLocal(); toast(`Started Song Radio: ${t.title}`); render();
+      startSongRadio(state.current, false);
     }
+  };
+  const startSongRadio = async (t, playSeed = false) => {
+    if (!t) return;
+    toast(`Starting Song Radio: ${t.title}...`);
+    const curVibes = new Set(t.vibes || []);
+    const pool = [...baseTracks, ...punjabiTracks, ...maaTracks].filter(x => x && x.yt !== t.yt);
+    const localRel = pool.filter(x => (x.artist || '').toLowerCase().includes((t.artist || '').split(',')[0].trim().toLowerCase()) || (x.vibes || []).some(v => curVibes.has(v)));
+    let radioTracks = [];
+    try {
+      const r = await fetch(`${API_BASE}/api/music/radio?yt=${encodeURIComponent(t.yt || '')}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`, { signal: AbortSignal.timeout(6500) });
+      if (r.ok) {
+        const d = await r.json();
+        if (Array.isArray(d.tracks) && d.tracks.length) radioTracks = d.tracks.slice(0, 15);
+      }
+    } catch {}
+    if (!radioTracks.length) {
+      radioTracks = (localRel.length >= 4 ? localRel : pool).slice().sort(() => Math.random() - 0.5).slice(0, 15);
+    }
+    state.queue = radioTracks;
+    state.queueSeedTrack = t;
+    saveLocal(); syncAccountPush(); syncNativeQueue();
+    toast(`Started Song Radio: ${t.title}`);
+    if (playSeed) playTrackObj(t, true);
+    else render();
   };
   const updateMediaSession = t => {
     const art = thumbOf(t);
@@ -2963,14 +2982,7 @@
       else if (act === 'playnext') { state.queue.unshift(t); saveLocal(); syncAccountPush(); toast(`Playing next: ${t.title}`); render(); }
       else if (act === 'queue') { state.queue.push(t); saveLocal(); syncAccountPush(); toast(`Added to queue: ${t.title}`); render(); }
       else if (act === 'radio') {
-        const curVibes = new Set(t.vibes || []);
-        const pool = [...baseTracks, ...punjabiTracks, ...maaTracks].filter(x => x && x.yt !== t.yt);
-        const related = pool.filter(x => (x.artist || '').toLowerCase().includes((t.artist || '').split(',')[0].trim().toLowerCase()) || (x.vibes || []).some(v => curVibes.has(v)));
-        const mix = (related.length >= 4 ? related : pool).slice().sort(() => Math.random() - 0.5).slice(0, 15);
-        state.queue = mix;
-        saveLocal();
-        toast(`Started Song Radio: ${t.title}`);
-        playTrackObj(t, true);
+        startSongRadio(t, true);
       }
       else if (act === 'playlist') { state.pendingAddTrack = t; state.overlay = 'AddToPlaylist'; render(); }
       else if (act === 'like') {
