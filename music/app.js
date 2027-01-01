@@ -23,6 +23,7 @@
   let searchResults = [];
   let artistResults = [];
   let playlistResults = [];
+  let suggestQueries = [];
   let customPlaylists = loadJSON('scempyy_local_pls', {});
   const PRIVATE_PLS = ['dhhontop', 'heyy', 'ehhh', 'en', 'barish'];
 
@@ -1558,7 +1559,7 @@
     const gen = ++searchGen;
     if (!query) {
       lastSearchQuery = '';
-      searchResults = []; artistResults = []; playlistResults = []; state.searchLoading = false;
+      searchResults = []; artistResults = []; playlistResults = []; suggestQueries = []; state.searchLoading = false;
       refreshSearchUi();
       return;
     }
@@ -1566,6 +1567,7 @@
       lastSearchQuery = query.toLowerCase();
       artistResults = [];
       playlistResults = [];
+      suggestQueries = [];
     }
     state.searchLoading = true;
     const merged = [];
@@ -1580,13 +1582,7 @@
     const commit = () => {
       if (gen !== searchGen) return;
       const qLow = cleanTitle(query);
-      searchResults = merged.slice().sort((a, b) => {
-        const at = cleanTitle(a.title), bt = cleanTitle(b.title);
-        const srcScore = s => (s === 'Spotify' ? 3 : s === 'YouTube Music' ? 1 : 0);
-        const as = (at === qLow ? 4 : at.startsWith(qLow) ? 3 : at.includes(qLow) ? 2 : 0) + srcScore(a.source);
-        const bs = (bt === qLow ? 4 : bt.startsWith(qLow) ? 3 : bt.includes(qLow) ? 2 : 0) + srcScore(b.source);
-        return bs - as;
-      });
+      searchResults = merged.slice().sort((a, b) => scoreTrackForUser(b, qLow) - scoreTrackForUser(a, qLow));
       refreshSearchUi();
     };
     const pItunes = fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=10`, { signal: AbortSignal.timeout(3500) })
@@ -1641,8 +1637,18 @@
         if (gen !== searchGen || !d) return;
         const list = Array.isArray(d.tracks) ? d.tracks : (Array.isArray(d.results) ? d.results : []);
         list.forEach(pushTrack);
-        if (Array.isArray(d.artists)) artistResults = d.artists;
-        if (Array.isArray(d.playlists)) playlistResults = d.playlists;
+        if (Array.isArray(d.suggestions)) suggestQueries = d.suggestions;
+        const tasteArts = getUserTasteArtists();
+        if (Array.isArray(d.artists)) {
+          artistResults = d.artists.slice().sort((a, b) => {
+            const sa = parseMetricCount(a.subtitle) + (tasteArts.has(cleanTitle(a.name)) ? 5e7 : 0);
+            const sb = parseMetricCount(b.subtitle) + (tasteArts.has(cleanTitle(b.name)) ? 5e7 : 0);
+            return sb - sa;
+          });
+        }
+        if (Array.isArray(d.playlists)) {
+          playlistResults = d.playlists.slice().sort((a, b) => parseMetricCount(b.subtitle) - parseMetricCount(a.subtitle));
+        }
         commit();
       }).catch(() => {});
     Promise.allSettled([pItunes, pSaavn, pBackend]).then(() => {
@@ -2053,11 +2059,68 @@
 
   const title = (kicker, heading, description) => `<div class="page-title view-title"><div class="eyebrow"><span class="status-dot"></span>${kicker}</div><h1>${heading}</h1><p>${description}</p></div>`;
 
+  const parseMetricCount = txt => {
+    const m = String(txt || '').match(/([\d.]+)\s*([KMB])\b/i);
+    if (!m) return 0;
+    const n = parseFloat(m[1]) || 0;
+    const u = m[2].toUpperCase();
+    return u === 'B' ? n * 1e9 : u === 'M' ? n * 1e6 : n * 1e3;
+  };
+  const getUserTasteArtists = () => {
+    const set = new Set();
+    const addA = s => String(s || '').split(',').forEach(p => { const c = cleanTitle(p); if (c.length >= 2) set.add(c); });
+    (state.followedArtists || []).forEach(addA);
+    (state.tastePrefs?.artists || []).forEach(addA);
+    (state.liked || []).forEach(t => addA(t.artist));
+    (state.history || []).slice(-35).forEach(t => addA(t.artist));
+    Object.values(state.listeningStats || {}).forEach(b => Object.keys(b?.artists || {}).forEach(addA));
+    try {
+      const unlocked = loadJSON('scempyy_unlocked_pls', {});
+      (unlocked.dhhontop || []).slice(0, 120).forEach(t => addA(t.artist));
+    } catch {}
+    return set;
+  };
+  const scoreTrackForUser = (tr, qLow) => {
+    const title = cleanTitle(tr.title);
+    const artist = cleanTitle(tr.artist);
+    let score = 0;
+    if (title === qLow) score += 42;
+    else if (title.startsWith(qLow)) score += 30;
+    else if (title.split(' ').some(w => w.startsWith(qLow))) score += 20;
+    else if (title.includes(qLow)) score += 12;
+    if (artist.includes(qLow)) score += 10;
+
+    const tasteArts = getUserTasteArtists();
+    const isLikedOrRecent = state.liked.some(x => isSameTrack(x, tr)) || state.history.slice(-25).some(x => isSameTrack(x, tr));
+    if (isLikedOrRecent) score += 34;
+    if (artist.split(' ').some(w => w.length >= 3 && tasteArts.has(w)) || String(tr.artist || '').split(',').some(a => tasteArts.has(cleanTitle(a)))) {
+      score += 28;
+    }
+    if ([...baseTracks, ...punjabiTracks, ...maaTracks].some(x => isSameTrack(x, tr))) score += 14;
+    if (tr.source === 'Spotify') score += 14;
+    else if (tr.source === 'JioSaavn') score += 10;
+    else if (tr.source === 'YouTube Music') score += 8;
+    const plays = parseMetricCount(tr.plays || '');
+    if (plays >= 1e6) score += 12;
+    else if (plays >= 1e5) score += 6;
+    if (!/\b(slowed|reverb|lofi|8d|karaoke|cover|tutorial|lesson|drum|guitar|suzuki|book)\b/i.test(qLow)
+        && /\b(slowed|reverb|8d|karaoke|cover|tutorial|lesson|drum|guitar|suzuki|book)\b/i.test(`${tr.title} ${tr.artist}`)) {
+      score -= 32;
+    }
+    return score;
+  };
+
   const getMergedSearch = () => {
-    const q = (state.search || '').trim().toLowerCase();
-    if (!q) return [];
-    const localMatches = [...baseTracks, ...punjabiTracks, ...maaTracks].filter(t => `${t.title} ${t.artist}`.toLowerCase().includes(q)).slice(0, 25);
-    return [...localMatches, ...searchResults.filter(r => !localMatches.some(l => (l.yt && l.yt === r.yt) || (cleanTitle(l.title) === cleanTitle(r.title) && cleanTitle(l.artist) === cleanTitle(r.artist))))].slice(0, 40);
+    const q = (state.search || '').trim();
+    const qLow = cleanTitle(q);
+    if (!qLow) return [];
+    const unlocked = loadJSON('scempyy_unlocked_pls', {});
+    const privPool = Array.isArray(unlocked.dhhontop) ? unlocked.dhhontop : [];
+    const localMatches = [...privPool, ...baseTracks, ...punjabiTracks, ...maaTracks]
+      .filter(t => `${t.title} ${t.artist}`.toLowerCase().includes(q.toLowerCase()))
+      .slice(0, 25);
+    const combined = [...localMatches, ...searchResults.filter(r => !localMatches.some(l => (l.yt && l.yt === r.yt) || (cleanTitle(l.title) === cleanTitle(r.title) && cleanTitle(l.artist) === cleanTitle(r.artist))))];
+    return combined.sort((a, b) => scoreTrackForUser(b, qLow) - scoreTrackForUser(a, qLow)).slice(0, 40);
   };
 
   const searchSuggestHtml = () => {
@@ -2065,18 +2128,25 @@
     if (!raw || !state.searchSuggestOpen) return '';
     const merged = getMergedSearch();
     const top4 = merged.slice(0, 4);
-    const topArt = artistResults[0] || null;
+    const tasteArts = getUserTasteArtists();
+    const topArtCandidate = artistResults[0] || null;
+    const topArtOk = topArtCandidate && (parseMetricCount(topArtCandidate.subtitle) >= 25000 || tasteArts.has(cleanTitle(topArtCandidate.name)) || cleanTitle(topArtCandidate.name).includes(' '));
+    const topArt = topArtOk ? topArtCandidate : null;
     const topPls = playlistResults.slice(0, 2);
     window.__scempyySuggestSongs = top4;
     window.__scempyySuggestArtists = topArt ? [topArt] : [];
     window.__scempyySuggestPls = topPls;
     const qLow = raw.toLowerCase();
-    const qList = [raw];
-    top4.forEach(tr => {
-      const a1 = String(tr.artist || '').split(',')[0].trim();
-      if (a1 && !qLow.includes(a1.toLowerCase())) qList.push(`${a1} ${tr.title}`.trim());
-    });
-    const uniqQ = qList.filter((v, i, arr) => v && arr.findIndex(x => x.toLowerCase() === v.toLowerCase()) === i).slice(0, 3);
+    const qList = [...suggestQueries];
+    if (!qList.length) {
+      merged.slice(0, 4).forEach(tr => {
+        if (cleanTitle(tr.title).startsWith(cleanTitle(raw))) qList.push(tr.title.toLowerCase());
+        const a1 = String(tr.artist || '').split(',')[0].trim();
+        if (a1 && cleanTitle(a1).startsWith(cleanTitle(raw))) qList.push(a1.toLowerCase());
+      });
+      qList.unshift(raw);
+    }
+    const uniqQ = qList.filter((v, i, arr) => v && arr.findIndex(x => x.toLowerCase() === v.toLowerCase()) === i).slice(0, 4);
     window.__scempyySuggestQueries = uniqQ;
     let idx = 0;
     const qHtml = uniqQ.map(qStr => {
@@ -2130,7 +2200,9 @@
       window.__scempyyLists['search'] = merged;
     }
     const topArt = artistResults[0];
-    const artIsTop = topArt && qLow && (cleanTitle(topArt.name).includes(qLow) || qLow.includes(cleanTitle(topArt.name)) || cleanTitle(topArt.name).split(' ')[0] === qLow.split(' ')[0]);
+    const tasteArts = getUserTasteArtists();
+    const artPopular = topArt && (parseMetricCount(topArt.subtitle) >= 50000 || tasteArts.has(cleanTitle(topArt.name)));
+    const artIsTop = topArt && artPopular && qLow && (cleanTitle(topArt.name) === qLow || cleanTitle(topArt.name).includes(qLow) || qLow.includes(cleanTitle(topArt.name)));
     const topCard = (state.searchTab === 'All' && artIsTop)
       ? `<div class="top-result-card" data-artist-open="${esc(topArt.name)}" data-artist-bid="${esc(topArt.browseId || '')}"><img class="is-artist" src="${esc(topArt.thumb || '')}" alt="" onerror="this.style.opacity='0'"><div class="top-result-info"><strong>${esc(topArt.name)}</strong><small>${esc(topArt.subtitle || 'Artist')} • Top Result</small></div><div class="top-result-actions"><button type="button" class="secondary-button" data-queue-artist-top5="${esc(topArt.name)}" data-artist-bid="${esc(topArt.browseId || '')}" style="padding:7px 11px;font-size:12px;">+ Top 5</button><button type="button" class="primary-button" data-play-artist-top5="${esc(topArt.name)}" data-artist-bid="${esc(topArt.browseId || '')}">${icon('play', 15)}</button></div></div>`
       : (state.searchTab === 'All' && top)
