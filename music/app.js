@@ -1240,6 +1240,10 @@
   };
 
   const getPool = () => {
+    if (state.mix && !state.mixTracks.length) {
+      if (state.mix.usePunjabi && punjabiTracks.length) state.mixTracks = punjabiTracks;
+      else if (typeof state.mix.filter === 'function' && baseTracks.length) state.mixTracks = baseTracks.filter(state.mix.filter);
+    }
     if (state.mix && state.mixTracks.length) return state.mixTracks;
     return [];
   };
@@ -1444,8 +1448,8 @@
         shuffledPoolSig = '';
         candidates = getNextFromPool();
       }
-      if (candidates.length) {
-        const pick = candidates[0];
+      const pick = candidates[0] || pool.find(x => !isSameTrack(x, state.current)) || pool[0];
+      if (pick) {
         shuffledPoolOrder = shuffledPoolOrder.filter(x => !isSameTrack(x, pick));
         playTrackObj(pick, true, 1);
         return;
@@ -1787,6 +1791,7 @@
     }
     if (state.userToken) syncAccountPull();
     if (state.partyRoomCode) startPartyPolling();
+    getPool();
     render();
   };
 
