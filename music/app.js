@@ -721,20 +721,50 @@
   };
   let shuffledPoolOrder = [];
   let shuffledPoolSig = '';
+  const buildBalancedShuffle = pool => {
+    const seenKeys = new Set();
+    const uniq = [];
+    for (const t of pool) {
+      if (!t) continue;
+      const k = (t.yt || `${t.title || ''}|${t.artist || ''}`).toLowerCase();
+      if (seenKeys.has(k)) continue;
+      seenKeys.add(k);
+      uniq.push(t);
+    }
+    const buckets = new Map();
+    for (const t of uniq) {
+      const art = String(t.artist || '').split(',')[0].trim().toLowerCase() || 'unknown';
+      if (!buckets.has(art)) buckets.set(art, []);
+      buckets.get(art).push(t);
+    }
+    const placed = [];
+    for (const arr of buckets.values()) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      const step = 1 / arr.length;
+      const offset = Math.random() * step;
+      arr.forEach((tr, idx) => {
+        placed.push({ tr, pos: offset + idx * step + (Math.random() - 0.5) * step * 0.35 });
+      });
+    }
+    placed.sort((a, b) => a.pos - b.pos);
+    return placed.map(p => p.tr);
+  };
   const getNextFromPool = () => {
     const pool = getPool();
     if (!pool.length) return [];
     if (state.shuffleMode) {
       const pSig = `${state.mix?.title || ''}|${pool.length}|${pool[0]?.yt || pool[0]?.title || ''}|${pool[pool.length - 1]?.yt || pool[pool.length - 1]?.title || ''}|${state.shuffleMode}`;
       if (pSig !== shuffledPoolSig || !shuffledPoolOrder.length) {
-        shuffledPoolOrder = pool.slice();
-        for (let i = shuffledPoolOrder.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [shuffledPoolOrder[i], shuffledPoolOrder[j]] = [shuffledPoolOrder[j], shuffledPoolOrder[i]];
-        }
+        shuffledPoolOrder = buildBalancedShuffle(pool);
         shuffledPoolSig = pSig;
       }
-      return shuffledPoolOrder.filter(x => x && !isSameTrack(x, state.current) && !state.queue.some(q => isSameTrack(q, x)));
+      const curArt = String(state.current?.artist || '').split(',')[0].trim().toLowerCase();
+      const base = shuffledPoolOrder.filter(x => x && !isSameTrack(x, state.current) && !state.queue.some(q => isSameTrack(q, x)) && !shuffledSeen.has(trackKey(x)));
+      const diffArt = curArt ? base.filter(x => String(x.artist || '').split(',')[0].trim().toLowerCase() !== curArt) : base;
+      return diffArt.length ? [...diffArt, ...base.filter(x => !diffArt.includes(x))] : base;
     }
     const idx = pool.findIndex(x => isSameTrack(x, state.current));
     return (idx >= 0 ? pool.slice(idx + 1) : pool).filter(x => x && !isSameTrack(x, state.current) && !state.queue.some(q => isSameTrack(q, x)));
@@ -1441,10 +1471,14 @@
     const pool = getPool();
     const idx = pool.findIndex(x => isSameTrack(x, state.current));
     if (state.shuffleMode === 1 && pool.length > 1) {
-      let candidates = getNextFromPool().filter(x => !shuffledSeen.has(trackKey(x)));
+      const recentWindow = Math.min(Math.floor(pool.length * 0.4), 20);
+      const recentKeys = new Set(state.history.slice(-recentWindow).map(trackKey).filter(Boolean));
+      let candidates = getNextFromPool().filter(x => !shuffledSeen.has(trackKey(x)) && !recentKeys.has(trackKey(x)));
+      if (!candidates.length) candidates = getNextFromPool().filter(x => !shuffledSeen.has(trackKey(x)));
       if (!candidates.length) {
         shuffledSeen.clear();
         if (state.current) shuffledSeen.add(trackKey(state.current));
+        recentKeys.forEach(k => shuffledSeen.add(k));
         shuffledPoolSig = '';
         candidates = getNextFromPool();
       }
