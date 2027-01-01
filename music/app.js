@@ -647,7 +647,8 @@
           });
           try { window.ScempyyNativeMedia.resolveStreamNativeAsync(rid, t.title || '', t.artist || '', t.yt || ''); } catch { clearTimeout(tm); window.__nativeResolveCbs.delete(rid); res(null); }
         }) : Promise.resolve(null);
-        const pServer = fetch(`${API_BASE}/api/music/resolve?yt=${encodeURIComponent(realYt)}&q=${encodeURIComponent(qHint)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`, { signal: AbortSignal.timeout(6500) })
+        const wantDur = Math.round(t.dur || t.duration || 0);
+        const pServer = fetch(`${API_BASE}/api/music/resolve?yt=${encodeURIComponent(realYt)}&q=${encodeURIComponent(qHint)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}&dur=${wantDur}`, { signal: AbortSignal.timeout(6500) })
           .then(r => r.ok ? r.json() : null)
           .then(d => (d && d.url && String(d.url).startsWith('http')) ? String(d.url).replace(/^http:\/\//, 'https://') : null)
           .catch(() => null);
@@ -981,6 +982,14 @@
     };
     deck.addEventListener('loadedmetadata', () => {
       if (deck !== activeDeck) return;
+      const expDur = Number(state.current?.dur || state.current?.duration || 0);
+      const yt = String(state.current?.yt || '');
+      if (deck.duration > 0 && deck.duration < 45 && expDur >= 60 && yt && !/^(js|sp):/.test(yt)) {
+        deck.pause();
+        state.sourceStatus = 'YouTube Full Track';
+        loadYtApi().then(() => startYtPlayer(yt, state.current, 0));
+        return;
+      }
       if (deck.duration && isFinite(deck.duration)) state.durTime = deck.duration;
       if (state.pendingResumeSeek > 2 && deck.duration > state.pendingResumeSeek + 1) {
         deck.currentTime = state.pendingResumeSeek;
