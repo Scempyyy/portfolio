@@ -984,8 +984,11 @@
       if (deck !== activeDeck) return;
       const expDur = Number(state.current?.dur || state.current?.duration || 0);
       const yt = String(state.current?.yt || '');
-      if (deck.duration > 0 && deck.duration < 45 && expDur >= 60 && yt && !/^(js|sp):/.test(yt)) {
+      const isShortTitle = /\b(intro|interlude|skit)\b/i.test(state.current?.title || '');
+      if (deck.duration > 0 && deck.duration < 55 && !isShortTitle && (expDur === 0 || expDur >= 60) && yt && !/^(js|sp):/.test(yt)) {
         deck.pause();
+        streamCache.delete(yt);
+        persistStreamCache();
         state.sourceStatus = 'YouTube Full Track';
         loadYtApi().then(() => startYtPlayer(yt, state.current, 0));
         return;
