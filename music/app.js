@@ -1303,7 +1303,8 @@
               : (mixHint || (secondArtist ? secondArtist : `${cleanArtist} Punjabi Hindi hits`)))));
       const q1 = !isNoisyLabel ? cleanArtist : (mixHint || `${cleanTitle}`);
       const q2 = force && secondArtist ? secondArtist : vibeQuery;
-      const [r1, r2] = await Promise.all([
+      const [rRadio, r1, r2] = await Promise.all([
+        fetch(`${API_BASE}/api/music/radio?yt=${encodeURIComponent(anchor.yt || '')}&title=${encodeURIComponent(cleanTitle)}&artist=${encodeURIComponent(cleanArtist)}`, { signal: AbortSignal.timeout(6500) }).then(r => r.ok ? r.json() : null).catch(() => null),
         fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q1)}`, { signal: AbortSignal.timeout(6000) }).then(r => r.ok ? r.json() : null).catch(() => null),
         fetch(`${API_BASE}/api/music/search?q=${encodeURIComponent(q2)}`, { signal: AbortSignal.timeout(6000) }).then(r => r.ok ? r.json() : null).catch(() => null)
       ]);
@@ -1313,17 +1314,22 @@
         if (effVibes.length && Array.isArray(t.vibes) && t.vibes.some(v => effVibes.includes(v.toLowerCase()))) return true;
         return false;
       }).sort(() => Math.random() - 0.5).slice(0, 10);
+      const radioList = (rRadio && Array.isArray(rRadio.tracks)) ? rRadio.tracks : [];
       const r1List = (r1 && (r1.tracks || r1.results)) || [];
       const r2List = (r2 && (r2.tracks || r2.results)) || [];
       const list = [
+        ...radioList,
         ...r1List.slice(0, 5),
         ...r2List,
         ...r1List.slice(5),
         ...localVibePool
       ];
       if (force) list.sort(() => Math.random() - 0.5);
-      // Prioritize Spotify/JioSaavn clean tracks over raw YouTube video titles
+      // Prioritize real Song Radio -> Spotify -> JioSaavn -> YouTube Music
       list.sort((a, b) => {
+        const ra = radioList.includes(a) ? 0 : 1;
+        const rb = radioList.includes(b) ? 0 : 1;
+        if (ra !== rb) return ra - rb;
         const sA = a.source === 'Spotify' ? 0 : (a.source === 'JioSaavn' ? 1 : 2);
         const sB = b.source === 'Spotify' ? 0 : (b.source === 'JioSaavn' ? 1 : 2);
         return sA - sB;
