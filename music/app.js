@@ -188,14 +188,19 @@
   if (!state.userToken && !localStorage.getItem('scempyy_auth_seen')) state.overlay = 'Account';
 
   const isLiked = t => t && state.liked.some(x => (t.yt && x.yt === t.yt) || (x.title === t.title && x.artist === t.artist));
+  const slimTrack = t => t ? ({ id: t.id, yt: t.yt, title: t.title, artist: t.artist, dur: t.dur || t.duration || 0, thumb: t.thumb || t.image || '', vibes: t.vibes }) : null;
   const saveLocal = () => {
     try {
-      localStorage.setItem('scempyy_queue', JSON.stringify(state.queue.slice(0, 120)));
-      localStorage.setItem('scempyy_liked', JSON.stringify(state.liked.slice(0, 200)));
-      localStorage.setItem('scempyy_history', JSON.stringify(state.history.slice(-40)));
-      localStorage.setItem('scempyy_now_playing', JSON.stringify(state.current));
-      localStorage.setItem('scempyy_last_track', JSON.stringify(state.current));
-      localStorage.setItem('scempyy_local_pls', JSON.stringify(customPlaylists));
+      localStorage.setItem('scempyy_queue', JSON.stringify(state.queue.slice(0, 120).map(slimTrack)));
+      localStorage.setItem('scempyy_liked', JSON.stringify(state.liked.slice(0, 200).map(slimTrack)));
+      localStorage.setItem('scempyy_history', JSON.stringify(state.history.slice(-40).map(slimTrack)));
+      localStorage.setItem('scempyy_now_playing', JSON.stringify(slimTrack(state.current)));
+      localStorage.setItem('scempyy_last_track', JSON.stringify(slimTrack(state.current)));
+      const slimPls = {};
+      Object.keys(customPlaylists || {}).forEach(k => {
+        if (Array.isArray(customPlaylists[k])) slimPls[k] = customPlaylists[k].slice(0, 200).map(slimTrack);
+      });
+      localStorage.setItem('scempyy_local_pls', JSON.stringify(slimPls));
       localStorage.setItem('scempyy_recent_searches', JSON.stringify((state.recentSearches || []).slice(0, 10)));
       localStorage.setItem('scempyy_pinned_pls', JSON.stringify((state.pinnedPls || []).slice(0, 4)));
       localStorage.setItem('scempyy_snoozed', JSON.stringify(state.snoozed || {}));
@@ -389,13 +394,14 @@
   };
 
   setInterval(() => {
-    if (pannerNode && state.pan8D && state.playing) {
+    if (!state.playing || document.hidden) return;
+    if (pannerNode && state.pan8D) {
       panPhase += 0.08;
       pannerNode.pan.value = Math.sin(panPhase) * 0.85;
     } else if (pannerNode && !state.pan8D) {
       pannerNode.pan.value = 0;
     }
-    if (analyser && state.playing) {
+    if (analyser) {
       const arr = new Uint8Array(analyser.frequencyBinCount);
       analyser.getByteFrequencyData(arr);
       const canvas = document.getElementById('beat-canvas');
@@ -448,10 +454,11 @@
     }
   };
 
+  let ytApiPromise = null;
   const loadYtApi = () => {
-    if (window.YT && window.YT.Player) return Promise.resolve();
-    if (document.getElementById('yt-api-script')) return new Promise(r => setTimeout(r, 800));
-    return new Promise(resolve => {
+    if (window.YT && window.YT.Player && ytReady) return Promise.resolve();
+    if (ytApiPromise) return ytApiPromise;
+    ytApiPromise = new Promise(resolve => {
       let host = document.getElementById('yt-fb-0');
       if (!host) {
         host = document.createElement('div');
@@ -509,6 +516,7 @@
       document.head.appendChild(s);
       setTimeout(resolve, 6000);
     });
+    return ytApiPromise;
   };
   const startYtPlayer = (ytId, t, seekSec = 0) => {
     if (!ytId || !ytPlayer || !ytReady) return false;
@@ -751,7 +759,7 @@
     const pool = getPool();
     if (!pool.length) return [];
     if (state.shuffleMode) {
-      const pSig = `${state.mix?.title || ''}|${pool.length}|${pool[0]?.title || ''}|${state.shuffleMode}`;
+      const pSig = `${state.mix?.title || ''}|${pool.length}|${pool[0]?.yt || pool[0]?.title || ''}|${pool[pool.length - 1]?.yt || pool[pool.length - 1]?.title || ''}|${state.shuffleMode}`;
       if (pSig !== shuffledPoolSig || !shuffledPoolOrder.length) {
         shuffledPoolOrder = pool.slice();
         for (let i = shuffledPoolOrder.length - 1; i > 0; i--) {
@@ -1043,6 +1051,11 @@
     deck.addEventListener('error', () => {
       clearStall();
       if (!deck.getAttribute('src') || deck !== activeDeck || ytFallbackActive || !state.playing || !state.current) return;
+      if (deck.crossOrigin) {
+        deck.removeAttribute('crossOrigin');
+        const curSrc = deck.getAttribute('src');
+        if (curSrc) { deck.src = curSrc; deck.play().catch(() => {}); return; }
+      }
       const at = deck.currentTime || state.curTime || 0;
       const yt = String(state.current.yt || '');
       if (yt && !/^(js:|sp:)/.test(yt)) loadYtApi().then(() => startYtPlayer(yt, state.current, at));
@@ -1530,10 +1543,12 @@
   };
 
   // --- Lyrics ---
+  let lyricsGen = 0;
   const fetchLyrics = async t => {
     if (!t) return;
     const key = `${t.title}-${t.artist}`;
     if (state.lyricsTrackKey === key && state.lyrics.length) return;
+    const myGen = ++lyricsGen;
     state.lyricsTrackKey = key;
     state.lyrics = [];
     state.lyricsTranslated = [];
@@ -1554,11 +1569,11 @@
           } else if (text) lines.push({ time: null, text });
         });
         if (lines.some(l => l.time != null)) lines.sort((a, b) => (a.time ?? 1e9) - (b.time ?? 1e9));
-        if (state.lyricsTrackKey !== key) return;
+        if (myGen !== lyricsGen || state.lyricsTrackKey !== key) return;
         state.lyrics = lines;
       }
     } catch {}
-    if (state.lyricsTrackKey !== key) return;
+    if (myGen !== lyricsGen || state.lyricsTrackKey !== key) return;
     state.lyricsLoading = false;
     updateProgressDom();
     if (state.overlay === 'Lyrics') render();
@@ -1590,6 +1605,7 @@
     }
     if (query.toLowerCase() !== lastSearchQuery) {
       lastSearchQuery = query.toLowerCase();
+      searchResults = [];
       artistResults = [];
       playlistResults = [];
       suggestQueries = [];
@@ -1682,8 +1698,10 @@
       refreshSearchUi();
     });
   };
+  let remoteNavGen = 0;
   const openArtistProfile = async (name, browseId = '') => {
     if (!name && !browseId) return;
+    const navGen = ++remoteNavGen;
     state.overlay = '';
     state.searchSuggestOpen = false;
     render();
@@ -1691,8 +1709,10 @@
     try {
       const qs = `name=${encodeURIComponent(name || '')}${browseId ? `&id=${encodeURIComponent(browseId)}` : ''}`;
       const r = await fetch(`${API_BASE}/api/music/artist?${qs}`, { signal: AbortSignal.timeout(8000) });
+      if (navGen !== remoteNavGen) return;
       if (r.ok) {
         const d = await r.json();
+        if (navGen !== remoteNavGen) return;
         if (Array.isArray(d.tracks) && d.tracks.length) {
           const top5 = (Array.isArray(d.top_songs) && d.top_songs.length ? d.top_songs : d.tracks).slice(0, 5);
           state.mix = {
@@ -1746,13 +1766,16 @@
   const openRemotePlaylist = async pl => {
     const pid = pl?.id || pl?.browseId || '';
     if (!pid) return;
+    const navGen = ++remoteNavGen;
     state.overlay = '';
     state.searchSuggestOpen = false;
     toast(`Loading ${pl.title || 'playlist'}...`);
     try {
       const r = await fetch(`${API_BASE}/api/music/playlist_browse?id=${encodeURIComponent(pid)}`, { signal: AbortSignal.timeout(9000) });
+      if (navGen !== remoteNavGen) return;
       if (r.ok) {
         const d = await r.json();
+        if (navGen !== remoteNavGen) return;
         if (Array.isArray(d.tracks) && d.tracks.length) {
           state.mix = {
             title: d.title || pl.title || 'Playlist',
@@ -1780,8 +1803,9 @@
       });
       if (r.ok) {
         const d = await r.json();
-        if (d.devices) state.partyMembers = Array.isArray(d.devices) ? d.devices : Object.values(d.devices);
-        if (Array.isArray(d.votes)) state.partyVotes = d.votes;
+        const rm = d.room || d;
+        if (rm.devices) state.partyMembers = Array.isArray(rm.devices) ? rm.devices : Object.values(rm.devices);
+        if (Array.isArray(rm.votes)) state.partyVotes = rm.votes;
         state.partyStatus = d.status || `Connected: ${state.partyRoomCode}`;
         if (state.overlay === 'Party Room') render();
       }
@@ -1797,10 +1821,11 @@
         const r = await fetch(`${API_BASE}/api/music/room?room=${encodeURIComponent(state.partyRoomCode)}&device_id=${encodeURIComponent(devId)}`);
         if (r.ok) {
           const d = await r.json();
-          if (d.devices) state.partyMembers = Array.isArray(d.devices) ? d.devices : Object.values(d.devices);
-          if (Array.isArray(d.votes)) state.partyVotes = d.votes;
-          if (state.partyRole === 'listener' && d.track && d.track.yt && d.track.yt !== state.current?.yt) {
-            playTrackObj(d.track, true);
+          const rm = d.room || d;
+          if (rm.devices) state.partyMembers = Array.isArray(rm.devices) ? rm.devices : Object.values(rm.devices);
+          if (Array.isArray(rm.votes)) state.partyVotes = rm.votes;
+          if (state.partyRole === 'listener' && rm.track && rm.track.yt && rm.track.yt !== state.current?.yt) {
+            playTrackObj(rm.track, true);
           }
           if (state.overlay === 'Party Room') render();
         }
@@ -1903,7 +1928,14 @@
           const isAuto = prof.queue.length === 5 && prof.queue.map(x => x?.title).join('|') === '8 Saal|Focus|Haq hai|Machayenge|Firse Machayenge';
           state.queue = isAuto ? [] : prof.queue;
         }
-        if (prof.custom_playlists) customPlaylists = prof.custom_playlists;
+        if (prof.custom_playlists) {
+          const localBackup = JSON.parse(JSON.stringify(customPlaylists || {}));
+          customPlaylists = prof.custom_playlists;
+          if (guestPls) mergeGuestData(null, localBackup);
+          else Object.keys(localBackup).forEach(pn => {
+            if (!customPlaylists[pn] && Array.isArray(localBackup[pn]) && localBackup[pn].length) customPlaylists[pn] = localBackup[pn];
+          });
+        }
         if (Array.isArray(prof.linked_oauth)) state.linkedOAuth = prof.linked_oauth;
         if (typeof prof.avatar === 'string' && prof.avatar) { state.userAvatar = prof.avatar; localStorage.setItem('scempyy_user_avatar', prof.avatar); }
         if (typeof prof.dob === 'string' && prof.dob) { state.userDob = prof.dob; localStorage.setItem('scempyy_user_dob', prof.dob); }
@@ -2661,6 +2693,10 @@
 
   let lastRenderedOverlay = '';
   const render = () => {
+    const activeEl = document.activeElement;
+    if (activeEl && app.contains(activeEl) && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') && activeEl.id && !['p-seek', 'm-seek', 'p-vol'].includes(activeEl.id)) {
+      if (activeEl.id === 'search-input') { refreshSearchUi(); return; }
+    }
     const bgUrl = state.vfxMode !== 'OFF' ? `background-image:url('${esc(thumbOf(state.current))}')` : '';
     const animCls = state.pageAnim === 'back' ? ' page-anim-back' : (state.pageAnim ? ' page-anim' : '');
     state.pageAnim = false;
