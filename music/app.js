@@ -10,7 +10,12 @@
     abstract: 'https://images.pexels.com/photos/20493158/pexels-photo-20493158.jpeg?auto=compress&cs=tinysrgb&w=600',
     concert: 'https://images.pexels.com/photos/17120474/pexels-photo-17120474.jpeg?auto=compress&cs=tinysrgb&w=1400'
   };
-  const thumbOf = t => (t && (t.thumb || t.image || (t.yt ? `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg` : ''))) || images.portrait;
+  const thumbOf = t => {
+    if (t && t.thumb && !/pexels\.com/.test(t.thumb)) return t.thumb;
+    if (t && t.image && !/pexels\.com/.test(t.image)) return t.image;
+    if (t && t.yt && !/^(js|sp):/.test(String(t.yt))) return `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg`;
+    return 'icon-512.png';
+  };
   const fmtTime = s => {
     s = Math.max(0, Math.floor(Number(s) || 0));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -1817,6 +1822,18 @@
     baseTracks = Array.isArray(main) ? main : (main.tracks || []);
     punjabiTracks = Array.isArray(punj) ? punj : (punj.tracks || []);
     maaTracks = Array.isArray(maa) ? maa : (maa.tracks || []);
+    mixes.forEach(m => {
+      const first = m.usePunjabi ? punjabiTracks[0] : (typeof m.filter === 'function' ? baseTracks.find(m.filter) : null);
+      if (first) m.image = thumbOf(first);
+    });
+    const stFirst = {
+      'punjabi-dj': punjabiTracks[0],
+      'dhh': baseTracks.find(t => (t.vibes || []).includes('dhh')),
+      'lofi': baseTracks.find(t => (t.vibes || []).includes('lofi')),
+      'romantic-love': baseTracks.find(t => (t.vibes || []).some(v => /love|romantic/.test(v))),
+      'maa-emotional': maaTracks[0]
+    };
+    stations.forEach(s => { if (stFirst[s.id]) s.image = thumbOf(stFirst[s.id]); });
     const isAutoStuffedQueue = arr => Array.isArray(arr) && arr.length === 5 && arr.map(x => x?.title).join('|') === '8 Saal|Focus|Haq hai|Machayenge|Firse Machayenge';
     if (isAutoStuffedQueue(state.queue)) { state.queue = []; saveLocal(); }
     if (baseTracks.length) {
