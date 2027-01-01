@@ -642,7 +642,7 @@
           });
           try { window.ScempyyNativeMedia.resolveStreamNativeAsync(rid, t.title || '', t.artist || '', t.yt || ''); } catch { clearTimeout(tm); window.__nativeResolveCbs.delete(rid); res(null); }
         }) : Promise.resolve(null);
-        const pServer = fetch(`${API_BASE}/api/music/resolve?yt=${encodeURIComponent(realYt)}&q=${encodeURIComponent(qHint)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`, { signal: AbortSignal.timeout(2200) })
+        const pServer = fetch(`${API_BASE}/api/music/resolve?yt=${encodeURIComponent(realYt)}&q=${encodeURIComponent(qHint)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`, { signal: AbortSignal.timeout(6500) })
           .then(r => r.ok ? r.json() : null)
           .then(d => (d && d.url && String(d.url).startsWith('http')) ? String(d.url).replace(/^http:\/\//, 'https://') : null)
           .catch(() => null);
@@ -1156,26 +1156,14 @@
       }
       activeDeck.playbackRate = state.speed;
       let started = false;
+      const realYt = (t.yt && !/^(js|sp):/.test(String(t.yt))) ? String(t.yt) : '';
       const watchdog = setTimeout(async () => {
         if (started || gen !== playGen) return;
-        if (t.yt) {
+        if (realYt) {
           activeDeck.pause();
           state.sourceStatus = 'YouTube Fallback';
           await loadYtApi();
-          if (gen !== playGen) return;
-          if (ytPlayer && ytReady) {
-            ytFallbackActive = true;
-            ytPlayer.loadVideoById(t.yt);
-            ytPlayer.setVolume(state.muted ? 0 : state.volume);
-            ytTimer = setInterval(() => {
-              if (!ytFallbackActive) return;
-              try {
-                state.curTime = ytPlayer.getCurrentTime() || 0;
-                state.durTime = ytPlayer.getDuration() || t.dur || 0;
-                updateProgressDom();
-              } catch {}
-            }, 500);
-          }
+          if (gen === playGen) startYtPlayer(realYt, t);
         }
       }, 6500);
 
@@ -1191,23 +1179,20 @@
       } catch {
         clearTimeout(watchdog);
         if (gen !== playGen) return;
-        if (t.yt) {
+        if (realYt) {
           state.sourceStatus = 'YouTube Fallback';
           await loadYtApi();
-          if (gen === playGen && ytPlayer && ytReady) {
-            ytFallbackActive = true;
-            ytPlayer.loadVideoById(t.yt);
-          }
+          if (gen === playGen) startYtPlayer(realYt, t);
         } else {
           state.playing = false;
           toast('Tap play to start audio');
           updatePlayerLive();
         }
       }
-    } else if (t.yt) {
+    } else if (t.yt && !/^(js|sp):/.test(String(t.yt))) {
       state.sourceStatus = 'YouTube Fallback';
       await loadYtApi();
-      if (gen === playGen && startYtPlayer(t.yt, t)) {
+      if (gen === playGen && startYtPlayer(String(t.yt), t)) {
       } else if (gen === playGen) {
         state.playing = false;
         toast('Stream unavailable');
