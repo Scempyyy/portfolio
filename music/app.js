@@ -1855,6 +1855,7 @@
     }
     if (state.userToken) syncAccountPull();
     if (state.partyRoomCode) startPartyPolling();
+    if (state.current && !state.lyrics.length) fetchLyrics(state.current);
     getPool();
     render();
   };
@@ -2347,7 +2348,7 @@
     return `<div class="lib-head"><h1>Your Library</h1><div class="lib-head-actions"><button class="icon-button" data-route="search" aria-label="Search">${icon('search', 20)}</button><button class="icon-button" data-create-pl aria-label="New Playlist">${icon('plus', 22)}</button><button class="secondary-button" data-import-pl style="padding:6px 10px;font-size:11px;">Import</button></div></div>${filterHtml}<div class="lib-bar"><span>⇅ Recents</span><div style="display:flex;gap:8px;align-items:center;"><button class="secondary-button" data-overlay="Queue" style="padding:4px 9px;font-size:11px;">Queue (${state.queue.length})</button><button class="secondary-button" data-overlay="History" style="padding:4px 9px;font-size:11px;">History</button><button class="icon-button" data-lib-view title="Toggle Grid/List">${state.libGrid ? '☰' : '⊞'}</button></div></div><div class="${state.libGrid ? 'lib-grid' : 'lib-list'}">${rows.join('') || '<p class="quick-note">Nothing here yet — tap + to create a playlist.</p>'}</div>`;
   };
 
-  const radioPage = () => `${title('LIVE STATIONS', 'DJ Radio Stations', 'Non-stop curated mixes with crossfade.')}<div class="station-grid">${stations.map((s, i) => `<button class="station" data-station="${i}">${icon('radio', 28)}<strong>${esc(s.title)}</strong><small>${esc(s.desc)}</small></button>`).join('')}</div>`;
+  const radioPage = () => `${title('LIVE STATIONS', 'DJ Radio Stations', 'Non-stop curated mixes with crossfade.')}<div class="station-grid">${stations.map((s, i) => `<button class="station" data-station="${i}" style="position:relative;overflow:hidden;">${s.image ? `<img src="${esc(s.image)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.2;pointer-events:none;">` : ''}${icon('radio', 28)}<strong>${esc(s.title)}</strong><small>${esc(s.desc)}</small></button>`).join('')}</div>`;
 
   const playlistPage = () => {
     const isCloud = state.mix.tag === 'CLOUD';
@@ -2362,10 +2363,9 @@
     else if (state.plSort === 'artist') list = list.slice().sort((a, b) => (a.artist || '').localeCompare(b.artist || ''));
     else if (state.plSort === 'dur') list = list.slice().sort((a, b) => (a.dur || 0) - (b.dur || 0));
     const totalSec = state.mixTracks.reduce((acc, t) => acc + Number(t.dur || t.duration || 0), 0);
-    const totalHrs = (totalSec / 3600).toFixed(1);
     const hrs = Math.floor(totalSec / 3600);
     const mins = Math.floor((totalSec % 3600) / 60);
-    const durText = totalSec > 0 ? `${totalHrs} hrs (${hrs > 0 ? `${hrs} hr ${mins} min` : `${Math.max(1, mins)} min`})` : '';
+    const durText = totalSec > 0 ? (hrs > 0 ? `${hrs} hr ${mins} min` : `${Math.max(1, mins)} min`) : '';
     const subParts = [state.mix.subtitle, `${state.mixTracks.length} songs`, durText].filter(Boolean);
     const subLine = subParts.join(' · ');
     const customCov = state.playlistCovers?.[state.mix.title];
@@ -2526,7 +2526,8 @@
       const artUrl = thumbOf(state.current);
       const cropStyle = /hqdefault\.jpg/.test(artUrl) ? 'transform:scale(1.34);' : '';
       const lyr = getActiveLyric();
-      const srcName = state.mix?.title ? state.mix.title : (state.playSourceLabel || (state.route === 'search' ? 'Search' : 'STEREOHEAVEN'));
+      const curInMix = state.mix && (state.mixTracks || []).some(x => isSameTrack(x, state.current));
+      const srcName = curInMix ? state.mix.title : (state.playSourceLabel || (state.route === 'search' ? 'Search' : 'STEREOHEAVEN'));
       return `<div class="modal-backdrop open" data-backdrop><section class="sheet now-playing" role="dialog" aria-modal="true" aria-label="Now Playing"><div class="sheet-head"><div><div class="section-kicker">PLAYING FROM · ${esc(srcName.toUpperCase())}</div></div><div style="display:flex;gap:6px;align-items:center;"><button class="icon-button circle" data-more-current aria-label="More track options">${icon('more', 19)}</button>${close}</div></div><div class="np-art-wrap"><img class="now-art" src="${esc(artUrl)}" alt="" style="${cropStyle}"></div><button type="button" id="np-live-lyric" data-overlay="Lyrics" style="margin:14px 0 0;padding:8px 12px;border-radius:12px;border:1px solid #352c47;background:rgba(139,92,246,0.12);color:#e4d9ff;font-size:13px;font-weight:600;text-align:left;cursor:pointer;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:10px;"><span id="np-word-chip" style="font-size:15px;font-weight:800;color:#fff;background:rgba(167,139,250,0.22);padding:3px 9px;border-radius:8px;flex-shrink:0;text-shadow:0 0 10px rgba(185,160,255,0.7);">${esc(lyr.word || '♪')}</span><span id="np-lyric-txt" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;color:#c7b8e6;font-size:12px;">${esc(lyr.text || (state.lyrics.length ? state.lyrics[0].text : 'Tap for synced lyrics'))}</span><span style="font-size:10px;color:#a79ab9;flex-shrink:0;">LYRICS ↗</span></button><div class="now-title"><div><h2>${esc(state.current.title)}</h2><button type="button" class="np-artist-btn" data-artist-open="${esc(state.current.artist)}" style="background:none;border:0;color:#aaa;padding:0;margin:5px 0;text-align:left;cursor:pointer;">${esc(state.current.artist)}</button></div><button class="icon-button ${isLiked(state.current) ? 'is-liked' : ''}" data-like-current aria-label="Like track">${icon('heart', 25)}</button></div><div class="progress now-progress"><span id="m-cur">${fmtTime(state.curTime)}</span><input id="m-seek" type="range" min="0" max="1000" value="${Math.round(pct * 10)}" aria-label="Track progress"><span id="m-dur">${fmtTime(state.durTime)}</span></div><div class="now-controls"><button class="icon-button ${state.shuffleMode ? 'ctrl-active' : ''}" data-shuffle aria-label="Shuffle">${icon('shuffle')}${state.shuffleMode === 2 ? '<sup>T</sup>' : ''}</button><button class="icon-button" data-previous aria-label="Previous">${icon('previous')}</button><button class="play-button" data-play-toggle aria-label="Play or pause">${icon(state.playing ? 'pause' : 'play', 24)}</button><button class="icon-button" data-next aria-label="Next">${icon('next')}</button><button class="icon-button ${state.repeatMode ? 'ctrl-active' : ''}" data-repeat aria-label="Repeat">${icon('repeat')}${state.repeatMode === 2 ? '<sup>1</sup>' : ''}</button></div><div class="sheet-links"><button data-overlay="Lyrics"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Lyrics</span></button><button data-overlay="Queue">${icon('queue', 18)}<span>Queue</span></button><button data-overlay="SleepTimer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Sleep</span></button><button data-overlay="Studio Tools">${icon('studio', 18)}<span>Studio</span></button><button data-share-current><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg><span>Share</span></button></div><p class="quick-note">${esc(state.sourceStatus || '320kbps Audio Engine')}</p></section></div>`;
     }
     if (state.overlay === 'Queue') {
@@ -4252,6 +4253,21 @@
     }
     return false;
   };
+  document.addEventListener('focusin', e => {
+    if (window.innerWidth <= 760 && e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+      document.body.classList.add('kb-open');
+    }
+  });
+  document.addEventListener('focusout', e => {
+    if (window.innerWidth <= 760 && e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+      setTimeout(() => {
+        if (!document.activeElement || (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA')) {
+          document.body.classList.remove('kb-open');
+          window.scrollTo(0, 0);
+        }
+      }, 120);
+    }
+  });
   window.__handleOAuthReturn = async (oaTok, oaUser) => {
     if (!oaTok || !oaUser) return;
     resetSessionState();

@@ -112,7 +112,13 @@ button:focus,a:focus,input:focus{outline:none}
 .sheet.now-playing{padding-bottom:28px}
 .np-artist-btn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
 .cover-shade{background:linear-gradient(180deg,rgba(10,9,14,.18) 0%,rgba(10,9,14,.35) 45%,rgba(10,9,14,.92) 100%)!important}
+#search-input:focus-visible{outline:none!important}
 @media(max-width:760px){
+  .mobile-nav{background:#0b0b0e!important}
+  body.kb-open .mobile-nav,body.kb-open .player{display:none!important}
+  .studio-tabs{flex-wrap:wrap!important;gap:6px!important}
+  .recent-grid{grid-template-columns:repeat(4,175px)!important}
+  .station-grid .station:last-child:nth-child(odd){grid-column:1/-1}
   .sheet.now-playing{background:#0b0b0e!important;border-radius:0!important;max-height:100dvh!important;height:100dvh!important}
   .mix-card .cover-title{font-size:15px!important;line-height:1.15!important;padding-right:24px!important}
   #search-input{scroll-margin-top:80px}
