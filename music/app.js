@@ -21,6 +21,7 @@
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   };
   const loadJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch { return d; } };
+  const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   const clonePls = obj => { try { return JSON.parse(JSON.stringify(obj || {})); } catch { return {}; } };
   const _rawFetch = window.fetch.bind(window);
   const fetch = (url, opts = {}) => _rawFetch(url, (opts && opts.signal) || !AbortSignal?.timeout ? opts : { ...opts, signal: AbortSignal.timeout(12000) });
@@ -51,7 +52,7 @@
   ];
 
   const savedCfg = loadJSON(STATE_KEY, {});
-  const devId = localStorage.getItem('scempyy_dev_id') || (() => { const id = 'dev-' + Math.random().toString(36).slice(2, 10); localStorage.setItem('scempyy_dev_id', id); return id; })();
+  const devId = localStorage.getItem('scempyy_dev_id') || (() => { const id = 'dev-' + Math.random().toString(36).slice(2, 10); safeSet('scempyy_dev_id', id); return id; })();
   const devName = localStorage.getItem('scempyy_dev_name') || (/Android/i.test(navigator.userAgent) ? 'Android Phone' : 'Desktop Web');
   const initTok = localStorage.getItem('scempyy_user_tok') || localStorage.getItem('scempyy_user_token') || '';
 
@@ -184,11 +185,11 @@
           state.userToken = na.token;
           state.userName = na.username || state.userName || '';
           state.userEmail = na.email || state.userEmail || '';
-          localStorage.setItem('scempyy_user_tok', state.userToken);
-          localStorage.setItem('scempyy_user_token', state.userToken);
-          if (state.userName) localStorage.setItem('scempyy_user_name', state.userName);
-          if (state.userEmail) localStorage.setItem('scempyy_user_email', state.userEmail);
-          localStorage.setItem('scempyy_auth_seen', '1');
+          safeSet('scempyy_user_tok', state.userToken);
+          safeSet('scempyy_user_token', state.userToken);
+          if (state.userName) safeSet('scempyy_user_name', state.userName);
+          if (state.userEmail) safeSet('scempyy_user_email', state.userEmail);
+          safeSet('scempyy_auth_seen', '1');
         }
       }
     } catch {}
@@ -199,26 +200,26 @@
   const slimTrack = t => t ? ({ id: t.id, yt: t.yt, title: t.title, artist: t.artist, dur: t.dur || t.duration || 0, thumb: t.thumb || t.image || '', vibes: t.vibes }) : null;
   const saveLocal = () => {
     try {
-      localStorage.setItem('scempyy_queue', JSON.stringify(state.queue.slice(0, 120).map(slimTrack)));
-      localStorage.setItem('scempyy_liked', JSON.stringify(state.liked.slice(0, 200).map(slimTrack)));
-      localStorage.setItem('scempyy_history', JSON.stringify(state.history.slice(-40).map(slimTrack)));
-      localStorage.setItem('scempyy_now_playing', JSON.stringify(slimTrack(state.current)));
-      localStorage.setItem('scempyy_last_track', JSON.stringify(slimTrack(state.current)));
+      safeSet('scempyy_queue', JSON.stringify(state.queue.slice(0, 120).map(slimTrack)));
+      safeSet('scempyy_liked', JSON.stringify(state.liked.slice(0, 200).map(slimTrack)));
+      safeSet('scempyy_history', JSON.stringify(state.history.slice(-40).map(slimTrack)));
+      safeSet('scempyy_now_playing', JSON.stringify(slimTrack(state.current)));
+      safeSet('scempyy_last_track', JSON.stringify(slimTrack(state.current)));
       const slimPls = {};
       Object.keys(customPlaylists || {}).forEach(k => {
         if (Array.isArray(customPlaylists[k])) slimPls[k] = customPlaylists[k].slice(0, 200).map(slimTrack);
       });
-      localStorage.setItem('scempyy_local_pls', JSON.stringify(slimPls));
-      localStorage.setItem('scempyy_recent_searches', JSON.stringify((state.recentSearches || []).slice(0, 10)));
-      localStorage.setItem('scempyy_pinned_pls', JSON.stringify((state.pinnedPls || []).slice(0, 4)));
-      localStorage.setItem('scempyy_snoozed', JSON.stringify(state.snoozed || {}));
-      localStorage.setItem('scempyy_offline_tracks', JSON.stringify((state.offlineTracks || []).slice(0, 100)));
-      localStorage.setItem('scempyy_followed_artists', JSON.stringify((state.followedArtists || []).slice(0, 100)));
-      localStorage.setItem('scempyy_stats_v1', JSON.stringify(state.listeningStats || {}));
-      if (state.current) localStorage.setItem('scempyy_now_playing', JSON.stringify(state.current));
-      localStorage.setItem('scempyy_last_pos', String(Math.round(state.curTime || 0)));
-      localStorage.setItem('scempyy_last_dur', String(Math.round(state.durTime || state.current?.dur || 0)));
-      localStorage.setItem(STATE_KEY, JSON.stringify({
+      safeSet('scempyy_local_pls', JSON.stringify(slimPls));
+      safeSet('scempyy_recent_searches', JSON.stringify((state.recentSearches || []).slice(0, 10)));
+      safeSet('scempyy_pinned_pls', JSON.stringify((state.pinnedPls || []).slice(0, 4)));
+      safeSet('scempyy_snoozed', JSON.stringify(state.snoozed || {}));
+      safeSet('scempyy_offline_tracks', JSON.stringify((state.offlineTracks || []).slice(0, 100)));
+      safeSet('scempyy_followed_artists', JSON.stringify((state.followedArtists || []).slice(0, 100)));
+      safeSet('scempyy_stats_v1', JSON.stringify(state.listeningStats || {}));
+      if (state.current) safeSet('scempyy_now_playing', JSON.stringify(state.current));
+      safeSet('scempyy_last_pos', String(Math.round(state.curTime || 0)));
+      safeSet('scempyy_last_dur', String(Math.round(state.durTime || state.current?.dur || 0)));
+      safeSet(STATE_KEY, JSON.stringify({
         volume: state.volume, muted: state.muted, shuffleMode: state.shuffleMode,
         repeatMode: state.repeatMode, crossfadeSec: state.crossfadeSec, speed: state.speed,
         bassGain: state.bassGain, echoMix: state.echoMix, eqGains: state.eqGains,
@@ -226,8 +227,8 @@
         audioQuality: state.audioQuality, normalizeOn: state.normalizeOn, gaplessOn: state.gaplessOn
       }));
       if (state.userToken) {
-        localStorage.setItem('scempyy_user_tok', state.userToken);
-        localStorage.setItem('scempyy_user_token', state.userToken);
+        safeSet('scempyy_user_tok', state.userToken);
+        safeSet('scempyy_user_token', state.userToken);
       }
     } catch {}
     try { if (typeof syncNativeQueue === 'function') syncNativeQueue(); } catch {}
@@ -247,7 +248,7 @@
     _lastStatTick = now;
     const b = _ensureBucket(_ymNow());
     b.secs = Math.round((b.secs || 0) + Math.min(dt, 15));
-    try { localStorage.setItem('scempyy_stats_v1', JSON.stringify(state.listeningStats)); } catch {}
+    try { safeSet('scempyy_stats_v1', JSON.stringify(state.listeningStats)); } catch {}
   };
   const recordPlayStat = t => {
     if (!t || !t.title) return;
@@ -258,7 +259,7 @@
     b.artists[art] = (b.artists[art] || 0) + 1;
     const trk = `${t.title} — ${art}`;
     b.tracks[trk] = (b.tracks[trk] || 0) + 1;
-    try { localStorage.setItem('scempyy_stats_v1', JSON.stringify(state.listeningStats)); } catch {}
+    try { safeSet('scempyy_stats_v1', JSON.stringify(state.listeningStats)); } catch {}
   };
   const computeStatsView = () => {
     const isYearly = state.statsMode === 'yearly';
@@ -305,7 +306,7 @@
       const obj = {};
       const entries = [...streamCache.entries()].slice(-40);
       entries.forEach(([k, v]) => { obj[k] = v; });
-      localStorage.setItem('scempyy_stream_cache_v5', JSON.stringify(obj));
+      safeSet('scempyy_stream_cache_v5', JSON.stringify(obj));
     } catch {}
   };
   const streamInflight = new Map();
@@ -705,8 +706,8 @@
     if (nowMs - lastNativeTickPersist > 4000) {
       lastNativeTickPersist = nowMs;
       try {
-        localStorage.setItem('scempyy_last_pos', String(Math.round(state.curTime || 0)));
-        localStorage.setItem('scempyy_last_dur', String(Math.round(state.durTime || 0)));
+        safeSet('scempyy_last_pos', String(Math.round(state.curTime || 0)));
+        safeSet('scempyy_last_dur', String(Math.round(state.durTime || 0)));
       } catch {}
     }
     updateProgressDom();
@@ -1004,7 +1005,7 @@
     deck.addEventListener('seeked', () => {
       if (deck !== activeDeck) return;
       state.curTime = deck.currentTime || 0;
-      try { localStorage.setItem('scempyy_last_pos', String(Math.round(state.curTime || 0))); } catch {}
+      try { safeSet('scempyy_last_pos', String(Math.round(state.curTime || 0))); } catch {}
       syncNativePos();
     });
     deck.addEventListener('timeupdate', () => {
@@ -1016,8 +1017,8 @@
       if (nowMs - lastNativeSync > 4000) {
         lastNativeSync = nowMs;
         try {
-          localStorage.setItem('scempyy_last_pos', String(Math.round(state.curTime || 0)));
-          localStorage.setItem('scempyy_last_dur', String(Math.round(state.durTime || 0)));
+          safeSet('scempyy_last_pos', String(Math.round(state.curTime || 0)));
+          safeSet('scempyy_last_dur', String(Math.round(state.durTime || 0)));
         } catch {}
         syncNativePos();
       }
@@ -1916,8 +1917,8 @@
       if (r.ok) {
         const d = await r.json();
         const prof = d.profile || d;
-        if (d.username) { state.userName = d.username; localStorage.setItem('scempyy_user_name', d.username); }
-        if (typeof prof.email === 'string') { state.userEmail = prof.email; localStorage.setItem('scempyy_user_email', prof.email); }
+        if (d.username) { state.userName = d.username; safeSet('scempyy_user_name', d.username); }
+        if (typeof prof.email === 'string') { state.userEmail = prof.email; safeSet('scempyy_user_email', prof.email); }
         if (Array.isArray(prof.liked)) state.liked = prof.liked;
         if (Array.isArray(prof.queue)) {
           const isAuto = prof.queue.length === 5 && prof.queue.map(x => x?.title).join('|') === '8 Saal|Focus|Haq hai|Machayenge|Firse Machayenge';
@@ -1932,11 +1933,11 @@
           });
         }
         if (Array.isArray(prof.linked_oauth)) state.linkedOAuth = prof.linked_oauth;
-        if (typeof prof.avatar === 'string' && prof.avatar) { state.userAvatar = prof.avatar; localStorage.setItem('scempyy_user_avatar', prof.avatar); }
-        if (typeof prof.dob === 'string' && prof.dob) { state.userDob = prof.dob; localStorage.setItem('scempyy_user_dob', prof.dob); }
-        if (typeof prof.gender === 'string' && prof.gender) { state.userGender = prof.gender; localStorage.setItem('scempyy_user_gender', prof.gender); }
-        if (typeof prof.lang === 'string' && prof.lang) { state.userLang = prof.lang; localStorage.setItem('scempyy_user_lang', prof.lang); }
-        if (prof.taste_prefs && typeof prof.taste_prefs === 'object') { state.tastePrefs = prof.taste_prefs; localStorage.setItem('scempyy_taste_prefs', JSON.stringify(prof.taste_prefs)); }
+        if (typeof prof.avatar === 'string' && prof.avatar) { state.userAvatar = prof.avatar; safeSet('scempyy_user_avatar', prof.avatar); }
+        if (typeof prof.dob === 'string' && prof.dob) { state.userDob = prof.dob; safeSet('scempyy_user_dob', prof.dob); }
+        if (typeof prof.gender === 'string' && prof.gender) { state.userGender = prof.gender; safeSet('scempyy_user_gender', prof.gender); }
+        if (typeof prof.lang === 'string' && prof.lang) { state.userLang = prof.lang; safeSet('scempyy_user_lang', prof.lang); }
+        if (prof.taste_prefs && typeof prof.taste_prefs === 'object') { state.tastePrefs = prof.taste_prefs; safeSet('scempyy_taste_prefs', JSON.stringify(prof.taste_prefs)); }
         if (prof.playlist_covers && typeof prof.playlist_covers === 'object') state.playlistCovers = prof.playlist_covers;
         if (Array.isArray(prof.followed_artists)) state.followedArtists = prof.followed_artists;
         if (Array.isArray(prof.pinned_pls)) state.pinnedPls = prof.pinned_pls;
@@ -2045,7 +2046,7 @@
   };
   const saveUnlockedMap = map => {
     try { sessionStorage.setItem('scempyy_unlocked_pls', JSON.stringify(map)); } catch {}
-    try { localStorage.setItem('scempyy_unlocked_pls_v2', JSON.stringify(map)); } catch {}
+    try { safeSet('scempyy_unlocked_pls_v2', JSON.stringify(map)); } catch {}
   };
   const sidebar = () => {
     const plNames = Object.keys(customPlaylists);
@@ -2305,7 +2306,7 @@
           const pic = d?.artist_image || d?.thumb || '';
           if (pic) {
             state.artistImages[a] = pic;
-            try { localStorage.setItem('scempyy_artist_imgs', JSON.stringify(state.artistImages)); } catch {}
+            try { safeSet('scempyy_artist_imgs', JSON.stringify(state.artistImages)); } catch {}
             if (state.route === 'library') render();
           }
         }).catch(() => {});
@@ -3101,7 +3102,7 @@
     }
     if (target.hasAttribute('data-lyric-word-mode')) {
       state.lyricsWordMode = !state.lyricsWordMode;
-      localStorage.setItem('scempyy_lyrics_word', state.lyricsWordMode ? '1' : '0');
+      safeSet('scempyy_lyrics_word', state.lyricsWordMode ? '1' : '0');
       render(); updateProgressDom(); return;
     }
     if (target.hasAttribute('data-lyric-copy')) {
@@ -3247,8 +3248,8 @@
     if (target.hasAttribute('data-taste-done')) {
       const tp = state.tastePrefs || { genres: [], artists: [], songs: [] };
       try {
-        localStorage.setItem('scempyy_taste_prefs', JSON.stringify(tp));
-        localStorage.setItem('scempyy_taste_done', '1');
+        safeSet('scempyy_taste_prefs', JSON.stringify(tp));
+        safeSet('scempyy_taste_done', '1');
       } catch {}
       (tp.artists || []).forEach(a => {
         if (!state.followedArtists.some(x => x.toLowerCase() === a.toLowerCase())) state.followedArtists.push(a);
@@ -3374,7 +3375,7 @@
     if (target.hasAttribute('data-vfx-cycle')) {
       const modes = ['HYPER', 'CYBER', 'AURORA', 'OFF'];
       state.vfxMode = modes[(modes.indexOf(state.vfxMode) + 1) % modes.length];
-      localStorage.setItem('scempyy_vfx_mode', state.vfxMode);
+      safeSet('scempyy_vfx_mode', state.vfxMode);
       render(); return;
     }
     if (target.hasAttribute('data-server-autovibe')) {
@@ -3491,7 +3492,7 @@
             const unlocked = loadJSON('scempyy_unlocked_pls', {});
             if (Array.isArray(unlocked[pn]) && !unlocked[pn].some(x => isSameTrack(x, trackToAdd))) {
               unlocked[pn].push(trackToAdd);
-              localStorage.setItem('scempyy_unlocked_pls', JSON.stringify(unlocked));
+              safeSet('scempyy_unlocked_pls', JSON.stringify(unlocked));
             }
           } catch {}
           render();
@@ -3604,9 +3605,9 @@
         render(); return;
       }
       state.acctErr = '';
-      state.userDob = dob; localStorage.setItem('scempyy_user_dob', dob);
-      state.userGender = gender; localStorage.setItem('scempyy_user_gender', gender);
-      if (lang) { state.userLang = lang; localStorage.setItem('scempyy_user_lang', lang); }
+      state.userDob = dob; safeSet('scempyy_user_dob', dob);
+      state.userGender = gender; safeSet('scempyy_user_gender', gender);
+      if (lang) { state.userLang = lang; safeSet('scempyy_user_lang', lang); }
       await syncAccountPush();
       state.overlay = '';
       render();
@@ -3614,7 +3615,7 @@
       return;
     }
     if (target.hasAttribute('data-continue-guest')) {
-      localStorage.setItem('scempyy_auth_seen', '1');
+      safeSet('scempyy_auth_seen', '1');
       state.overlay = ''; render(); toast('Listening in Guest Mode'); return;
     }
     if (target.dataset.auth) {
@@ -3638,13 +3639,13 @@
         if (r.ok && d.token) {
           resetSessionState();
           state.userToken = d.token; state.userName = d.username || u; state.acctErr = '';
-          if (dob) { state.userDob = dob; localStorage.setItem('scempyy_user_dob', dob); }
-          if (gender) { state.userGender = gender; localStorage.setItem('scempyy_user_gender', gender); }
-          if (lang) { state.userLang = lang; localStorage.setItem('scempyy_user_lang', lang); }
-          localStorage.setItem('scempyy_user_tok', state.userToken);
-          localStorage.setItem('scempyy_user_token', state.userToken);
-          localStorage.setItem('scempyy_user_name', state.userName);
-          localStorage.setItem('scempyy_auth_seen', '1');
+          if (dob) { state.userDob = dob; safeSet('scempyy_user_dob', dob); }
+          if (gender) { state.userGender = gender; safeSet('scempyy_user_gender', gender); }
+          if (lang) { state.userLang = lang; safeSet('scempyy_user_lang', lang); }
+          safeSet('scempyy_user_tok', state.userToken);
+          safeSet('scempyy_user_token', state.userToken);
+          safeSet('scempyy_user_name', state.userName);
+          safeSet('scempyy_auth_seen', '1');
           try { window.ScempyyNativeMedia?.saveAuth?.(state.userToken, state.userName, state.userEmail || ''); } catch {}
           await syncAccountPull(guestLiked, guestPls);
           fetchSessions();
@@ -3667,7 +3668,7 @@
         state.acctBusy = false;
         if (r.ok) {
           state.userEmail = d.email || '';
-          localStorage.setItem('scempyy_user_email', state.userEmail);
+          safeSet('scempyy_user_email', state.userEmail);
           try { window.ScempyyNativeMedia?.saveAuth?.(state.userToken, state.userName, state.userEmail); } catch {}
           state.acctMsg = 'Recovery email saved';
         }
@@ -3775,7 +3776,7 @@
     }
     if (target.hasAttribute('data-party-role')) {
       state.partyRole = target.dataset.partyRole === 'host' ? 'host' : 'listener';
-      localStorage.setItem('scempyy_party_role', state.partyRole);
+      safeSet('scempyy_party_role', state.partyRole);
       render(); return;
     }
     if (target.hasAttribute('data-remote-cmd')) {
@@ -3794,7 +3795,7 @@
     }
     if (target.hasAttribute('data-party-join')) {
       const code = (document.getElementById('party-code-inp')?.value || 'SCEMPYY').trim();
-      state.partyRoomCode = code; localStorage.setItem('scempyy_party_code', code);
+      state.partyRoomCode = code; safeSet('scempyy_party_code', code);
       startPartyPolling(); toast(`Connected to room: ${code}`); return;
     }
     if (target.hasAttribute('data-party-vote')) {
@@ -3946,7 +3947,7 @@
           state.overlay = '';
           state.mix = { title: name, subtitle: 'Protected Playlist', image: thumbOf((d.tracks || [])[0]), tag: 'UNLOCKED' };
           state.mixTracks = d.tracks || [];
-          try { const pt = JSON.parse(localStorage.getItem('scempyy_pl_thumbs') || '{}'); pt[name] = (d.tracks || []).slice(0, 4); localStorage.setItem('scempyy_pl_thumbs', JSON.stringify(pt)); } catch {}
+          try { const pt = JSON.parse(localStorage.getItem('scempyy_pl_thumbs') || '{}'); pt[name] = (d.tracks || []).slice(0, 4); safeSet('scempyy_pl_thumbs', JSON.stringify(pt)); } catch {}
           openRoute('playlist');
           toast(`Unlocked ${name}`);
         } else {
@@ -4034,7 +4035,7 @@
     }
     if (t.id === 'party-dev-inp') {
       state.partyDevName = t.value;
-      localStorage.setItem('scempyy_party_dev', t.value);
+      safeSet('scempyy_party_dev', t.value);
       return;
     }
     if (t.id === 'auth-p') {
@@ -4139,7 +4140,7 @@
           ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 128, 128);
           const dataUrl = c.toDataURL('image/jpeg', 0.72);
           state.userAvatar = dataUrl;
-          try { localStorage.setItem('scempyy_user_avatar', dataUrl); } catch {}
+          try { safeSet('scempyy_user_avatar', dataUrl); } catch {}
           render();
           await syncAccountPush();
           toast('Profile picture updated!');
@@ -4163,7 +4164,7 @@
           const dataUrl = c.toDataURL('image/jpeg', 0.82);
           state.playlistCovers = state.playlistCovers || {};
           state.playlistCovers[plTitle] = dataUrl;
-          try { localStorage.setItem('scempyy_pl_covers', JSON.stringify(state.playlistCovers)); } catch {}
+          try { safeSet('scempyy_pl_covers', JSON.stringify(state.playlistCovers)); } catch {}
           state.mix.image = dataUrl;
           render();
           toast('Playlist cover updated!');
@@ -4256,10 +4257,10 @@
     resetSessionState();
     state.userToken = oaTok;
     state.userName = oaUser;
-    localStorage.setItem('scempyy_user_tok', oaTok);
-    localStorage.setItem('scempyy_user_token', oaTok);
-    localStorage.setItem('scempyy_user_name', oaUser);
-    localStorage.setItem('scempyy_auth_seen', '1');
+    safeSet('scempyy_user_tok', oaTok);
+    safeSet('scempyy_user_token', oaTok);
+    safeSet('scempyy_user_name', oaUser);
+    safeSet('scempyy_auth_seen', '1');
     try { window.ScempyyNativeMedia?.saveAuth?.(oaTok, oaUser, state.userEmail || ''); } catch {}
     await syncAccountPull();
     fetchSessions();
